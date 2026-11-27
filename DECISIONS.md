@@ -362,3 +362,15 @@ both versions exist would help; not done.
   no settings, no keys. A failing citation is an "error" record, the job
   still finishes.
 - Jobs are kept in memory, like the old app's sessions: a restart loses them.
+
+---------------------------------------------------------------------------
+# LONG RUN 3 (2026-11-27)
+
+## Part 0 fixes
+
+- **a) Run state:** `budget.reset_run(name, new_groq, new_external)` clears
+  "stopped" and the give-up counters and writes this run's limits; run 3
+  started at Groq 77 / external 131 with limits 117 / 1,031. The report's
+  rate-limit warning now counts only notes containing "NOT RUN" or "gave up".
+- **SEMANTIC_SCHOLAR_API_KEY present at the start of run 3: no.
+  CITECHECK_CONTACT_EMAIL present: no.** (checked as yes/no only)

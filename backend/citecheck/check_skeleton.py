@@ -170,6 +170,24 @@ def check_wait_cap() -> None:
     assert "using the cap" in text, "expected a log line about the cap"
 
 
+def check_reset_run() -> None:
+    import tempfile
+    from pathlib import Path
+    from citecheck import budget
+    old_file = budget.BUDGET_FILE
+    budget.BUDGET_FILE = Path(tempfile.mkdtemp()) / "test_budget.json"   # not the real one
+    try:
+        for _ in range(3):
+            budget.note_give_up("TESTservice")
+        assert "TESTservice" in budget.summary()["stopped"]
+        budget.spend("groq", "groq")
+        data = budget.reset_run("TESTrun", 5, 7)
+        assert data["stopped"] == [] and data["give_ups_in_a_row"] == {}
+        assert data["limits"] == {"groq": 6, "external": 7} and data["groq"] == 1
+    finally:
+        budget.BUDGET_FILE = old_file
+
+
 CHECKS = [
     ("all placeholders import", check_placeholders),
     ("model and key are set", check_settings_are_set),
@@ -179,10 +197,16 @@ CHECKS = [
     ("logging works", check_logging),
     ("rate-limit helper retries, then stops", check_rate_limit),
     ("rate-limit wait is capped at 60 seconds", check_wait_cap),
+    ("reset_run clears stopped services and sets new limits", check_reset_run),
 ]
 
 
 def main() -> int:
+    return 1 if run_checks() else 0
+
+
+def run_checks() -> int:
+    """Run all checks; returns the number of failures."""
     failed = 0
     for name, check in CHECKS:
         try:
@@ -196,7 +220,7 @@ def main() -> int:
             failed += 1
             print(f"FAIL {name}: {type(error).__name__}")
     print(f"\n{len(CHECKS) - failed} of {len(CHECKS)} checks passed")
-    return 1 if failed else 0
+    return failed
 
 
 if __name__ == "__main__":

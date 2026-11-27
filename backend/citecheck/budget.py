@@ -72,6 +72,21 @@ def note_success(service: str) -> None:
             _write(data)
 
 
+def reset_run(name: str, new_groq: int, new_external: int) -> dict:
+    """Start a new run: clear the stopped services and the give-up counters,
+    and allow this many NEW requests from the current counts on. The totals
+    are kept (they count the whole project)."""
+    with _lock:
+        data = _read()
+        data["stopped"] = []
+        data["give_ups_in_a_row"] = {}
+        data[f"{name}_start"] = {"groq": data["groq"], "external": data["external"]}
+        data["limits"] = {"groq": data["groq"] + new_groq,
+                          "external": data["external"] + new_external}
+        _write(data)
+        return data
+
+
 def summary() -> dict:
     """The current counts, for reports."""
     with _lock:

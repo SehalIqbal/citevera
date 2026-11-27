@@ -33,9 +33,11 @@ def review_reason(record: CitationRecord) -> tuple[int, str]:
 
 
 def stopped_by_limits(record: CitationRecord) -> bool:
-    """Did a rate limit or a used-up budget stop part of this record's check?"""
+    """Did a rate limit or a used-up budget stop a step of this record's check?
+    Only notes that say a step was NOT RUN or GAVE UP count; a plain
+    "not found" is a normal result, not a stop."""
     text = " ".join(record.notes).lower()
-    return "rate limit" in text or "not run" in text
+    return "not run" in text or "gave up" in text
 
 
 def item(index: int, record: CitationRecord) -> dict:

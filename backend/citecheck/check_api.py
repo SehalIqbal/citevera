@@ -115,6 +115,8 @@ def check_report_fields() -> None:
         CitationRecord(sentence="f", reference_text="r", status="error",
                        notes=["Judge failed: Groq rate limit, gave up after retries"]),
     ]
+    # A plain "not found" must NOT count as a rate-limit stop.
+    records[2].notes.append("no paper in openalex matches well enough (best score 0.3)")
     report = reporter.make_report(records, {"groq": 3, "external": 7})
     assert [i["sentence"] for i in report["items"]] == ["d", "e", "c", "f", "b", "a"]
     assert report["counts"] == {"supported": 2, "contradicted": 1, "cannot tell": 1,
