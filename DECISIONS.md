@@ -396,3 +396,13 @@ both versions exist would help; not done.
   entry built from the paper's first author, year and title, and must not
   be another arXiv DOI. Live (same 19 papers): not checked 13 -> 10,
   3 papers now checked through the published version (all not retracted).
+- **f) Critic cap:** min(max(floor(25% x first-round calls), 1 if any
+  citation qualifies), Groq rounds left). Small drafts now get one round.
+- **g) Upload:** python-multipart 0.0.34 installed (FastAPI docs: "To receive
+  uploaded files, first install python-multipart"). New endpoint
+  POST /api/citecheck/jobs/upload (form field "file"); the JSON endpoint stays.
+  Both share the file reading and the limits. A plain `def` endpoint reads
+  `file.file.read(limit + 1)` (FastAPI docs: allowed in normal def functions).
+  CORS: only http://localhost:5173 and http://127.0.0.1:5173 (now tested).
+- pytest 9.2.0 installed for Part 4 (docs read: install, test_*.py discovery,
+  -q, parametrize); listed in backend/requirements-dev.txt.

@@ -11,7 +11,8 @@ again with a short keyword query made from the claim (no LLM needed).
 The second answer is kept ONLY if it has a real quote from those passages;
 otherwise the first answer stays, with a note. So the Critic can never turn
 "cannot tell" into "supported" (or "contradicted") without a real quote.
-Global cap: at most 25% extra Judge calls compared with the first round.
+Global cap: at most 25% extra Judge calls compared with the first round, but at
+least 1 per draft when any citation qualifies; never more than the budget allows.
 """
 import math
 
@@ -51,9 +52,12 @@ def choose(records: list[CitationRecord], rounds_left: int) -> list[tuple[int, s
     """The records that get a second round: (index, reason), at most 25% of
     the first-round Judge calls and never more than the budget allows."""
     first_round = sum(1 for r in records if r.rounds == 1 and r.passages)
-    cap = min(math.floor(MAX_EXTRA_SHARE * first_round), rounds_left)
     wanted = [(i, reason_for_second_round(r)) for i, r in enumerate(records)]
     wanted = [(i, reason) for i, reason in wanted if reason]
+    # 25% of the first round, but at least 1 when any citation qualifies
+    # (so small drafts get a second round too); never more than the budget.
+    share = math.floor(MAX_EXTRA_SHARE * first_round)
+    cap = min(max(share, 1 if wanted else 0), rounds_left)
     if len(wanted) > cap:
         logger.info("critic: %d records want a second round, the cap allows %d",
                     len(wanted), cap)

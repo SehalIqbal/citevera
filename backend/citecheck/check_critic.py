@@ -80,7 +80,10 @@ def check_cap() -> None:
     records = [judged() for _ in range(8)]
     assert len(critic.choose(records, rounds_left=100)) == 2    # 25% of 8
     assert len(critic.choose(records, rounds_left=1)) == 1      # the budget is smaller
-    assert critic.choose(records[:3], rounds_left=100) == []    # 25% of 3 rounds down to 0
+    assert len(critic.choose(records[:3], rounds_left=100)) == 1   # small draft: at least 1
+    assert critic.choose(records[:3], rounds_left=0) == []          # ... but never over budget
+    done = [judged("supported", "high", "q") for _ in range(3)]
+    assert critic.choose(done, rounds_left=100) == []               # nobody qualifies: none
 
 
 FAKE_DRAFT = ("".join(f"TEST claim {n} [{n}]. " for n in range(1, 9)) + "\n\nReferences\n"

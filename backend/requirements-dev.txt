@@ -1,0 +1,2 @@
+# Development only: the test runner (python -m pytest)
+pytest>=9.2.0

@@ -129,6 +129,36 @@ def check_report_fields() -> None:
         assert word not in str(report).lower()
 
 
+def check_multipart_upload() -> None:
+    def upload(name: str, data: bytes) -> tuple[int, dict]:
+        response = client().post("/api/citecheck/jobs/upload", files={"file": (name, data)})
+        return response.status_code, response.json()
+    import docx
+    document = docx.Document()
+    for line in FAKE_DRAFT.split("\n"):
+        document.add_paragraph(line)
+    data = io.BytesIO()
+    document.save(data)
+    for name, content in (("TEST draft.txt", FAKE_DRAFT.encode()), ("TEST.docx", data.getvalue())):
+        status, answer = upload(name, content)
+        assert status == 200, answer
+        report = client().get(f"/api/citecheck/jobs/{answer['job_id']}/report").json()
+        assert report["citations"] == 5, name
+    assert upload("draft.pdf", b"%PDF")[0] == 400
+    assert upload("draft.txt", b"   ")[0] == 400
+    assert upload("draft.txt", b"x" * (api.MAX_FILE_BYTES + 1))[0] == 413
+    assert client().post("/api/citecheck/jobs/upload").status_code == 422   # no file at all
+
+
+def check_cors_only_local() -> None:
+    allowed = client().options("/api/citecheck/jobs", headers={
+        "Origin": "http://localhost:5173", "Access-Control-Request-Method": "POST"})
+    other = client().options("/api/citecheck/jobs", headers={
+        "Origin": "http://evil.example", "Access-Control-Request-Method": "POST"})
+    assert allowed.headers.get("access-control-allow-origin") == "http://localhost:5173"
+    assert "access-control-allow-origin" not in other.headers
+
+
 CHECKS = [
     ("text upload: job runs and gives a report", check_text_upload),
     (".docx and .txt file upload", check_docx_upload),
@@ -137,6 +167,8 @@ CHECKS = [
     ("one failing record does not fail the job", check_failing_record),
     ("a failed job gives a short error, no traceback", check_whole_job_failure_is_short),
     ("report fields, order, cannot-tell rate, rate-limit warning", check_report_fields),
+    ("multipart file upload (.txt, .docx) with the same limits", check_multipart_upload),
+    ("CORS allows only the local dev server", check_cors_only_local),
 ]
 
 

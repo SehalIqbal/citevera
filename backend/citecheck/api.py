@@ -3,11 +3,12 @@ The citation-check API (build step 11), a separate FastAPI router.
 
   POST /api/citecheck/jobs               start a check; returns a job id
        body (JSON): {"text": "..."}  or  {"filename": "draft.docx", "file_base64": "..."}
+  POST /api/citecheck/jobs/upload        the same, as a normal file upload (field "file")
   GET  /api/citecheck/jobs/{job_id}      status and progress (poll this)
   GET  /api/citecheck/jobs/{job_id}/report   the final report (when done)
 
-Files come as base64 text inside JSON, so no extra upload package is needed
-(see DECISIONS.md). Only .txt and .docx files are accepted.
+Files can come as base64 text inside JSON or as a normal multipart upload
+(needs python-multipart). Only .txt and .docx files are accepted.
 Errors are short messages; no stack traces and no keys are ever returned.
 """
 import base64
@@ -16,7 +17,7 @@ import io
 import threading
 import uuid
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException
+from fastapi import APIRouter, BackgroundTasks, File, HTTPException, UploadFile
 from pydantic import BaseModel
 
 from citecheck import budget, finder, graph, reporter
@@ -41,34 +42,41 @@ class JobRequest(BaseModel):
     file_base64: str | None = None
 
 
-def draft_text(request: JobRequest) -> str:
-    """The draft as plain text, or an HTTP error with a clear message."""
-    if request.file_base64 is not None:
-        name = (request.filename or "").lower()
-        if not name.endswith((".txt", ".docx")):
-            raise HTTPException(400, "only .txt and .docx files are accepted")
-        try:
-            data = base64.b64decode(request.file_base64, validate=True)
-        except (binascii.Error, ValueError):
-            raise HTTPException(400, "file_base64 is not valid base64")
-        if len(data) > MAX_FILE_BYTES:
-            raise HTTPException(413, f"the file is larger than {MAX_FILE_BYTES // 2**20} MB")
-        if name.endswith(".txt"):
-            text = data.decode("utf-8", errors="replace")
-        else:
-            try:
-                import docx   # python-docx
-                document = docx.Document(io.BytesIO(data))
-                text = "\n".join(paragraph.text for paragraph in document.paragraphs)
-            except Exception:
-                raise HTTPException(400, "the .docx file could not be read")
-    else:
-        text = request.text or ""
+def text_from_file(filename: str, data: bytes) -> str:
+    """The text of an uploaded .txt or .docx file, or an HTTP error."""
+    name = (filename or "").lower()
+    if not name.endswith((".txt", ".docx")):
+        raise HTTPException(400, "only .txt and .docx files are accepted")
+    if len(data) > MAX_FILE_BYTES:
+        raise HTTPException(413, f"the file is larger than {MAX_FILE_BYTES // 2**20} MB")
+    if name.endswith(".txt"):
+        return data.decode("utf-8", errors="replace")
+    try:
+        import docx   # python-docx
+        document = docx.Document(io.BytesIO(data))
+        return "\n".join(paragraph.text for paragraph in document.paragraphs)
+    except Exception:
+        raise HTTPException(400, "the .docx file could not be read")
+
+
+def checked_text(text: str) -> str:
+    """Refuse an empty or too long draft."""
     if not text.strip():
         raise HTTPException(400, "the draft is empty")
     if len(text) > MAX_TEXT_CHARS:
         raise HTTPException(413, f"the draft is longer than {MAX_TEXT_CHARS} characters")
     return text
+
+
+def draft_text(request: JobRequest) -> str:
+    """The draft as plain text (JSON request), or an HTTP error with a clear message."""
+    if request.file_base64 is not None:
+        try:
+            data = base64.b64decode(request.file_base64, validate=True)
+        except (binascii.Error, ValueError):
+            raise HTTPException(400, "file_base64 is not valid base64")
+        return checked_text(text_from_file(request.filename or "", data))
+    return checked_text(request.text or "")
 
 
 def run_job(job_id: str, text: str) -> None:
@@ -101,7 +109,18 @@ def run_job(job_id: str, text: str) -> None:
 
 @router.post("/jobs")
 def start_job(request: JobRequest, background: BackgroundTasks) -> dict:
-    text = draft_text(request)
+    """Start a check from JSON: pasted text, or a base64 file."""
+    return new_job(draft_text(request), background)
+
+
+@router.post("/jobs/upload")
+def start_upload(background: BackgroundTasks, file: UploadFile = File(...)) -> dict:
+    """Start a check from a normal file upload (multipart form, field "file")."""
+    data = file.file.read(MAX_FILE_BYTES + 1)   # one byte more shows "too large"
+    return new_job(checked_text(text_from_file(file.filename or "", data)), background)
+
+
+def new_job(text: str, background: BackgroundTasks) -> dict:
     job_id = uuid.uuid4().hex
     with _jobs_lock:
         if len(_jobs) >= MAX_JOBS:   # forget the oldest finished job

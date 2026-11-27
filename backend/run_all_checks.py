@@ -20,12 +20,19 @@ def main() -> int:
     for name in CHECKS:
         try:
             module = importlib.import_module(f"citecheck.{name}")
-        except ModuleNotFoundError:
-            print(f"{name:22} not built yet")
-            continue
+        except ModuleNotFoundError as error:
+            if error.name == f"citecheck.{name}":
+                print(f"{name:22} not built yet")
+                continue
+            raise
         output = io.StringIO()
-        with contextlib.redirect_stdout(output):
-            failed = module.run_checks()
+        try:
+            with contextlib.redirect_stdout(output):
+                failed = module.run_checks()
+        except Exception as error:   # a broken check script must not hide the others
+            print(f"{name:22} CRASHED ({type(error).__name__})")
+            total += len(module.CHECKS)
+            continue
         passed = len(module.CHECKS) - failed
         total_passed, total = total_passed + passed, total + len(module.CHECKS)
         fails = [line for line in output.getvalue().splitlines() if line.startswith("FAIL")]
