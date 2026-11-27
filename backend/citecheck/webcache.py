@@ -18,13 +18,16 @@ from pathlib import Path
 import requests
 
 from citecheck import budget
+from core.config import real_value, settings
 from citecheck.log import get_logger
 from citecheck.rate_limit import RateLimitGiveUp, call_with_retry
 
 CACHE_ROOT = Path(__file__).resolve().parents[1] / "data" / "cache"
 # A polite, generic name for our program. It has no personal details.
 USER_AGENT = "citecheck-course-project/0.1 (student project)"
-CONTACT_EMAIL = os.environ.get("CITECHECK_CONTACT_EMAIL", "")   # optional, never hardcoded
+# Optional contact email (backend/.env or the environment); never hardcoded or logged.
+CONTACT_EMAIL = real_value(os.environ.get("CITECHECK_CONTACT_EMAIL")
+                           or settings.CITECHECK_CONTACT_EMAIL, email=True)
 TIMEOUT_SECONDS = 30
 MAX_PDF_BYTES = 20 * 1024 * 1024    # larger PDFs are skipped
 

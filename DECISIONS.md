@@ -437,3 +437,16 @@ both versions exist would help; not done.
   services in backend/citecheck/fakes.py; the report then has
   test_mode=true and the page shows a "FAKE services" banner.
 - No browser tool was available in this session: NO screenshot was taken.
+
+## Part B (after the resume): placeholder key bug
+
+- The optional SEMANTIC_SCHOLAR_API_KEY and CITECHECK_CONTACT_EMAIL are now
+  read through the settings (backend/.env) as well as the environment; before,
+  a value in .env was silently ignored.
+- backend/.env holds the env.example placeholder for the Semantic Scholar key
+  (checked as yes/no, never printed). `config.real_value()` treats an empty
+  value, a value containing "your_" or "_here", or a value shorter than 10
+  characters as NO value; an email must also contain "@". So the placeholder
+  is never sent as a key. **Real Semantic Scholar key present: no. Real
+  contact email present: no.**
+- env.example: the key and the email are now empty (no placeholder text).

@@ -188,6 +188,31 @@ def check_reset_run() -> None:
         budget.BUDGET_FILE = old_file
 
 
+def check_placeholder_values() -> None:
+    from core.config import real_value
+    from citecheck import sources
+    # Made-up TEST values only; no real key is used here.
+    for placeholder in ("", "   ", "your_semantic_scholar_api_key_here", "my_key_here",
+                        "YOUR_KEY_X", "short123"):
+        assert real_value(placeholder) == "", placeholder
+    assert real_value("TESTkeyAbCdEf0123456789") == "TESTkeyAbCdEf0123456789"
+    assert real_value('"TESTkeyAbCdEf0123456789"') == "TESTkeyAbCdEf0123456789"
+    assert real_value("someone@example.org", email=True) == "someone@example.org"
+    assert real_value("your_email_here@example.org", email=True) == ""
+    assert real_value("not-an-email-address", email=True) == ""
+    # The cascade order and the header follow "real key present".
+    old = sources.S2_KEY
+    try:
+        sources.S2_KEY = real_value("your_semantic_scholar_api_key_here")
+        assert [n for n, _ in sources.cascade()][-1] == "semanticscholar"
+        assert sources.s2_headers() == {}
+        sources.S2_KEY = real_value("TESTkeyAbCdEf0123456789")
+        assert [n for n, _ in sources.cascade()][2] == "semanticscholar"
+        assert sources.s2_headers() == {"x-api-key": "TESTkeyAbCdEf0123456789"}
+    finally:
+        sources.S2_KEY = old
+
+
 CHECKS = [
     ("all placeholders import", check_placeholders),
     ("model and key are set", check_settings_are_set),
@@ -198,6 +223,7 @@ CHECKS = [
     ("rate-limit helper retries, then stops", check_rate_limit),
     ("rate-limit wait is capped at 60 seconds", check_wait_cap),
     ("reset_run clears stopped services and sets new limits", check_reset_run),
+    ("placeholder keys and emails count as 'no key'", check_placeholder_values),
 ]
 
 

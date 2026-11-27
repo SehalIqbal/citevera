@@ -15,6 +15,7 @@ import xml.etree.ElementTree as ET
 from urllib.parse import quote
 
 from citecheck import openalex, webcache
+from core.config import real_value, settings
 
 ARXIV_ID = re.compile(r"(?:arxiv[:.]\s*|abs/|arxiv\.org/pdf/)(\d{4}\.\d{4,5})", re.IGNORECASE)
 
@@ -115,7 +116,10 @@ def crossref_doi(doi: str) -> dict | None:
 
 S2 = "https://api.semanticscholar.org/graph/v1/paper"
 # Optional free key (docs: semanticscholar.org/product/api/tutorial, header "x-api-key").
-S2_KEY = os.environ.get("SEMANTIC_SCHOLAR_API_KEY", "").strip()
+# Read from backend/.env (through settings) or from the environment.
+# A placeholder copied from env.example counts as NO key (config.real_value).
+S2_KEY = real_value(os.environ.get("SEMANTIC_SCHOLAR_API_KEY")
+                    or settings.SEMANTIC_SCHOLAR_API_KEY)
 if S2_KEY:
     webcache.PAUSES["semanticscholar"] = 1.0   # a key gives 1 request per second
 

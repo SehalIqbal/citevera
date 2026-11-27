@@ -25,6 +25,8 @@ class Settings(BaseSettings):
 
     # Log detail for the new code in citecheck/ (INFO, or DEBUG for more)
     CITECHECK_LOG_LEVEL: str = "INFO"
+    # Optional contact email for Crossref's polite pool (never logged)
+    CITECHECK_CONTACT_EMAIL: str = ""
 
     # Search
     SEMANTIC_SCHOLAR_API_KEY: str = ""
@@ -72,6 +74,20 @@ class Settings(BaseSettings):
             api_key=api_key,
             temperature=temperature,
         )
+
+
+def real_value(value: str, email: bool = False) -> str:
+    """The value, or "" when it is empty or still a template placeholder
+    (contains "your_" or "_here", or is shorter than 10 characters; an email
+    must also contain "@"). Used for optional keys, so that a placeholder
+    copied from env.example is never sent as a key."""
+    value = (value or "").strip().strip('"').strip("'")
+    lowered = value.lower()
+    if not value or "your_" in lowered or "_here" in lowered or len(value) < 10:
+        return ""
+    if email and "@" not in value:
+        return ""
+    return value
 
 
 @lru_cache()
