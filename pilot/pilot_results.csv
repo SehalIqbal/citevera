@@ -1,0 +1,47 @@
+row,sentence,expected,model_label,quote,method
+1,Pre-trained neural language models have been shown to learn a substantial amount of in-depth knowledge from data [47].,supported,supported,We present an in-depth analysis of the relational knowledge already present (without fine-tuning) in a wide range of state-of-the-art pretrained language models... The surprisingly strong ability of these models to recall factual knowledge without any fine-tuning demonstrates their potential.,structured
+2,Pre-trained neural language models have been shown to learn a substantial amount of in-depth knowledge from data [47].,swapped,cannot tell,"cannot tell  
+none",fallback
+3,"We also compare to “Closed-Book QA” approaches [52], which, like RAG, generate answers, but which do not exploit retrieval, instead relying purely on parametric knowledge.",supported,supported,answer questions without access to any external context or knowledge,structured
+4,"We also compare to “Closed-Book QA” approaches [52], which, like RAG, generate answers, but which do not exploit retrieval, instead relying purely on parametric knowledge.",swapped,supported,"""sole reliance on the parametric knowledge they encapsulate""",structured
+5,"FEVER [56] requires classifying whether a natural language claim is supported or refuted by Wikipedia, or whether there is not enough information to decide.",supported,supported,"The claims are classified as Supported, Refuted or NotEnoughInfo",structured
+6,"FEVER [56] requires classifying whether a natural language claim is supported or refuted by Wikipedia, or whether there is not enough information to decide.",swapped,cannot tell,"cannot tell  
+Quote: none",fallback
+7,"Concurrent work [14] learns to retrieve a trained embedding for each entity in the input, rather than to retrieve raw text as in our work.",supported,cannot tell,none,structured
+8,"Concurrent work [14] learns to retrieve a trained embedding for each entity in the input, rather than to retrieve raw text as in our work.",swapped,cannot tell,"cannot tell  
+Quote: none",fallback
+9,"In multiple evaluations of their performance on various knowledge-intensive tasks across different topics, [28] revealed that while unsupervised fine-tuning shows some improvement, RAG consistently outperforms it, for both existing knowledge encountered during training and entirely new knowledge.",supported,supported,"Our findings reveal that while unsupervised fine-tuning offers some improvement, RAG consistently outperforms it, both for existing knowledge encountered during training and entirely new knowledge.",structured
+10,"In multiple evaluations of their performance on various knowledge-intensive tasks across different topics, [28] revealed that while unsupervised fine-tuning shows some improvement, RAG consistently outperforms it, for both existing knowledge encountered during training and entirely new knowledge.",swapped,cannot tell,"cannot tell  
+Quote: none",fallback
+11,"Among them, DenseX [30]proposed the concept of using propositions as retrieval units.",supported,supported,"supported
+Quote: ""we introduce a novel retrieval unit, proposition, for dense retrieval.""",fallback
+12,"Among them, DenseX [30]proposed the concept of using propositions as retrieval units.",swapped,cannot tell,"cannot tell  
+Quote: none",fallback
+13,"To capture the logical relationship between document content and structure, KGP [91] proposed a method of building an index between multiple documents using KG.",supported,supported,"we create a knowledge graph (KG) over multiple documents with nodes symbolizing passages or document structures (e.g., pages/tables), and edges denoting the semantic/lexical similarity between passages or intra-document structural relations.",structured
+14,"To capture the logical relationship between document content and structure, KGP [91] proposed a method of building an index between multiple documents using KG.",swapped,cannot tell,"cannot tell  
+Quote: none",fallback
+15,"Ma et al. [103] propose the “Filter-Reranker” paradigm, which combines the strengths of LLMs and SLMs.",supported,supported,"we propose an adaptive filter-then-rerank paradigm to combine the strengths of LLMs and SLMs. In this paradigm, SLMs serve as filters and LLMs serve as rerankers.",structured
+16,"Ma et al. [103] propose the “Filter-Reranker” paradigm, which combines the strengths of LLMs and SLMs.",swapped,cannot tell,"cannot tell  
+Quote: none",fallback
+17,IRCoT [61] uses chain-of-thought to guide the retrieval process and refines the CoT with the obtained retrieval results.,supported,supported,"supported: “interleaves retrieval with steps (sentences) in a CoT, guiding the retrieval with CoT and in turn using retrieved results to improve CoT.”",fallback
+18,IRCoT [61] uses chain-of-thought to guide the retrieval process and refines the CoT with the obtained retrieval results.,swapped,cannot tell,"cannot tell  
+Quote: none",fallback
+19,Self-RAG [25] introduces “reflection tokens” that allow the model to introspect its outputs.,supported,supported,"generates and reflects on retrieved passages and its own generations using special tokens, called reflection tokens.",structured
+20,Self-RAG [25] introduces “reflection tokens” that allow the model to introspect its outputs.,swapped,cannot tell,"cannot tell
+none",fallback
+21,"For example, Chinchilla (with more training tokens) outperforms its counterpart model Gopher (with a larger model size) by increasing the data scale with the same compute budget [34].",supported,supported,"supported: “We test this hypothesis by training a predicted compute‑optimal model, Chinchilla, that uses the same compute budget as Gopher but with … 4× more data. Chinchilla uniformly and significantly outperforms Gopher (280B) …”",fallback
+22,"For example, Chinchilla (with more training tokens) outperforms its counterpart model Gopher (with a larger model size) by increasing the data scale with the same compute budget [34].",swapped,cannot tell,"cannot tell  
+Quote: none",fallback
+23,"To facilitate the data processing, a recent study [228] proposes a useful data processing system for LLMs, named Data-Juicer, which provides over 50 processing operators and tools.",supported,supported,"Data-Juicer features a fine-grained abstraction of pipelines for constructing data recipes, with over 50 built-in operators for easy composition and extension.",structured
+24,"To facilitate the data processing, a recent study [228] proposes a useful data processing system for LLMs, named Data-Juicer, which provides over 50 processing operators and tools.",swapped,cannot tell,"cannot tell  
+Quote: none",fallback
+25,"Thus, LayerNorm [275] is introduced to conduct layerwise normalization.",supported,supported,we transpose batch normalization into layer normalization by computing the mean and variance used for normalization from all of the summed inputs to the neurons in a layer on a single training case.,structured
+26,"Thus, LayerNorm [275] is introduced to conduct layerwise normalization.",swapped,cannot tell,"cannot tell  
+Quote: none",fallback
+27,"With DeepNorm as residual connections, Transformers can be scaled up to 1,000 layers [277], which has shown the advantages of stability and good performance.",supported,supported,"We successfully scale Transformers up to 1,000 layers ... without difficulty... model updates can be bounded in a stable way... making DeepNorm a preferred alternative.",structured
+28,"With DeepNorm as residual connections, Transformers can be scaled up to 1,000 layers [277], which has shown the advantages of stability and good performance.",swapped,cannot tell,"cannot tell  
+Quote: none",fallback
+29,"However, existing work has found that the training of Transformers with post-LN tends to be instable due to the large gradients near the output layer [286].",supported,supported,"for the original-designed Post-LN Transformer ... the expected gradients of the parameters near the output layer are large. Therefore, using a large learning rate on those gradients makes the training unstable.",structured
+30,"However, existing work has found that the training of Transformers with post-LN tends to be instable due to the large gradients near the output layer [286].",swapped,cannot tell,"cannot tell  
+Quote: none",fallback
+31,ALiBi [283] is proposed to improve the extrapolation of Transformer.,supported,supported,"supported: “We first show that extrapolation can be enabled by simply changing the position representation method… We therefore introduce a simpler and more efficient position method, Attention with Linear Biases (ALiBi).”",fallback

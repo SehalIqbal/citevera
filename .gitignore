@@ -8,15 +8,16 @@ __pycache__/
 
 # Environment (never upload API keys)
 .env
-server/.env
+backend/.env
 
 # Build
-client/dist/
+frontend/dist/
 *.egg-info/
 
 # Data
-server/data/
+backend/data/
 *.pkl
+pilot/cache/
 
 # Docs we do not want in the repo
 *.pdf

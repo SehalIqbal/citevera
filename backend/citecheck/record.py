@@ -1,0 +1,50 @@
+"""
+The shared "citation record". Each agent fills in its own part of it.
+One record is one citation: a sentence that cites two papers gives two records.
+Pydantic checks the values, so a wrong value raises an error.
+"""
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+# validate_assignment: also check values that are changed after creation.
+# extra="forbid": reject misspelled field names instead of ignoring them.
+STRICT = ConfigDict(validate_assignment=True, extra="forbid")
+
+
+class MatchedPaper(BaseModel):
+    """The real paper that a reference was matched to."""
+    model_config = STRICT
+
+    title: str                                         # title of the real paper
+    authors: list[str] = Field(default_factory=list)   # author names
+    year: int | None = None                            # publication year, empty if unknown
+    doi: str | None = None                             # DOI (permanent paper ID), if it has one
+
+
+class CitationRecord(BaseModel):
+    """Everything we know about one citation."""
+    model_config = STRICT
+
+    # The sentence in the draft that cites something.
+    sentence: str
+    # The entry in the draft's reference list, as written.
+    reference_text: str
+    # The real paper that was found, empty until matched.
+    matched_paper: MatchedPaper | None = None
+    # How similar the reference and the matched paper are (0 to 1), empty until matched.
+    match_score: float | None = Field(default=None, ge=0, le=1)
+    # The result, empty until decided.
+    verdict: Literal["supported", "contradicted", "cannot tell", "could not verify"] | None = None
+    # Short quote from the paper that backs the verdict.
+    evidence_quote: str = ""
+    # Short pieces of the paper's text that were looked at as evidence.
+    passages: list[str] = Field(default_factory=list)
+    # How sure the system is about the verdict, empty until judged.
+    confidence: Literal["low", "medium", "high"] | None = None
+    # True = retracted, False = checked and not found, empty = not checked.
+    retracted: bool | None = None
+    # How far this citation got.
+    status: Literal["found", "matched", "judged", "error"] = "found"
+    # Short messages for the human reviewer.
+    notes: list[str] = Field(default_factory=list)

@@ -145,9 +145,9 @@ The pipeline is orchestrated using **LangGraph's `StateGraph`** with:
 
 ### Backend Setup
 
-1. Navigate to the server directory:
+1. Navigate to the backend directory:
    ```bash
-   cd server
+   cd backend
    ```
 2. Create and activate a Python virtual environment:
    ```bash
@@ -164,9 +164,9 @@ The pipeline is orchestrated using **LangGraph's `StateGraph`** with:
 
 ### Frontend Setup
 
-1. Navigate to the client directory:
+1. Navigate to the frontend directory:
    ```bash
-   cd client
+   cd frontend
    ```
 2. Install the frontend dependencies:
    ```bash
@@ -177,7 +177,7 @@ The pipeline is orchestrated using **LangGraph's `StateGraph`** with:
 
 ## Configuration
 
-1. In the `server` directory, copy the environment variables template file:
+1. In the `backend` directory, copy the environment variables template file:
    ```bash
    cp env.example .env
    ```
@@ -190,14 +190,14 @@ The pipeline is orchestrated using **LangGraph's `StateGraph`** with:
 ## Quick Start
 
 1. **Start the FastAPI Backend**:
-   From the `server` directory (with your virtual environment active), run:
+   From the `backend` directory (with your virtual environment active), run:
    ```bash
    uvicorn main:app --reload
    ```
    The backend API will start at `http://localhost:8000`.
 
 2. **Start the React Frontend**:
-   From the `client` directory, run:
+   From the `frontend` directory, run:
    ```bash
    npm run dev
    ```
@@ -207,13 +207,13 @@ The pipeline is orchestrated using **LangGraph's `StateGraph`** with:
 
 ## Agent Descriptions
 
-### 1. Planner Agent (`server/agents/planner.py`)
+### 1. Planner Agent (`backend/agents/planner.py`)
 Decomposes the research query into 2-4 sub-questions and generates 3-5 optimized search keywords for academic databases.
 
-### 2. Searcher Agent (`server/agents/searcher.py`)
+### 2. Searcher Agent (`backend/agents/searcher.py`)
 Retrieves papers from **ArXiv** and **Semantic Scholar** in parallel, performs citation graph traversal on top results, applies fuzzy deduplication. In **deep research mode**, downloads and parses PDFs (top 3 papers) using pypdf to extract full text.
 
-### 3. RAG Pipeline (`server/agents/rag.py`)
+### 3. RAG Pipeline (`backend/agents/rag.py`)
 Builds a hybrid retrieval index:
 - **Semantic chunking**: Paragraph-aware splitting (~300 words per chunk)
 - **Dense retrieval**: FAISS index with all-mpnet-base-v2 embeddings
@@ -222,16 +222,16 @@ Builds a hybrid retrieval index:
 - **Cross-encoder reranking**: Final reranking with ms-marco-MiniLM
 - **Cache-aware**: Persists index to disk and reuses when paper set unchanged
 
-### 4. Summarizer Agent (`server/agents/summarizer.py`)
+### 4. Summarizer Agent (`backend/agents/summarizer.py`)
 Generates structured summaries for each paper concurrently (Core Contribution, Methodology, Key Results, Relevance).
 
-### 5. Critic Agent (`server/agents/critic.py`)
+### 5. Critic Agent (`backend/agents/critic.py`)
 Runs critique and consensus analysis in parallel, then assesses confidence (0.0–1.0). If below threshold, suggests refinement keywords for re-search.
 
-### 6. Writer Agent (`server/agents/writer.py`)
+### 6. Writer Agent (`backend/agents/writer.py`)
 Produces a comprehensive academic synthesis report with Introduction, Literature Review, Critical Analysis, Conclusion, and APA References — grounded in RAG context.
 
-### 7. Citation Validator (`server/agents/citation_validator.py`)
+### 7. Citation Validator (`backend/agents/citation_validator.py`)
 Extracts inline citations from the final report and verifies each is grounded in retrieved papers with confidence scores.
 
 ---
@@ -250,7 +250,7 @@ Query → Tokenize → BM25 Scores ──┘
 - **FAISS dense index** (with numpy cosine similarity fallback)
 - **BM25 sparse index** via rank_bm25
 - **Cross-encoder reranking** for precision on top candidates
-- **Index persistence**: Saved to `server/data/faiss_index.pkl`, auto-loaded on startup
+- **Index persistence**: Saved to `backend/data/faiss_index.pkl`, auto-loaded on startup
 - **Cache-aware rebuild**: Skips rebuilding when paper fingerprint unchanged
 
 ---
@@ -281,7 +281,7 @@ Benchmark queries are in `benchmark.json`.
 
 ```
 Multi-Agent-Research-Assistant/
-├── server/
+├── backend/
 │   ├── main.py                    # FastAPI entry point
 │   ├── requirements.txt           # Python dependencies
 │   ├── .env                       # Environment configuration
@@ -312,7 +312,7 @@ Multi-Agent-Research-Assistant/
 │   └── data/
 │       └── faiss_index.pkl        # Persisted RAG index (auto-generated)
 │
-├── client/                        # React + Vite frontend
+├── frontend/                      # React + Vite frontend
 │   ├── src/
 │   │   ├── components/            # UI components (AgentPipeline, PaperGrid, etc.)
 │   │   ├── hooks/                 # useResearch, useWebSocket hooks

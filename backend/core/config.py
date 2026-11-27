@@ -11,9 +11,9 @@ from pathlib import Path
 
 from pydantic_settings import BaseSettings
 
-# Resolve the .env file relative to the server directory
-_SERVER_DIR = Path(__file__).resolve().parent.parent
-_ENV_FILE = _SERVER_DIR / ".env"
+# Resolve the .env file relative to the backend directory
+_BACKEND_DIR = Path(__file__).resolve().parent.parent
+_ENV_FILE = _BACKEND_DIR / ".env"
 
 
 class Settings(BaseSettings):
@@ -21,7 +21,10 @@ class Settings(BaseSettings):
 
     # Groq LLM
     GROQ_API_KEY: str = ""
-    GROQ_MODEL: str = "llama-3.3-70b-versatile"
+    GROQ_MODEL: str = ""  # no default on purpose: set it in backend/.env
+
+    # Log detail for the new code in citecheck/ (INFO, or DEBUG for more)
+    CITECHECK_LOG_LEVEL: str = "INFO"
 
     # Search
     SEMANTIC_SCHOLAR_API_KEY: str = ""
@@ -29,7 +32,7 @@ class Settings(BaseSettings):
 
     # RAG
     MAX_CHUNKS: int = 5
-    VECTOR_STORE_PATH: str = str(_SERVER_DIR / "data" / "faiss_index")
+    VECTOR_STORE_PATH: str = str(_BACKEND_DIR / "data" / "faiss_index")
     EMBED_MODEL: str = "all-mpnet-base-v2"
     RERANK_MODEL: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
 
@@ -55,11 +58,17 @@ class Settings(BaseSettings):
         api_key = self.GROQ_API_KEY.strip().strip('"').strip("'")
         if not api_key:
             raise ValueError(
-                "GROQ_API_KEY is not set. Add it to server/.env or set the environment variable."
+                "GROQ_API_KEY is not set. Add it to backend/.env or set the environment variable."
+            )
+
+        model = self.GROQ_MODEL.strip().strip('"').strip("'")
+        if not model:
+            raise ValueError(
+                "GROQ_MODEL is not set. Add it to backend/.env or set the environment variable."
             )
 
         return ChatGroq(
-            model=self.GROQ_MODEL,
+            model=model,
             api_key=api_key,
             temperature=temperature,
         )
