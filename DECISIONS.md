@@ -109,3 +109,56 @@ the helper waits 20 seconds when it is missing.
   Judge); with only 4 passages kept, this rarely changes the result.
 - **Missing abstract:** a note "no abstract available: the Judge must answer
   cannot tell"; the Judge answers "cannot tell" without a Groq call.
+
+## Part 3: Judge (step 7)
+
+**Verified in Groq's official docs (console.groq.com/docs/rate-limits and
+/structured-outputs, read 2026-11-27 through a web-fetch helper):**
+- The rate-limit table lists `openai/gpt-oss-120b` with 30 requests/minute,
+  1,000 requests/day, 8,000 tokens/minute, 200,000 tokens/day. **Not verified
+  for our account:** the page has Free and Developer tabs and the helper could
+  not tell which tab the numbers belong to.
+- Rate limit = HTTP 429; the `retry-after` header (seconds) is set only then.
+- `openai/gpt-oss-120b` is listed for strict JSON-schema mode ("constrained
+  decoding", "never errors or produces invalid JSON"); all fields must be
+  required and `additionalProperties: false`.
+- Structured outputs cannot be combined with tool use or streaming.
+**Verified in the installed code:** langchain_groq's `with_structured_output`
+accepts `method="json_schema", strict=True` for this model; `max_retries=0` on
+ChatGroq also sets the inner Groq client to 0 retries (check_judge tests this).
+
+**Choices:**
+- Structured output uses `method="json_schema", strict=True`. The pilot used
+  the default (tool calling), which failed with HTTP 400 on 16 rows. Strict
+  mode is the documented way for this model; the plain-text fallback stays in
+  case it still fails. This is a technical choice made BEFORE the regression
+  run, not tuned on the pilot rows.
+- The prompt is new (adds confidence and the "contradicted needs a quote"
+  rule). It was written once, before the regression, and not changed after.
+- 10 seconds between Groq calls (same as the pilot), to stay under 8K tokens
+  per minute with prompts of about 400-900 tokens.
+- Quote check: the quote must be a substring of one passage after lower-casing,
+  joining spaces and straightening quote marks. "Exact" otherwise.
+- Confidence goes down one step for a dropped quote and for "supported"
+  without a quote. "contradicted" without a real quote becomes "cannot tell".
+- No passages: "cannot tell", low confidence, no Groq call (saves budget).
+- Rate-limit give-up: verdict "could not verify" and status "error" (as the
+  run request asked). An unreadable answer: status "error", no verdict (no guess).
+- Clause cutting: split at "," and ";" outside brackets; keep the clause with
+  this citation's marker; if it has fewer than 6 words, put the sentence's
+  first clause in front ("A ... B"). Only for records with the
+  "several citations" note.
+- Regression scoring: anything without a real verdict is written as "error",
+  which the pilot's rules never count as correct. Results go to a NEW file
+  pilot/judge_regression_results.csv; pilot_results.csv is not touched.
+
+## Part 4: graph (step 8)
+
+- LangGraph `Send`: one "check" branch per citation; `max_concurrency=3` in
+  the run config limits parallel branches. Each branch runs Matcher ->
+  Retriever -> Judge in order and catches every error.
+- Groq calls stay at least 10 seconds apart even in parallel (a shared lock),
+  and OpenAlex requests at least 1 second apart.
+- Known gap: two parallel branches citing the SAME reference can both miss
+  the cache and make the same request twice.
+- Services (Matcher, Retriever, Judge) are passed in, so checks can use fakes.

@@ -1,3 +1,286 @@
-# Judge (build step 7, not written yet).
-# Will ask the LLM for a verdict (supported / contradicted / cannot tell) and a
-# short evidence quote.
+"""
+Judge (build step 7): does the cited paper's text support the citing sentence?
+
+For one record it returns a verdict (supported / contradicted / cannot tell),
+a short evidence quote and a confidence (low / medium / high).
+
+What Gate 2 taught us, and how it is used here:
+- Structured output failed on 18 of 31 pilot rows, so a plain-text fallback
+  is kept. We ask for Groq's strict JSON-schema mode first (see DECISIONS.md).
+- The Groq library's own retries are OFF (max_retries=0); only our rate-limit
+  helper retries. Every request is counted in the budget BEFORE it is sent.
+- The model name comes from GROQ_MODEL in backend/.env (no default).
+Safety rules after the answer:
+- The quote must really appear in a passage, or it is dropped and the
+  confidence goes down one step.
+- "contradicted" without a valid quote becomes "cannot tell".
+- No passages = "cannot tell" without asking the model.
+"""
+import json
+import re
+import threading
+import time
+from typing import Literal
+
+from pydantic import BaseModel
+
+from citecheck import author_year, budget, finder
+from citecheck.log import get_logger
+from citecheck.rate_limit import RateLimitGiveUp, call_with_retry
+from citecheck.record import CitationRecord
+
+logger = get_logger("judge")
+
+SERVICE = "groq"
+PAUSE_SECONDS = 10   # between Groq calls: 8K tokens per minute (Groq docs, not verified for our account)
+MIN_CLAUSE_WORDS = 6
+LEVELS = ["low", "medium", "high"]
+
+# Replaceable in tests, so that checks do not really wait.
+SLEEP = time.sleep
+
+_lock = threading.Lock()
+_last_call = [0.0]
+
+
+# ---------------------------------------------------------------------------
+# The clause around this citation
+# ---------------------------------------------------------------------------
+
+def split_clauses(sentence: str) -> list[tuple[int, str]]:
+    """Cut a sentence at "," and ";" that are NOT inside brackets.
+    Returns (start position, clause) pairs."""
+    clauses, depth, start = [], 0, 0
+    for index, char in enumerate(sentence):
+        if char in "([{":
+            depth += 1
+        elif char in ")]}":
+            depth = max(0, depth - 1)
+        elif char in ",;" and depth == 0:
+            clauses.append((start, sentence[start:index]))
+            start = index + 1
+    clauses.append((start, sentence[start:]))
+    return [(pos, text) for pos, text in clauses if text.strip()]
+
+
+def marker_position(sentence: str, reference_text: str) -> int:
+    """Where this citation is written in the sentence (-1 if not found).
+    Numbered: the bracket that holds the entry's number. Author-year: the
+    entry's first-author surname."""
+    number = re.match(r"\s*\[(\d+)\]", reference_text)
+    if number:
+        wanted = int(number.group(1))
+        for match in finder.BRACKET.finditer(sentence):
+            if wanted in (finder.read_bracket(match.group(1)) or []):
+                return match.start()
+        return -1
+    surname = author_year.entry_surname(reference_text).split()
+    if not surname:
+        return -1
+    found = re.search(r"\b" + re.escape(surname[-1]) + r"\b", sentence)
+    return found.start() if found else -1
+
+
+def cut_clause(sentence: str, position: int) -> str:
+    """The clause that holds "position". A very short clause gets the start of
+    the sentence in front of it, so it still makes sense."""
+    clauses = split_clauses(sentence)
+    holding = [text for pos, text in clauses if pos <= position][-1].strip()
+    first = clauses[0][1].strip()
+    if len(holding.split()) < MIN_CLAUSE_WORDS and holding != first:
+        return f"{first} ... {holding}"
+    return holding
+
+
+def claim_for(record: CitationRecord) -> str:
+    """What the Judge checks: the whole sentence, or only the clause around
+    this citation when the sentence cites several works."""
+    if finder.MANY_CITATIONS_NOTE not in record.notes:
+        return record.sentence
+    position = marker_position(record.sentence, record.reference_text)
+    if position < 0:
+        return record.sentence
+    return cut_clause(record.sentence, position)
+
+
+# ---------------------------------------------------------------------------
+# Asking the model
+# ---------------------------------------------------------------------------
+
+PROMPT = """You check one citation in a draft. You get a claim from the draft and
+passages from the paper it cites. Decide whether the passages support the claim.
+
+Labels:
+- supported: the passages clearly state what the claim says about the cited paper.
+- contradicted: the passages clearly state the opposite of the claim.
+- cannot tell: the passages do not mention the claim, or are not clear enough.
+
+Rules:
+- Use only the passages. Do not use your own knowledge of the paper.
+- If the passages do not mention the claim, answer "cannot tell". Missing
+  evidence is not a contradiction.
+- Answer "contradicted" only if you can quote words that conflict with the claim.
+- quote: copy a short piece (at most 30 words) exactly from the passages, or
+  write "none".
+- confidence: low, medium or high.
+
+Claim from the draft:
+{claim}
+
+Passages from the cited paper:
+{passages}
+
+Answer as JSON: {{"label": "...", "quote": "...", "confidence": "..."}}
+"""
+
+
+class Verdict(BaseModel):
+    """The answer shape we ask for."""
+    label: Literal["supported", "contradicted", "cannot tell"]
+    quote: str
+    confidence: Literal["low", "medium", "high"]
+
+
+def make_llm():
+    """The Groq model from GROQ_MODEL, temperature 0, library retries OFF."""
+    from langchain_groq import ChatGroq
+    from core.config import settings
+    base = settings.get_llm(temperature=0)   # checks that model and key are set
+    return ChatGroq(model=base.model_name, api_key=base.groq_api_key,
+                    temperature=0, max_retries=0)
+
+
+def one_call(action):
+    """Run one Groq request: wait for the pause, count it, then send it."""
+    with _lock:
+        wait = _last_call[0] + PAUSE_SECONDS - time.monotonic()
+        if wait > 0:
+            SLEEP(wait)
+        budget.spend("groq", SERVICE)     # counted before it is sent
+        _last_call[0] = time.monotonic()
+    return action()
+
+
+def read_plain_answer(text: str) -> dict:
+    """Fallback: read a plain-text reply. JSON inside the text is used if
+    present; otherwise the label words are searched (never guessed)."""
+    found = re.search(r"\{.*\}", text, flags=re.DOTALL)
+    if found:
+        try:
+            data = json.loads(found.group())
+            return Verdict(**data).model_dump()
+        except (ValueError, TypeError):
+            pass
+    lower = text.lower()
+    # "cannot tell" and "contradicted" first; \b stops "unsupported" from matching.
+    label = next((name for name in ["cannot tell", "contradicted", "supported"]
+                  if re.search(r"\b" + name + r"\b", lower)), "")
+    quote = re.search(r"quote\W+(.+)", text, flags=re.IGNORECASE)
+    return {"label": label, "quote": quote.group(1).strip(' "') if quote else "",
+            "confidence": "low"}
+
+
+def ask(claim: str, passages: list[str], llm=None) -> dict:
+    """Ask the model. Returns label, quote, confidence and method
+    ("structured" or "fallback"). Rate-limit and budget errors are passed on."""
+    llm = llm or make_llm()
+    numbered = "\n".join(f"[{i}] {p}" for i, p in enumerate(passages, start=1))
+    prompt = PROMPT.format(claim=claim, passages=numbered)
+    structured = llm.with_structured_output(Verdict, method="json_schema", strict=True)
+    try:
+        verdict = call_with_retry(lambda: one_call(lambda: structured.invoke(prompt)), sleep=SLEEP)
+        return {**verdict.model_dump(), "method": "structured"}
+    except (RateLimitGiveUp, budget.BudgetUsedUp, budget.ServiceStopped):
+        raise
+    except Exception as error:
+        logger.warning("structured output failed (%s): using the plain-text fallback",
+                       type(error).__name__)
+    reply = call_with_retry(lambda: one_call(lambda: llm.invoke(prompt)), sleep=SLEEP)
+    return {**read_plain_answer(str(reply.content)), "method": "fallback"}
+
+
+# ---------------------------------------------------------------------------
+# Checking the answer and filling the record
+# ---------------------------------------------------------------------------
+
+def plain(text: str) -> str:
+    """Lower case, straight quotes, single spaces: for comparing quotes."""
+    text = text.replace("’", "'").replace("‘", "'").replace("“", '"').replace("”", '"')
+    return re.sub(r"\s+", " ", text).strip().lower()
+
+
+def quote_is_real(quote: str, passages: list[str]) -> bool:
+    piece = plain(quote).strip(" .\"'")
+    return bool(piece) and any(piece in plain(p) for p in passages)
+
+
+def lower(confidence: str) -> str:
+    return LEVELS[max(0, LEVELS.index(confidence) - 1)] if confidence in LEVELS else "low"
+
+
+def check_answer(answer: dict, passages: list[str]) -> tuple[dict, list[str]]:
+    """Apply the safety rules. Returns (answer, notes)."""
+    notes = []
+    label, quote = answer.get("label"), (answer.get("quote") or "").strip()
+    confidence = answer.get("confidence") if answer.get("confidence") in LEVELS else "low"
+    if label not in ("supported", "contradicted", "cannot tell"):
+        return {"label": "", "quote": "", "confidence": "low"}, [
+            "the Judge's answer could not be read"]
+    if quote.lower() in ("", "none", "n/a"):
+        quote = ""
+    elif not quote_is_real(quote, passages):
+        notes.append(f"the Judge's quote is not in the passages: quote dropped ({quote[:100]!r})")
+        quote, confidence = "", lower(confidence)
+    if label == "contradicted" and not quote:
+        notes.append("'contradicted' without a real conflicting quote: changed to cannot tell")
+        label, confidence = "cannot tell", "low"
+    if label == "supported" and not quote:
+        notes.append("'supported' without a quote: confidence lowered")
+        confidence = lower(confidence)
+    return {"label": label, "quote": quote, "confidence": confidence}, notes
+
+
+def decide(claim: str, passages: list[str], llm=None) -> dict:
+    """The full decision for one claim, as a dict with "notes" and "method".
+    "error" in "problem" means no verdict could be made."""
+    if not passages:
+        return {"label": "cannot tell", "quote": "", "confidence": "low", "method": "no call",
+                "notes": ["no passages of the cited paper: cannot tell (no model call)"],
+                "problem": ""}
+    try:
+        answer = ask(claim, passages, llm)
+    except RateLimitGiveUp:
+        budget.note_give_up(SERVICE)
+        return {"label": "", "method": "error", "problem": "rate limit",
+                "notes": ["Judge failed: Groq rate limit, gave up after retries"]}
+    except (budget.BudgetUsedUp, budget.ServiceStopped) as error:
+        return {"label": "", "method": "error", "problem": "not run",
+                "notes": [f"Judge NOT RUN: {error}"]}
+    except Exception as error:
+        return {"label": "", "method": "error", "problem": "error",
+                "notes": [f"Judge failed: {type(error).__name__}"]}
+    budget.note_success(SERVICE)
+    checked, notes = check_answer(answer, passages)
+    if answer["method"] == "fallback":
+        notes.insert(0, "Judge used the plain-text fallback")
+    problem = "" if checked["label"] else "unreadable"
+    return {**checked, "method": answer["method"], "notes": notes, "problem": problem}
+
+
+def judge_record(record: CitationRecord, llm=None) -> CitationRecord:
+    """Fill verdict, evidence_quote and confidence of one record."""
+    if record.verdict or record.status == "error":
+        return record   # already decided ("could not verify") or failed earlier
+    result = decide(claim_for(record), record.passages, llm)
+    record.notes.extend(result["notes"])
+    if result["problem"] == "rate limit":
+        record.verdict, record.status = "could not verify", "error"
+        return record
+    if result["problem"]:
+        record.status = "error"
+        return record
+    record.verdict = result["label"]
+    record.evidence_quote = result["quote"]
+    record.confidence = result["confidence"]
+    record.status = "judged"
+    return record

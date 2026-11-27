@@ -76,13 +76,15 @@ Scope OUT: paywalled full text, arbitrary PDF layout parsing, non-English.
   only). Check: python -m citecheck.check_matcher (add "live" for OpenAlex).
 - Step 6 DONE (Retriever): backend/citecheck/retriever.py (abstract only).
   Check: python -m citecheck.check_retriever (add "live" for OpenAlex).
-- NEXT: steps 7-8 (Judge, graph), see RUN_REPORT.md.
+- Step 7 DONE (Judge): backend/citecheck/judge.py. Regression on the 31 pilot
+  rows: 30/31 (labels not checked by a human). Check: python -m citecheck.check_judge
+- NEXT: step 8 (graph), see RUN_REPORT.md.
 
 ## 5. Build order (one step at a time, finish and test each)
 1. Get old code running (DONE)
 2. Accuracy pilot (DONE)
 3. Project skeleton (config with model switch, logging; maybe rename folders) (DONE)
-4. Finder (DONE)   5. Matcher (DONE)   6. Retriever (DONE)   7. Judge
+4. Finder (DONE)   5. Matcher (DONE)   6. Retriever (DONE)   7. Judge (DONE)
 8. Wire into the LangGraph graph (parallel per citation)
 9. Retraction Checker   10. Critic loop   11. Reporter + API
 12. Dashboard result cards   13. Benchmark   14. Evaluation scripts
