@@ -36,7 +36,28 @@ def crossref_updates(doi: str):
                              extra=sources.crossref_extra())
 
 
-DEFAULT_LOOKUP = {"work": crossref_work, "updates": crossref_updates}
+DEFAULT_LOOKUP = {"work": crossref_work, "updates": crossref_updates,
+                  "title": sources.crossref_title}
+
+
+def is_arxiv_doi(doi: str | None) -> bool:
+    return (doi or "").lower().startswith("10.48550/arxiv.")
+
+
+def published_version(paper, search_title) -> str:
+    """The DOI of the published version of an arXiv paper (or of a paper
+    without a DOI): Crossref is searched by title, and the result must pass the
+    Matcher's same score rules (title, first author, year). "" if none."""
+    from citecheck import matcher
+    if not paper.title or not paper.authors:
+        return ""
+    surname = paper.authors[0].split()[-1]
+    year = f" ({paper.year})" if paper.year else ""
+    entry = f"{surname}, A.{year}. {paper.title}."   # a reference entry built from the paper
+    works = [w for w in search_title(paper.title) or []
+             if w.get("doi") and not is_arxiv_doi(w.get("doi"))]
+    result = matcher.choose(entry, paper.title, works)
+    return result["best"]["work"]["doi"] if result["kind"] == "match" else ""
 
 
 def updates_for(doi: str, answer: dict) -> list[dict]:
@@ -61,10 +82,17 @@ def check_record(record: CitationRecord, lookup: dict | None = None) -> Citation
     paper = record.matched_paper
     if paper is None:
         return record   # nothing was matched, so there is nothing to check
-    if not paper.doi:
-        return not_checked(record, "the matched paper has no DOI")
-    doi = paper.doi.lower()
+    doi = (paper.doi or "").lower()
     try:
+        # An arXiv DOI (or none): look for the published version first.
+        if (not doi or is_arxiv_doi(doi)) and "title" in lookup:
+            published = published_version(paper, lookup["title"])
+            if published:
+                record.notes.append(f"retraction checked with the published version's DOI "
+                                    f"{published} (found in Crossref by title and first author)")
+                doi = published
+        if not doi:
+            return not_checked(record, "the matched paper has no DOI")
         work = lookup["work"](doi)
         if work is None:
             return not_checked(record, f"the DOI {doi} is not registered with Crossref "

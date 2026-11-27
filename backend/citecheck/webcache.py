@@ -62,10 +62,12 @@ def _wait_turn(service: str) -> None:
         _last[service] = time.monotonic()
 
 
-def _send(service: str, url: str, params: dict | None, stream: bool = False):
+def _send(service: str, url: str, params: dict | None, stream: bool = False,
+          headers: dict | None = None):
+    """One real request. "headers" can hold an API key; it is never logged or cached."""
     budget.spend("external", service)          # counted before it is sent
     _wait_turn(service)
-    response = requests.get(url, params=params, headers={"User-Agent": USER_AGENT},
+    response = requests.get(url, params=params, headers={"User-Agent": USER_AGENT, **(headers or {})},
                             timeout=TIMEOUT_SECONDS, stream=stream)
     if response.status_code == 404:
         return None
@@ -84,9 +86,11 @@ def _retrying(service: str, action):
     return result
 
 
-def get_json(service: str, url: str, params: dict | None = None, extra: dict | None = None):
+def get_json(service: str, url: str, params: dict | None = None, extra: dict | None = None,
+             headers: dict | None = None):
     """The JSON answer (or None for 404), from the cache if we asked before.
-    "extra" parameters (like a contact email) are sent but not part of the cache key."""
+    "extra" parameters (like a contact email) and "headers" (like an API key)
+    are sent but are NOT part of the cache key and are never written to disk."""
     key = url + "?" + json.dumps(params or {}, sort_keys=True)
     path = cache_file(service, key)
     if path.exists():
@@ -94,7 +98,7 @@ def get_json(service: str, url: str, params: dict | None = None, extra: dict | N
     full = {**(params or {}), **(extra or {})}
 
     def ask():
-        response = _send(service, url, full)
+        response = _send(service, url, full, headers=headers)
         return None if response is None else response.json()
     answer = _retrying(service, ask)
     path.parent.mkdir(parents=True, exist_ok=True)

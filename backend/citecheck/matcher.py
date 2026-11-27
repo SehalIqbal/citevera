@@ -209,10 +209,65 @@ def ask_source(search: dict, kind: str, value: str):
 
 
 def default_sources() -> list:
-    """The cascade (OpenAlex -> Crossref -> Semantic Scholar -> arXiv), see sources.py.
-    Imported here, on first use, so offline checks never load network code."""
+    """The cascade, see sources.py. Imported here, on first use, so offline
+    checks never load network code."""
     from citecheck import sources
-    return sources.CASCADE
+    return sources.cascade()
+
+
+# ---------------------------------------------------------------------------
+# Titles with a word glued by a lost hyphen ("stackaugmented")
+# ---------------------------------------------------------------------------
+
+# Common second parts of hyphenated words in paper titles. A long word that
+# ends with one of them is probably two words glued together by the PDF.
+SECOND_PARTS = ["augmented", "based", "aware", "driven", "free", "level", "scale", "wise",
+                "shot", "supervised", "trained", "guided", "specific", "agnostic",
+                "oriented", "dependent", "independent", "efficient", "sensitive"]
+
+
+def title_variants(title: str) -> list[str]:
+    """A second version of the title with glued words split again, or [] if
+    nothing looks glued. "stackaugmented" -> "stack-augmented",
+    "state-of-theart" -> "state-of-the-art"."""
+    fixed = re.sub(r"\btheart\b", "the-art", title, flags=re.IGNORECASE)
+
+    def split(match: re.Match) -> str:
+        word = match.group()
+        for second in SECOND_PARTS:
+            first = word[:-len(second)]
+            if word.lower().endswith(second) and len(first) >= 3:
+                return f"{first}-{word[-len(second):]}"
+        return word
+    fixed = re.sub(r"\b[A-Za-z]{9,}\b", split, fixed)
+    return [fixed] if fixed != title else []
+
+
+# ---------------------------------------------------------------------------
+# Matching one record
+# ---------------------------------------------------------------------------
+
+def search_titles(record, entry: str, title: str, sources: list, doi_hit, state: dict):
+    """Title search, source by source; stops at the first match. Returns the
+    finished record, or None when nothing was found (state is updated)."""
+    for name, search_one in sources:
+        works, problem = ask_source(search_one, "title", title)
+        if problem:
+            state["problems"].append(f"{name}: {problem}")
+            continue
+        state["answered"].append(name)
+        result = choose(entry, title, works or [])
+        if result["kind"] == "ambiguous":
+            return could_not_verify(record, f"{result['note']} ({name})")
+        if result["kind"] == "match":
+            found_doi = (result["best"]["work"].get("doi") or "").lower()
+            if doi_hit and (doi_hit[1].get("doi") or "").lower() != found_doi:
+                return could_not_verify(
+                    record, f"sources disagree: the DOI points to one paper ({doi_hit[0]}), "
+                            f"the title search finds another ({name}); none was taken")
+            return accept(record, result, name, state["real"])
+        state["best"] = max(state["best"], result["best"])
+    return None
 
 
 def match_record(record: CitationRecord, search: dict | None = None,
@@ -230,7 +285,7 @@ def match_record(record: CitationRecord, search: dict | None = None,
     if not title and not doi:
         return could_not_verify(record, "could not find a title in the reference entry")
 
-    problems, answered, best_score = [], [], 0.0
+    state = {"problems": [], "answered": [], "best": 0.0, "real": real}
     doi_hit = None   # (source, work) found through the DOI written in the entry
 
     # 1. The DOI written in the entry, in the first source that knows it.
@@ -240,9 +295,9 @@ def match_record(record: CitationRecord, search: dict | None = None,
                 continue
             work, problem = ask_source(search_one, "doi", doi)
             if problem:
-                problems.append(f"{name}: {problem}")
+                state["problems"].append(f"{name}: {problem}")
                 continue
-            answered.append(name)
+            state["answered"].append(name)
             if work:
                 doi_hit = (name, work)
                 break
@@ -253,35 +308,25 @@ def match_record(record: CitationRecord, search: dict | None = None,
         record.notes.append(f"the DOI in the entry points to a paper that does not match "
                             f"the reference well ({doi_hit[0]}, score {result.get('best')})")
 
-    # 2. Title search, source by source; stop at the first match.
+    # 2. Title search; if nothing is found, once more with glued words split.
     if title:
-        for name, search_one in sources:
-            works, problem = ask_source(search_one, "title", title)
-            if problem:
-                problems.append(f"{name}: {problem}")
-                continue
-            answered.append(name)
-            result = choose(entry, title, works or [])
-            if result["kind"] == "ambiguous":
-                return could_not_verify(record, f"{result['note']} ({name})")
-            if result["kind"] == "match":
-                found_doi = (result["best"]["work"].get("doi") or "").lower()
-                if doi_hit and (doi_hit[1].get("doi") or "").lower() != found_doi:
-                    return could_not_verify(
-                        record, f"sources disagree: the DOI points to one paper ({doi_hit[0]}), "
-                                f"the title search finds another ({name}); none was taken")
-                return accept(record, result, name, real)
-            best_score = max(best_score, result["best"])
+        for attempt in [title] + title_variants(title):
+            finished = search_titles(record, entry, attempt, sources, doi_hit, state)
+            if finished is not None:
+                if attempt != title and finished.matched_paper:
+                    finished.notes.append(f"matched after splitting a glued word in the "
+                                          f"title: {attempt!r}")
+                return finished
 
-    for problem in problems:
+    for problem in state["problems"]:
         record.notes.append(f"matcher: {problem}")
-    if not answered:
+    if not state["answered"]:
         record.status = "error"
         record.notes.append("matcher failed: no source could be asked")
         return record
-    searched = ", ".join(dict.fromkeys(answered))
+    searched = ", ".join(dict.fromkeys(state["answered"]))
     return could_not_verify(
-        record, f"no paper in {searched} matches well enough (best score {best_score}, "
+        record, f"no paper in {searched} matches well enough (best score {state['best']}, "
                 f"needed {MIN_SCORE}; searched for: {title[:80]!r})")
 
 

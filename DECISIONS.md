@@ -374,3 +374,25 @@ both versions exist would help; not done.
   rate-limit warning now counts only notes containing "NOT RUN" or "gave up".
 - **SEMANTIC_SCHOLAR_API_KEY present at the start of run 3: no.
   CITECHECK_CONTACT_EMAIL present: no.** (checked as yes/no only)
+- **b) Semantic Scholar key:** read from SEMANTIC_SCHOLAR_API_KEY and sent in
+  the `x-api-key` header (as in the Semantic Scholar tutorial, verified in
+  run 2); with a key the pause is 1.0 s and it keeps its place (3rd). Without
+  a key it is asked LAST, so only when OpenAlex, Crossref and arXiv found no
+  match ("failed" read as "found nothing"; other reading: "all had network
+  errors", which would almost never ask it). The key is never logged, printed
+  or written to the cache (headers are not part of the cache key).
+- **c) Glued words:** if the title search finds nothing, the title is tried
+  once more with glued words split: "theart" -> "the-art", and a word of 9+
+  letters ending in one of 19 common second parts ("augmented", "based",
+  "aware", "driven", ...) gets a hyphen. Same score rules; thresholds
+  unchanged. Live: the Joulin entry now matches (arXiv, score 1.0).
+  Limit: only these second parts are known; other glued words still fail.
+- **d) Quotes with "...":** accepted only if every piece of 4 or more words
+  is found in the passages in the same order; shorter pieces are ignored
+  (not evidence); at least one long piece is needed. Designed and tested
+  only with made-up passages, not with pilot rows.
+- **e) Retraction coverage:** for an arXiv DOI or no DOI, Crossref is
+  searched by title; a result must pass the Matcher's score rules with an
+  entry built from the paper's first author, year and title, and must not
+  be another arXiv DOI. Live (same 19 papers): not checked 13 -> 10,
+  3 papers now checked through the published version (all not retracted).

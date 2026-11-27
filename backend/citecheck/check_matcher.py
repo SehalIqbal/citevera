@@ -202,6 +202,33 @@ def check_saved_answers_per_source() -> None:
         assert got == sample["expected"], (path.name, got)
 
 
+def check_glued_title_variant() -> None:
+    entry = "[1] Anna Example. A stackaugmented TEST network. In Test Venue, 2020."
+    fixed = work("A Stack-Augmented TEST Network", ["Anna Example"], 2020)
+    asked = []
+
+    def title_search(title):
+        asked.append(title)
+        return [fixed] if "stack-augmented" in title.lower() else []
+    result = matcher.match_record(record(entry), sources=[("openalex", {"title": title_search})])
+    assert result.status == "matched" and asked == ["A stackaugmented TEST network",
+                                                    "A stack-augmented TEST network"], asked
+    assert "splitting a glued word" in result.notes[-1]
+    assert matcher.title_variants("Reaching state-of-theart results") == [
+        "Reaching state-of-the-art results"]
+    assert matcher.title_variants("Attention is all you need") == []
+
+
+def check_semantic_scholar_order() -> None:
+    from citecheck import sources
+    names = [name for name, _ in sources.cascade()]
+    if sources.S2_KEY:
+        assert names == ["openalex", "crossref", "semanticscholar", "arxiv"]
+    else:   # without a key it is asked only when the other three found nothing
+        assert names == ["openalex", "crossref", "arxiv", "semanticscholar"]
+    assert sources.s2_headers() == ({"x-api-key": sources.S2_KEY} if sources.S2_KEY else {})
+
+
 CHECKS = [
     ("title, author and year are read from entries", check_guess_title),
     ("good match is accepted", check_good_match),
@@ -217,6 +244,8 @@ CHECKS = [
     ("cascade: nothing found / every source failed", check_cascade_nothing_found),
     ("cascade: DOI and title point to different papers", check_sources_disagree),
     ("saved real answers of each other source", check_saved_answers_per_source),
+    ("a title with a glued word is tried again split", check_glued_title_variant),
+    ("Semantic Scholar's place in the cascade (key or no key)", check_semantic_scholar_order),
 ]
 
 

@@ -9,6 +9,7 @@ already scores):
    "abstract": plain text or "", "pdf_url": open PDF link or None, "arxiv_id"}
 Each source has "title" (search by title) and, if it can, "doi" (one work).
 """
+import os
 import re
 import xml.etree.ElementTree as ET
 from urllib.parse import quote
@@ -113,6 +114,14 @@ def crossref_doi(doi: str) -> dict | None:
 # ---------------------------------------------------------------------------
 
 S2 = "https://api.semanticscholar.org/graph/v1/paper"
+# Optional free key (docs: semanticscholar.org/product/api/tutorial, header "x-api-key").
+S2_KEY = os.environ.get("SEMANTIC_SCHOLAR_API_KEY", "").strip()
+if S2_KEY:
+    webcache.PAUSES["semanticscholar"] = 1.0   # a key gives 1 request per second
+
+
+def s2_headers() -> dict:
+    return {"x-api-key": S2_KEY} if S2_KEY else {}
 S2_FIELDS = "title,authors,year,externalIds,abstract,openAccessPdf"
 
 
@@ -129,13 +138,14 @@ def from_s2(paper: dict) -> dict:
 
 def s2_title(title: str) -> list[dict]:
     answer = webcache.get_json("semanticscholar", f"{S2}/search",
-                               {"query": query_text(title), "limit": 5, "fields": S2_FIELDS})
+                               {"query": query_text(title), "limit": 5, "fields": S2_FIELDS},
+                               headers=s2_headers())
     return [from_s2(p) for p in (answer or {}).get("data") or []]
 
 
 def s2_doi(doi: str) -> dict | None:
     answer = webcache.get_json("semanticscholar", f"{S2}/DOI:{quote(doi, safe='/')}",
-                               {"fields": S2_FIELDS})
+                               {"fields": S2_FIELDS}, headers=s2_headers())
     return from_s2(answer) if answer else None
 
 
@@ -174,10 +184,18 @@ def arxiv_title(title: str) -> list[dict]:
     return [from_arxiv(e) for e in ET.fromstring(xml).findall("a:entry", ATOM)]
 
 
-# The cascade, in order. arXiv has no DOI lookup.
-CASCADE = [
-    ("openalex", {"title": openalex_title, "doi": openalex_doi}),
-    ("crossref", {"title": crossref_title, "doi": crossref_doi}),
-    ("semanticscholar", {"title": s2_title, "doi": s2_doi}),
-    ("arxiv", {"title": arxiv_title}),
-]
+# The sources. arXiv has no DOI lookup.
+OPENALEX = ("openalex", {"title": openalex_title, "doi": openalex_doi})
+CROSSREF_SOURCE = ("crossref", {"title": crossref_title, "doi": crossref_doi})
+SEMANTIC_SCHOLAR = ("semanticscholar", {"title": s2_title, "doi": s2_doi})
+ARXIV_SOURCE = ("arxiv", {"title": arxiv_title})
+
+
+def cascade() -> list:
+    """The order the Matcher asks the sources (it stops at the first match).
+    With a Semantic Scholar key: as in PROJECT_CONTEXT.md. Without one, the
+    shared keyless pool is often rate limited, so Semantic Scholar comes LAST:
+    it is asked only when the other three found nothing."""
+    if S2_KEY:
+        return [OPENALEX, CROSSREF_SOURCE, SEMANTIC_SCHOLAR, ARXIV_SOURCE]
+    return [OPENALEX, CROSSREF_SOURCE, ARXIV_SOURCE, SEMANTIC_SCHOLAR]

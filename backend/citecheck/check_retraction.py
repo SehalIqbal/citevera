@@ -88,6 +88,28 @@ def check_correction_note() -> None:
     assert record.retracted is False and "correction notice: 10.0000/notice" in record.notes[0]
 
 
+def check_published_version() -> None:
+    paper = MatchedPaper(title="A TEST method for checking citations", authors=["Anna Example"],
+                         year=2020, doi="10.48550/arxiv.0000.00000")
+    published = {"display_name": "A TEST method for checking citations", "doi": "10.0000/pub",
+                 "publication_year": 2021,
+                 "authorships": [{"author": {"display_name": "Anna Example"}}]}
+    other = {**published, "authorships": [{"author": {"display_name": "Zed Other"}}],
+             "doi": "10.0000/other"}
+    normal = json.loads((SAMPLES / "crossref_retraction_normal.json").read_text(encoding="utf-8"))
+    lookup = {"work": lambda doi: normal["work"] if doi == "10.0000/pub" else None,
+              "updates": lambda doi: {"message": {"items": []}},
+              "title": lambda title: [other, published]}
+    record = CitationRecord(sentence="s", reference_text="r", matched_paper=paper)
+    record = retraction_checker.check_record(record, lookup)
+    assert record.retracted is False and "published version's DOI 10.0000/pub" in record.notes[0]
+    # No good published version: still "not checked", never False.
+    lookup["title"] = lambda title: [other]
+    record = CitationRecord(sentence="s", reference_text="r", matched_paper=paper)
+    record = retraction_checker.check_record(record, lookup)
+    assert record.retracted is None and "not registered with Crossref" in record.notes[0]
+
+
 CHECKS = [
     ("retracted paper: flag, notice DOI, verdict kept", check_retracted),
     ("normal paper: retracted is False", check_normal),
@@ -95,6 +117,7 @@ CHECKS = [
     ("no DOI or no matched paper: not checked (None)", check_no_doi),
     ("network error or budget: not checked (None)", check_network_error),
     ("a correction gives a note, not a retraction", check_correction_note),
+    ("arXiv DOI: the published version's DOI is used", check_published_version),
 ]
 
 

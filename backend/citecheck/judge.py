@@ -209,9 +209,27 @@ def plain(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip().lower()
 
 
+MIN_PIECE_WORDS = 4   # a shorter piece between "..." is not evidence
+
+
 def quote_is_real(quote: str, passages: list[str]) -> bool:
-    piece = plain(quote).strip(" .\"'")
-    return bool(piece) and any(piece in plain(p) for p in passages)
+    """Is the quote really in the passages? A quote with "..." (or "…") counts
+    only if EVERY piece of 4 or more words is found, in the same order;
+    shorter pieces are ignored, and at least one long piece is needed."""
+    if "..." not in quote and "…" not in quote:
+        piece = plain(quote).strip(" .\"'")
+        return bool(piece) and any(piece in plain(p) for p in passages)
+    pieces = [p.strip(" .,;:\"'") for p in re.split(r"\.\.\.|…", plain(quote))]
+    long_pieces = [p for p in pieces if len(p.split()) >= MIN_PIECE_WORDS]
+    if not long_pieces:
+        return False
+    text, position = plain(" ".join(passages)), 0
+    for piece in long_pieces:
+        found = text.find(piece, position)
+        if found < 0:
+            return False
+        position = found + len(piece)
+    return True
 
 
 def lower(confidence: str) -> str:

@@ -106,6 +106,23 @@ def check_bad_quote() -> None:
     assert judge.quote_is_real("TEST-Net  reaches 90% accuracy", PASSAGES)
 
 
+def check_quote_with_dots() -> None:
+    # Made-up TEST passages, not from any paper.
+    passages = ["The TEST system reads every page of the draft in order.",
+                "It then checks each reference against three public TEST indexes."]
+    real = judge.quote_is_real
+    assert real("reads every page of the draft ... checks each reference against three", passages)
+    assert real("reads every page of the draft … checks each reference against three", passages)
+    # A piece that is not in the passages (an invented piece) is rejected.
+    assert not real("reads every page of the draft ... and fixes every wrong citation", passages)
+    # The pieces must come in the same order.
+    assert not real("checks each reference against three ... reads every page of the draft",
+                    passages)
+    # Short pieces are not evidence: they are ignored, but one long piece is needed.
+    assert real("reads every page of the draft ... it then", passages)
+    assert not real("the TEST ... in order ... three public", passages)
+
+
 def check_rate_limit_give_up() -> None:
     llm = FakeLLM(rate_limit_error())
     result = judge.judge_record(record(), llm)
@@ -163,6 +180,7 @@ CHECKS = [
     ("broken answer gives status error, not a guess", check_broken_answer),
     ("plain-text fallback answer is read", check_plain_text_answer),
     ("bad quote is dropped; contradicted needs a quote", check_bad_quote),
+    ("quotes with '...': every long piece, in order", check_quote_with_dots),
     ("rate-limit give-up gives 'could not verify'", check_rate_limit_give_up),
     ("no passages: cannot tell, no model call", check_no_passages_no_call),
     ("an already decided record is not judged again", check_already_decided),
