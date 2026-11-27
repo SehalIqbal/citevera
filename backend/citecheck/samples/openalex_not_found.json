@@ -1,0 +1,2273 @@
+{
+ "note": "REAL OpenAlex answer saved from the live check (CC0 data)",
+ "entry": "[25] Armand Joulin and Tomas Mikolov. Inferring algorithmic patterns with stackaugmented recurrent nets. In Proceedings of the 28th International Conference on Neural Information Processing Systems - Volume 1, NIPS’15, page 190–198, Cambridge, MA, USA, 2015. MIT Press. URL https://papers.nips.cc/paper/ 5857-inferring-algorithmic-patterns-with-stack-augmented-recurrent-nets.",
+ "results": [
+  {
+   "id": "https://openalex.org/W2884991722",
+   "doi": "https://doi.org/10.33011/lilt.v16i.1417",
+   "display_name": "Can Recurrent Neural Networks Learn Nested Recursion?",
+   "publication_year": 2018,
+   "authorships": [
+    {
+     "author_position": "first",
+     "author": {
+      "id": "https://openalex.org/A5070681215",
+      "display_name": "Jean-Philippe Bernardy",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0002-8469-5617",
+      "observed_orcids": [
+       "https://orcid.org/0000-0002-8469-5617"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I881427289",
+       "display_name": "University of Gothenburg",
+       "ror": "https://ror.org/01tm6cn81",
+       "country_code": "SE",
+       "type": "education",
+       "lineage": [
+        "https://openalex.org/I881427289"
+       ]
+      }
+     ],
+     "countries": [
+      "SE"
+     ],
+     "is_corresponding": true,
+     "contributor_roles": [],
+     "raw_author_name": "Jean-Philippe Bernardy",
+     "raw_affiliation_strings": [
+      "Centre for Linguistic Theory and Studies in Probability (CLASP), Department of Philosophy, Linguistics and Theory of Science, University of Gothenburg"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Centre for Linguistic Theory and Studies in Probability (CLASP), Department of Philosophy, Linguistics and Theory of Science, University of Gothenburg",
+       "institution_ids": [
+        "https://openalex.org/I881427289"
+       ]
+      }
+     ]
+    }
+   ],
+   "abstract_inverted_index": {
+    "Context-free": [
+     0
+    ],
+    "grammars": [
+     1
+    ],
+    "(CFG)": [
+     2
+    ],
+    "were": [
+     3
+    ],
+    "one": [
+     4,
+     79
+    ],
+    "of": [
+     5,
+     23,
+     29,
+     34,
+     45,
+     62,
+     81,
+     84,
+     97,
+     114,
+     134,
+     162
+    ],
+    "the": [
+     6,
+     21,
+     32,
+     43,
+     70,
+     92,
+     112,
+     132,
+     160
+    ],
+    "first": [
+     7
+    ],
+    "formal": [
+     8
+    ],
+    "tools": [
+     9
+    ],
+    "used": [
+     10
+    ],
+    "to": [
+     11,
+     51,
+     65,
+     72,
+     110,
+     128
+    ],
+    "model": [
+     12
+    ],
+    "natural": [
+     13
+    ],
+    "languages,": [
+     14
+    ],
+    "and": [
+     15,
+     106
+    ],
+    "they": [
+     16
+    ],
+    "remain": [
+     17
+    ],
+    "relevant": [
+     18
+    ],
+    "today": [
+     19
+    ],
+    "as": [
+     20
+    ],
+    "basis": [
+     22
+    ],
+    "several": [
+     24,
+     46
+    ],
+    "frameworks.": [
+     25
+    ],
+    "A": [
+     26
+    ],
+    "key": [
+     27
+    ],
+    "ingredient": [
+     28
+    ],
+    "CFG": [
+     30
+    ],
+    "is": [
+     31,
+     137
+    ],
+    "presence": [
+     33
+    ],
+    "nested": [
+     35,
+     53,
+     120
+    ],
+    "recursion.": [
+     36,
+     54
+    ],
+    "In": [
+     37
+    ],
+    "this": [
+     38
+    ],
+    "paper,": [
+     39
+    ],
+    "we": [
+     40,
+     57,
+     90,
+     148
+    ],
+    "investigate": [
+     41
+    ],
+    "experimentally": [
+     42
+    ],
+    "capability": [
+     44,
+     64
+    ],
+    "recurrent": [
+     47
+    ],
+    "neural": [
+     48
+    ],
+    "networks": [
+     49
+    ],
+    "(RNNs)": [
+     50
+    ],
+    "learn": [
+     52
+    ],
+    "More": [
+     55
+    ],
+    "precisely,": [
+     56
+    ],
+    "measure": [
+     58
+    ],
+    "an": [
+     59
+    ],
+    "upper": [
+     60
+    ],
+    "bound": [
+     61
+    ],
+    "their": [
+     63
+    ],
+    "do": [
+     66,
+     88
+    ],
+    "so,": [
+     67,
+     89
+    ],
+    "by": [
+     68
+    ],
+    "simplifying": [
+     69
+    ],
+    "task": [
+     71
+    ],
+    "learning": [
+     73
+    ],
+    "a": [
+     74,
+     95,
+     101
+    ],
+    "generalized": [
+     75
+    ],
+    "Dyck": [
+     76
+    ],
+    "language,": [
+     77
+    ],
+    "namely": [
+     78
+    ],
+    "composed": [
+     80
+    ],
+    "matching": [
+     82
+    ],
+    "parentheses": [
+     83
+    ],
+    "various": [
+     85
+    ],
+    "kinds.": [
+     86
+    ],
+    "To": [
+     87
+    ],
+    "present": [
+     91
+    ],
+    "RNNs": [
+     93,
+     136
+    ],
+    "with": [
+     94
+    ],
+    "set": [
+     96
+    ],
+    "random": [
+     98
+    ],
+    "strings": [
+     99
+    ],
+    "having": [
+     100
+    ],
+    "given": [
+     102
+    ],
+    "maximum": [
+     103
+    ],
+    "nesting": [
+     104,
+     130
+    ],
+    "depth": [
+     105
+    ],
+    "test": [
+     107
+    ],
+    "its": [
+     108
+    ],
+    "ability": [
+     109
+    ],
+    "predict": [
+     111
+    ],
+    "kind": [
+     113
+    ],
+    "closing": [
+     115
+    ],
+    "parenthesis": [
+     116
+    ],
+    "when": [
+     117,
+     126
+    ],
+    "facing": [
+     118
+    ],
+    "deeper": [
+     119,
+     129
+    ],
+    "strings.": [
+     121
+    ],
+    "We": [
+     122
+    ],
+    "report": [
+     123
+    ],
+    "mixed": [
+     124
+    ],
+    "results:": [
+     125
+    ],
+    "generalizing": [
+     127
+    ],
+    "levels,": [
+     131
+    ],
+    "accuracy": [
+     133
+    ],
+    "standard": [
+     135
+    ],
+    "significantly": [
+     138
+    ],
+    "higher": [
+     139
+    ],
+    "than": [
+     140
+    ],
+    "random,": [
+     141
+    ],
+    "but": [
+     142
+    ],
+    "still": [
+     143
+    ],
+    "far": [
+     144
+    ],
+    "from": [
+     145
+    ],
+    "perfect.": [
+     146
+    ],
+    "Additionally,": [
+     147
+    ],
+    "propose": [
+     149
+    ],
+    "some": [
+     150
+    ],
+    "non-standard": [
+     151
+    ],
+    "stack-based": [
+     152
+    ],
+    "models": [
+     153
+    ],
+    "which": [
+     154
+    ],
+    "can": [
+     155
+    ],
+    "approach": [
+     156
+    ],
+    "perfect": [
+     157
+    ],
+    "accuracy,": [
+     158
+    ],
+    "at": [
+     159
+    ],
+    "cost": [
+     161
+    ],
+    "robustness.": [
+     163
+    ]
+   }
+  },
+  {
+   "id": "https://openalex.org/W2507726354",
+   "doi": "https://doi.org/10.1016/j.neunet.2016.09.001",
+   "display_name": "A modular architecture for transparent computation in recurrent neural networks",
+   "publication_year": 2016,
+   "authorships": [
+    {
+     "author_position": "first",
+     "author": {
+      "id": "https://openalex.org/A5001746036",
+      "display_name": "Giovanni Sirio Carmantini",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I897542642",
+       "display_name": "University of Plymouth",
+       "ror": "https://ror.org/008n7pv89",
+       "country_code": "GB",
+       "type": "education",
+       "lineage": [
+        "https://openalex.org/I897542642"
+       ]
+      }
+     ],
+     "countries": [
+      "GB"
+     ],
+     "is_corresponding": true,
+     "contributor_roles": [],
+     "raw_author_name": "Giovanni S. Carmantini",
+     "raw_affiliation_strings": [
+      "School of Computing and Mathematics, Plymouth University, Plymouth, United Kingdom. Electronic address: giovanni.carmantini@gmail.com",
+      "CRNS - Centre for Robotics and Neural Systems (University of Plymouth A311 Portland Square PL4 8AA Plymouth Devon United Kingdom - United Kingdom)"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "School of Computing and Mathematics, Plymouth University, Plymouth, United Kingdom. Electronic address: giovanni.carmantini@gmail.com",
+       "institution_ids": [
+        "https://openalex.org/I897542642"
+       ]
+      },
+      {
+       "raw_affiliation_string": "CRNS - Centre for Robotics and Neural Systems (University of Plymouth A311 Portland Square PL4 8AA Plymouth Devon United Kingdom - United Kingdom)",
+       "institution_ids": [
+        "https://openalex.org/I897542642"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5028169100",
+      "display_name": "Peter beim Graben",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0002-4867-1810",
+      "observed_orcids": [
+       "https://orcid.org/0000-0002-4867-1810"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I39343248",
+       "display_name": "Humboldt-Universität zu Berlin",
+       "ror": "https://ror.org/01hcx6992",
+       "country_code": "DE",
+       "type": "education",
+       "lineage": [
+        "https://openalex.org/I39343248"
+       ]
+      },
+      {
+       "id": "https://openalex.org/I4210152641",
+       "display_name": "Bernstein Center for Computational Neuroscience Berlin",
+       "ror": "https://ror.org/05ewdps05",
+       "country_code": "DE",
+       "type": "government",
+       "lineage": [
+        "https://openalex.org/I39343248",
+        "https://openalex.org/I4210092532",
+        "https://openalex.org/I4210152641",
+        "https://openalex.org/I4577782",
+        "https://openalex.org/I7877124"
+       ]
+      }
+     ],
+     "countries": [
+      "DE"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Peter beim Graben",
+     "raw_affiliation_strings": [
+      "Bernstein Center for Computational Neuroscience Berlin, Humboldt-Universität zu Berlin, Berlin, Germany. Electronic address: peter.beim.graben@hu-berlin.de",
+      "IDSL - Institut für Deutsche Sprache und Linguistik (Dorotheenstraße 24, 10099 Berlin - Germany)"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Bernstein Center for Computational Neuroscience Berlin, Humboldt-Universität zu Berlin, Berlin, Germany. Electronic address: peter.beim.graben@hu-berlin.de",
+       "institution_ids": [
+        "https://openalex.org/I39343248",
+        "https://openalex.org/I4210152641"
+       ]
+      },
+      {
+       "raw_affiliation_string": "IDSL - Institut für Deutsche Sprache und Linguistik (Dorotheenstraße 24, 10099 Berlin - Germany)",
+       "institution_ids": []
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5077245992",
+      "display_name": "Mathieu Desroches",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0002-9325-4207",
+      "observed_orcids": [
+       "https://orcid.org/0000-0002-9325-4207"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I201841394",
+       "display_name": "Université Côte d'Azur",
+       "ror": "https://ror.org/019tgvf94",
+       "country_code": "FR",
+       "type": "education",
+       "lineage": [
+        "https://openalex.org/I201841394"
+       ]
+      },
+      {
+       "id": "https://openalex.org/I4210106545",
+       "display_name": "Centre Inria d'Université Côte d'Azur",
+       "ror": "https://ror.org/01nzkaw91",
+       "country_code": "FR",
+       "type": "facility",
+       "lineage": [
+        "https://openalex.org/I1326498283",
+        "https://openalex.org/I4210106545"
+       ]
+      },
+      {
+       "id": "https://openalex.org/I4405259136",
+       "display_name": "MATHNEURO: Mathématiques pour les Neurosciences",
+       "ror": "https://ror.org/01svbzm77",
+       "country_code": "FR",
+       "type": "facility",
+       "lineage": [
+        "https://openalex.org/I1326498283",
+        "https://openalex.org/I4210106545",
+        "https://openalex.org/I4405259136"
+       ]
+      }
+     ],
+     "countries": [
+      "FR"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Mathieu Desroches",
+     "raw_affiliation_strings": [
+      "Inria Sophia-Antipolis Méditerranée, Valbonne, France. Electronic address: mathieu.desroches@inria.fr",
+      "MATHNEURO - Mathématiques pour les Neurosciences (2004 route des Lucioles\r\nBP 93\r\n06902 Sophia Antipolis - France)"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Inria Sophia-Antipolis Méditerranée, Valbonne, France. Electronic address: mathieu.desroches@inria.fr",
+       "institution_ids": [
+        "https://openalex.org/I4210106545"
+       ]
+      },
+      {
+       "raw_affiliation_string": "MATHNEURO - Mathématiques pour les Neurosciences (2004 route des Lucioles\r\nBP 93\r\n06902 Sophia Antipolis - France)",
+       "institution_ids": [
+        "https://openalex.org/I201841394",
+        "https://openalex.org/I4405259136"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "last",
+     "author": {
+      "id": "https://openalex.org/A5019965255",
+      "display_name": "Serafim Rodrigues",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0002-3601-5760",
+      "observed_orcids": [
+       "https://orcid.org/0000-0002-3601-5760"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I897542642",
+       "display_name": "University of Plymouth",
+       "ror": "https://ror.org/008n7pv89",
+       "country_code": "GB",
+       "type": "education",
+       "lineage": [
+        "https://openalex.org/I897542642"
+       ]
+      }
+     ],
+     "countries": [
+      "GB"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Serafim Rodrigues",
+     "raw_affiliation_strings": [
+      "School of Computing and Mathematics, Plymouth University, Plymouth, United Kingdom. Electronic address: serafim.rodrigues@plymouth.ac.uk",
+      "CRNS - Centre for Robotics and Neural Systems (University of Plymouth A311 Portland Square PL4 8AA Plymouth Devon United Kingdom - United Kingdom)"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "School of Computing and Mathematics, Plymouth University, Plymouth, United Kingdom. Electronic address: serafim.rodrigues@plymouth.ac.uk",
+       "institution_ids": [
+        "https://openalex.org/I897542642"
+       ]
+      },
+      {
+       "raw_affiliation_string": "CRNS - Centre for Robotics and Neural Systems (University of Plymouth A311 Portland Square PL4 8AA Plymouth Devon United Kingdom - United Kingdom)",
+       "institution_ids": [
+        "https://openalex.org/I897542642"
+       ]
+      }
+     ]
+    }
+   ],
+   "abstract_inverted_index": null
+  },
+  {
+   "id": "https://openalex.org/W7235528611",
+   "doi": "https://doi.org/10.48550/arxiv.2611.20377",
+   "display_name": "Halting in Recurrent Sequence Models",
+   "publication_year": 2026,
+   "authorships": [
+    {
+     "author_position": "first",
+     "author": {
+      "id": "https://openalex.org/A5077397104",
+      "display_name": "Simon Dräger",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0002-3338-1212",
+      "observed_orcids": [
+       "https://orcid.org/0000-0002-3338-1212"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I1307098950",
+       "display_name": "Salk Institute for Biological Studies",
+       "ror": "https://ror.org/03xez1567",
+       "country_code": "US",
+       "type": "nonprofit",
+       "lineage": [
+        "https://openalex.org/I1307098950"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": true,
+     "contributor_roles": [],
+     "raw_author_name": "Dräger, Simon",
+     "raw_affiliation_strings": [
+      "Salk Institute for Biological Studies"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Salk Institute for Biological Studies",
+       "institution_ids": [
+        "https://openalex.org/I1307098950"
+       ]
+      }
+     ]
+    }
+   ],
+   "abstract_inverted_index": {
+    "Recurrent": [
+     0
+    ],
+    "sequence": [
+     1,
+     26,
+     81,
+     188
+    ],
+    "models,": [
+     2
+    ],
+    "such": [
+     3
+    ],
+    "as": [
+     4,
+     34
+    ],
+    "recurrent": [
+     5,
+     272
+    ],
+    "neural": [
+     6
+    ],
+    "networks": [
+     7,
+     73
+    ],
+    "(RNNs)": [
+     8
+    ],
+    "and": [
+     9,
+     94,
+     229,
+     286
+    ],
+    "state": [
+     10,
+     148,
+     163
+    ],
+    "space": [
+     11
+    ],
+    "models": [
+     12,
+     56
+    ],
+    "(SSMs),": [
+     13
+    ],
+    "are": [
+     14,
+     74
+    ],
+    "often": [
+     15
+    ],
+    "trained": [
+     16,
+     75
+    ],
+    "to": [
+     17,
+     58,
+     76,
+     110,
+     134,
+     164,
+     222
+    ],
+    "emit": [
+     18,
+     77
+    ],
+    "an": [
+     19,
+     82,
+     150
+    ],
+    "end-of-sequence": [
+     20
+    ],
+    "(EOS)": [
+     21
+    ],
+    "token": [
+     22,
+     36
+    ],
+    "when": [
+     23
+    ],
+    "their": [
+     24,
+     140
+    ],
+    "output": [
+     25,
+     59
+    ],
+    "is": [
+     27,
+     32,
+     48,
+     52,
+     214
+    ],
+    "complete.": [
+     28
+    ],
+    "During": [
+     29
+    ],
+    "training,": [
+     30
+    ],
+    "EOS": [
+     31,
+     68,
+     179,
+     224,
+     269
+    ],
+    "treated": [
+     33
+    ],
+    "another": [
+     35
+    ],
+    "without": [
+     37
+    ],
+    "a": [
+     38,
+     63,
+     78,
+     113,
+     135,
+     274
+    ],
+    "special": [
+     39
+    ],
+    "loss": [
+     40
+    ],
+    "term": [
+     41
+    ],
+    "or": [
+     42
+    ],
+    "incentive.": [
+     43
+    ],
+    "Although": [
+     44
+    ],
+    "this": [
+     45,
+     98,
+     196
+    ],
+    "training": [
+     46
+    ],
+    "paradigm": [
+     47
+    ],
+    "widely": [
+     49
+    ],
+    "used,": [
+     50
+    ],
+    "it": [
+     51
+    ],
+    "not": [
+     53
+    ],
+    "understood": [
+     54
+    ],
+    "how": [
+     55
+    ],
+    "decide": [
+     57
+    ],
+    "EOS.": [
+     60,
+     89
+    ],
+    "We": [
+     61,
+     90
+    ],
+    "study": [
+     62
+    ],
+    "minimal": [
+     64
+    ],
+    "version": [
+     65
+    ],
+    "of": [
+     66,
+     85,
+     107,
+     116,
+     123,
+     139,
+     191,
+     241,
+     268,
+     277,
+     280
+    ],
+    "the": [
+     67,
+     102,
+     105,
+     124,
+     129,
+     146,
+     154,
+     161,
+     165,
+     185,
+     200,
+     204,
+     206,
+     223,
+     232,
+     236,
+     242,
+     247,
+     253,
+     258,
+     278
+    ],
+    "halting": [
+     69,
+     270
+    ],
+    "problem": [
+     70
+    ],
+    "in": [
+     71,
+     112,
+     189,
+     271,
+     283,
+     292
+    ],
+    "which": [
+     72,
+     117,
+     250
+    ],
+    "given": [
+     79
+    ],
+    "input": [
+     80
+    ],
+    "instructed": [
+     83,
+     141
+    ],
+    "number": [
+     84,
+     106,
+     279
+    ],
+    "times,": [
+     86
+    ],
+    "followed": [
+     87
+    ],
+    "by": [
+     88,
+     168
+    ],
+    "train": [
+     91
+    ],
+    "tanh": [
+     92,
+     284
+    ],
+    "RNNs": [
+     93,
+     103,
+     285
+    ],
+    "linear": [
+     95,
+     114,
+     293
+    ],
+    "SSMs": [
+     96
+    ],
+    "on": [
+     97,
+     257
+    ],
+    "task,": [
+     99
+    ],
+    "finding": [
+     100
+    ],
+    "that": [
+     101,
+     195,
+     252
+    ],
+    "encode": [
+     104
+    ],
+    "tokens": [
+     108,
+     282
+    ],
+    "left": [
+     109
+    ],
+    "copy": [
+     111,
+     173,
+     181
+    ],
+    "subspace,": [
+     115
+    ],
+    "two": [
+     118,
+     265
+    ],
+    "principal": [
+     119
+    ],
+    "components": [
+     120
+    ],
+    "capture": [
+     121
+    ],
+    "most": [
+     122,
+     240
+    ],
+    "variation.": [
+     125
+    ],
+    "Hidden": [
+     126
+    ],
+    "states": [
+     127,
+     169
+    ],
+    "with": [
+     128,
+     170,
+     210
+    ],
+    "same": [
+     130
+    ],
+    "remaining": [
+     131,
+     281
+    ],
+    "count": [
+     132
+    ],
+    "converge": [
+     133
+    ],
+    "shared": [
+     136,
+     167,
+     275
+    ],
+    "representation": [
+     137,
+     166,
+     197
+    ],
+    "regardless": [
+     138
+    ],
+    "repeat": [
+     142,
+     212
+    ],
+    "count.": [
+     143
+    ],
+    "By": [
+     144
+    ],
+    "modulating": [
+     145
+    ],
+    "hidden": [
+     147
+    ],
+    "using": [
+     149
+    ],
+    "affine": [
+     151
+    ],
+    "transformation": [
+     152
+    ],
+    "at": [
+     153
+    ],
+    "boundary": [
+     155
+    ],
+    "between": [
+     156,
+     208
+    ],
+    "copied": [
+     157,
+     248
+    ],
+    "sequences,": [
+     158,
+     193
+    ],
+    "we": [
+     159
+    ],
+    "shift": [
+     160
+    ],
+    "RNN's": [
+     162
+    ],
+    "one": [
+     171,
+     180
+    ],
+    "fewer": [
+     172
+    ],
+    "remaining.": [
+     174
+    ],
+    "The": [
+     175
+    ],
+    "unchanged": [
+     176
+    ],
+    "network": [
+     177
+    ],
+    "emits": [
+     178
+    ],
+    "earlier": [
+     182
+    ],
+    "while": [
+     183,
+     245
+    ],
+    "reproducing": [
+     184
+    ],
+    "shortened": [
+     186
+    ],
+    "target": [
+     187
+    ],
+    "94.4%": [
+     190
+    ],
+    "new": [
+     192
+    ],
+    "revealing": [
+     194
+    ],
+    "causally": [
+     198
+    ],
+    "determines": [
+     199
+    ],
+    "stopping": [
+     201,
+     233,
+     244,
+     254
+    ],
+    "time.": [
+     202,
+     234
+    ],
+    "In": [
+     203
+    ],
+    "SSMs,": [
+     205
+    ],
+    "difference": [
+     207
+    ],
+    "trajectories": [
+     209
+    ],
+    "different": [
+     211
+    ],
+    "counts": [
+     213
+    ],
+    "separated": [
+     215
+    ],
+    "across": [
+     216,
+     289
+    ],
+    "two-dimensional": [
+     217
+    ],
+    "rotation": [
+     218
+    ],
+    "planes": [
+     219,
+     237
+    ],
+    "whose": [
+     220
+    ],
+    "contributions": [
+     221
+    ],
+    "comparison": [
+     225
+    ],
+    "cancel": [
+     226
+    ],
+    "during": [
+     227
+    ],
+    "copying": [
+     228
+    ],
+    "align": [
+     230
+    ],
+    "near": [
+     231
+    ],
+    "Rotating": [
+     235
+    ],
+    "independently": [
+     238
+    ],
+    "removes": [
+     239
+    ],
+    "intended": [
+     243
+    ],
+    "preserving": [
+     246
+    ],
+    "content,": [
+     249
+    ],
+    "shows": [
+     251
+    ],
+    "time": [
+     255
+    ],
+    "depends": [
+     256
+    ],
+    "planes'": [
+     259
+    ],
+    "relative": [
+     260
+    ],
+    "phases.": [
+     261
+    ],
+    "These": [
+     262
+    ],
+    "results": [
+     263
+    ],
+    "identify": [
+     264
+    ],
+    "candidate": [
+     266
+    ],
+    "primitives": [
+     267
+    ],
+    "models:": [
+     273
+    ],
+    "encoding": [
+     276
+    ],
+    "phase": [
+     287
+    ],
+    "alignment": [
+     288
+    ],
+    "fixed": [
+     290
+    ],
+    "rotations": [
+     291
+    ],
+    "SSMs.": [
+     294
+    ]
+   }
+  },
+  {
+   "id": "https://openalex.org/W2983086530",
+   "doi": "https://doi.org/10.48550/arxiv.1911.03329",
+   "display_name": "Memory-Augmented Recurrent Neural Networks Can Learn Generalized Dyck Languages",
+   "publication_year": 2019,
+   "authorships": [
+    {
+     "author_position": "first",
+     "author": {
+      "id": "https://openalex.org/A5009980324",
+      "display_name": "Mirac Süzgün",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I136199984",
+       "display_name": "Harvard University",
+       "ror": "https://ror.org/03vek6s52",
+       "country_code": "US",
+       "type": "education",
+       "lineage": [
+        "https://openalex.org/I136199984"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Suzgun, Mirac",
+     "raw_affiliation_strings": [
+      "Harvard"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Harvard",
+       "institution_ids": [
+        "https://openalex.org/I136199984"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5026789962",
+      "display_name": "Sebastian Gehrmann",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0002-8257-9516",
+      "observed_orcids": [
+       "https://orcid.org/0000-0002-8257-9516"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I136199984",
+       "display_name": "Harvard University",
+       "ror": "https://ror.org/03vek6s52",
+       "country_code": "US",
+       "type": "education",
+       "lineage": [
+        "https://openalex.org/I136199984"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Gehrmann, Sebastian",
+     "raw_affiliation_strings": [
+      "Harvard"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Harvard",
+       "institution_ids": [
+        "https://openalex.org/I136199984"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5051184573",
+      "display_name": "Yonatan Belinkov",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0002-6280-5045",
+      "observed_orcids": [
+       "https://orcid.org/0000-0002-6280-5045"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [],
+     "countries": [],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Belinkov, Yonatan",
+     "raw_affiliation_strings": [
+      "School of Engineering and Applied Sciences"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "School of Engineering and Applied Sciences",
+       "institution_ids": []
+      }
+     ]
+    },
+    {
+     "author_position": "last",
+     "author": {
+      "id": "https://openalex.org/A5053102850",
+      "display_name": "Stuart M. Shieber",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0002-7733-8195",
+      "observed_orcids": [
+       "https://orcid.org/0000-0002-7733-8195"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I136199984",
+       "display_name": "Harvard University",
+       "ror": "https://ror.org/03vek6s52",
+       "country_code": "US",
+       "type": "education",
+       "lineage": [
+        "https://openalex.org/I136199984"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Shieber, Stuart M.",
+     "raw_affiliation_strings": [
+      "Harvard"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Harvard",
+       "institution_ids": [
+        "https://openalex.org/I136199984"
+       ]
+      }
+     ]
+    }
+   ],
+   "abstract_inverted_index": {
+    "We": [
+     0,
+     25
+    ],
+    "introduce": [
+     1
+    ],
+    "three": [
+     2
+    ],
+    "memory-augmented": [
+     3,
+     54,
+     100
+    ],
+    "Recurrent": [
+     4
+    ],
+    "Neural": [
+     5
+    ],
+    "Networks": [
+     6
+    ],
+    "(MARNNs)": [
+     7
+    ],
+    "and": [
+     8,
+     64,
+     83
+    ],
+    "explore": [
+     9
+    ],
+    "their": [
+     10
+    ],
+    "capabilities": [
+     11
+    ],
+    "on": [
+     12
+    ],
+    "a": [
+     13,
+     48
+    ],
+    "series": [
+     14
+    ],
+    "of": [
+     15,
+     30,
+     42,
+     99,
+     109,
+     112
+    ],
+    "simple": [
+     16,
+     103
+    ],
+    "language": [
+     17,
+     49
+    ],
+    "modeling": [
+     18,
+     97
+    ],
+    "tasks": [
+     19
+    ],
+    "whose": [
+     20
+    ],
+    "solutions": [
+     21
+    ],
+    "require": [
+     22
+    ],
+    "stack-based": [
+     23
+    ],
+    "mechanisms.": [
+     24
+    ],
+    "provide": [
+     26
+    ],
+    "the": [
+     27,
+     34,
+     40,
+     67,
+     84,
+     95,
+     110
+    ],
+    "first": [
+     28
+    ],
+    "demonstration": [
+     29
+    ],
+    "neural": [
+     31
+    ],
+    "networks": [
+     32
+    ],
+    "recognizing": [
+     33
+    ],
+    "generalized": [
+     35
+    ],
+    "Dyck": [
+     36,
+     68
+    ],
+    "languages,": [
+     37
+    ],
+    "which": [
+     38
+    ],
+    "express": [
+     39
+    ],
+    "core": [
+     41
+    ],
+    "what": [
+     43
+    ],
+    "it": [
+     44
+    ],
+    "means": [
+     45
+    ],
+    "to": [
+     46,
+     58,
+     78
+    ],
+    "be": [
+     47
+    ],
+    "with": [
+     50
+    ],
+    "hierarchical": [
+     51
+    ],
+    "structure.": [
+     52
+    ],
+    "Our": [
+     53,
+     92
+    ],
+    "architectures": [
+     55
+    ],
+    "are": [
+     56
+    ],
+    "easy": [
+     57
+    ],
+    "train": [
+     59
+    ],
+    "in": [
+     60,
+     76
+    ],
+    "an": [
+     61
+    ],
+    "end-to-end": [
+     62
+    ],
+    "fashion": [
+     63
+    ],
+    "can": [
+     65
+    ],
+    "learn": [
+     66
+    ],
+    "languages": [
+     69,
+     82
+    ],
+    "over": [
+     70,
+     102
+    ],
+    "as": [
+     71,
+     73
+    ],
+    "many": [
+     72
+    ],
+    "six": [
+     74
+    ],
+    "parenthesis-pairs,": [
+     75
+    ],
+    "addition": [
+     77
+    ],
+    "two": [
+     79
+    ],
+    "deterministic": [
+     80
+    ],
+    "palindrome": [
+     81
+    ],
+    "string-reversal": [
+     85
+    ],
+    "transduction": [
+     86
+    ],
+    "task,": [
+     87
+    ],
+    "by": [
+     88
+    ],
+    "emulating": [
+     89
+    ],
+    "pushdown": [
+     90
+    ],
+    "automata.": [
+     91
+    ],
+    "experiments": [
+     93
+    ],
+    "highlight": [
+     94
+    ],
+    "increased": [
+     96
+    ],
+    "capacity": [
+     98
+    ],
+    "models": [
+     101
+    ],
+    "RNNs,": [
+     104
+    ],
+    "while": [
+     105
+    ],
+    "inflecting": [
+     106
+    ],
+    "our": [
+     107
+    ],
+    "understanding": [
+     108
+    ],
+    "limitations": [
+     111
+    ],
+    "these": [
+     113
+    ],
+    "models.": [
+     114
+    ]
+   }
+  },
+  {
+   "id": "https://openalex.org/W3213886758",
+   "doi": null,
+   "display_name": "Turing Completeness of Bounded-Precision Recurrent Neural Networks",
+   "publication_year": 2021,
+   "authorships": [
+    {
+     "author_position": "first",
+     "author": {
+      "id": "https://openalex.org/A5078836527",
+      "display_name": "Stephen Chung",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I24603500",
+       "display_name": "University of Massachusetts Amherst",
+       "ror": "https://ror.org/0072zz521",
+       "country_code": "US",
+       "type": "education",
+       "lineage": [
+        "https://openalex.org/I24603500"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Stephen Chung",
+     "raw_affiliation_strings": [
+      "University of Massachusetts Amherst, Amherst Center, United States"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "University of Massachusetts Amherst, Amherst Center, United States",
+       "institution_ids": [
+        "https://openalex.org/I24603500"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "last",
+     "author": {
+      "id": "https://openalex.org/A5038789440",
+      "display_name": "Hava T. Siegelmann",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0003-4938-8723",
+      "observed_orcids": [
+       "https://orcid.org/0000-0003-4938-8723"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I63966007",
+       "display_name": "Massachusetts Institute of Technology",
+       "ror": "https://ror.org/042nb2s44",
+       "country_code": "US",
+       "type": "education",
+       "lineage": [
+        "https://openalex.org/I63966007"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Hava T. Siegelmann",
+     "raw_affiliation_strings": [
+      "Massachusetts Institute of Technology, Cambridge, United States"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Massachusetts Institute of Technology, Cambridge, United States",
+       "institution_ids": [
+        "https://openalex.org/I63966007"
+       ]
+      }
+     ]
+    }
+   ],
+   "abstract_inverted_index": {
+    "Previous": [
+     0
+    ],
+    "works": [
+     1
+    ],
+    "have": [
+     2
+    ],
+    "proved": [
+     3
+    ],
+    "that": [
+     4,
+     70
+    ],
+    "recurrent": [
+     5
+    ],
+    "neural": [
+     6
+    ],
+    "networks": [
+     7
+    ],
+    "(RNNs)": [
+     8
+    ],
+    "are": [
+     9,
+     59
+    ],
+    "Turing-complete.": [
+     10
+    ],
+    "However,": [
+     11
+    ],
+    "in": [
+     12,
+     27,
+     89
+    ],
+    "the": [
+     13,
+     15,
+     90,
+     97,
+     112,
+     124
+    ],
+    "proofs,": [
+     14
+    ],
+    "RNNs": [
+     16
+    ],
+    "allow": [
+     17
+    ],
+    "for": [
+     18
+    ],
+    "neurons": [
+     19,
+     45,
+     55
+    ],
+    "with": [
+     20,
+     75,
+     85
+    ],
+    "unbounded": [
+     21
+    ],
+    "precision,": [
+     22
+    ],
+    "which": [
+     23
+    ],
+    "is": [
+     24,
+     102
+    ],
+    "neither": [
+     25
+    ],
+    "practical": [
+     26
+    ],
+    "implementation": [
+     28
+    ],
+    "nor": [
+     29
+    ],
+    "biologically": [
+     30
+    ],
+    "plausible.": [
+     31
+    ],
+    "To": [
+     32
+    ],
+    "remove": [
+     33
+    ],
+    "this": [
+     34
+    ],
+    "assumption,": [
+     35
+    ],
+    "we": [
+     36,
+     110
+    ],
+    "propose": [
+     37
+    ],
+    "a": [
+     38,
+     71,
+     81
+    ],
+    "dynamically": [
+     39,
+     52
+    ],
+    "growing": [
+     40,
+     76
+    ],
+    "memory": [
+     41,
+     50,
+     77,
+     98
+    ],
+    "module": [
+     42,
+     51
+    ],
+    "made": [
+     43
+    ],
+    "of": [
+     44,
+     46,
+     96,
+     115,
+     127
+    ],
+    "fixed": [
+     47
+    ],
+    "precision.": [
+     48
+    ],
+    "The": [
+     49,
+     100
+    ],
+    "recruits": [
+     53
+    ],
+    "new": [
+     54
+    ],
+    "when": [
+     56,
+     64
+    ],
+    "more": [
+     57
+    ],
+    "memories": [
+     58,
+     65
+    ],
+    "needed,": [
+     60
+    ],
+    "and": [
+     61,
+     94,
+     118,
+     122
+    ],
+    "releases": [
+     62
+    ],
+    "them": [
+     63
+    ],
+    "become": [
+     66
+    ],
+    "irrelevant.": [
+     67
+    ],
+    "We": [
+     68
+    ],
+    "prove": [
+     69
+    ],
+    "54-neuron": [
+     72
+    ],
+    "bounded-precision": [
+     73,
+     119
+    ],
+    "RNN": [
+     74
+    ],
+    "modules": [
+     78
+    ],
+    "can": [
+     79
+    ],
+    "simulate": [
+     80
+    ],
+    "Universal": [
+     82
+    ],
+    "Turing": [
+     83,
+     113
+    ],
+    "Machine,": [
+     84
+    ],
+    "time": [
+     86,
+     93
+    ],
+    "complexity": [
+     87
+    ],
+    "linear": [
+     88
+    ],
+    "simulated": [
+     91
+    ],
+    "machine's": [
+     92
+    ],
+    "independent": [
+     95
+    ],
+    "size.": [
+     99
+    ],
+    "result": [
+     101
+    ],
+    "extendable": [
+     103
+    ],
+    "to": [
+     104
+    ],
+    "various": [
+     105
+    ],
+    "other": [
+     106
+    ],
+    "stack-augmented": [
+     107
+    ],
+    "RNNs.": [
+     108,
+     128
+    ],
+    "Furthermore,": [
+     109
+    ],
+    "analyze": [
+     111
+    ],
+    "completeness": [
+     114
+    ],
+    "both": [
+     116
+    ],
+    "unbounded-precision": [
+     117
+    ],
+    "RNNs,": [
+     120
+    ],
+    "revisiting": [
+     121
+    ],
+    "extending": [
+     123
+    ],
+    "theoretical": [
+     125
+    ],
+    "foundations": [
+     126
+    ]
+   }
+  }
+ ],
+ "expected": "could not verify"
+}

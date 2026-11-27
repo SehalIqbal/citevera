@@ -1,0 +1,211 @@
+"""
+Check the Matcher.
+Run from backend/:
+  python -m citecheck.check_matcher          offline checks only (no network)
+  python -m citecheck.check_matcher live     also ONE small live check on OpenAlex
+                                             (at most 25 reference entries, cached)
+"""
+import json
+import logging
+import sys
+from pathlib import Path
+
+import requests
+
+from citecheck import budget, finder, matcher
+from citecheck.rate_limit import RateLimitGiveUp
+from citecheck.record import CitationRecord
+
+SAMPLES = Path(__file__).resolve().parent / "samples"
+CACHE_DIR = Path(__file__).resolve().parents[2] / "pilot" / "cache"
+LIVE_PAPER = "2005.11401"
+LIVE_LIMIT = 25
+
+
+def work(title, authors, year, doi=None, wid="W0"):
+    """A MADE-UP work in the same shape as an OpenAlex answer."""
+    return {"id": f"https://openalex.org/{wid}", "display_name": title,
+            "publication_year": year, "doi": doi,
+            "authorships": [{"author": {"display_name": name}} for name in authors],
+            "abstract_inverted_index": {"TEST": [0], "abstract": [1]}}
+
+
+def fake_search(results=None, doi_result=None, error=None):
+    """Fake OpenAlex functions that answer from memory."""
+    def title_search(title):
+        if error:
+            raise error
+        return results or []
+
+    def doi_search(doi):
+        if error:
+            raise error
+        return doi_result
+    return {"title": title_search, "doi": doi_search}
+
+
+def record(entry: str) -> CitationRecord:
+    return CitationRecord(sentence="TEST sentence [1].", reference_text=entry)
+
+
+ENTRY = "[1] Anna Example and Bob Test. A TEST method for checking citations. In Test Venue, 2020."
+
+
+def check_guess_title() -> None:
+    cases = {
+        ENTRY: "A TEST method for checking citations",
+        "Smith, A., & Jones, B. (2019). TEST title two. Test Journal.": "TEST title two",
+        "Bell, S., Upchurch, P., and Bala, K. Material TEST in the wild. CoRR, 2014.":
+            "Material TEST in the wild",
+        "[3] A. Author, “A quoted TEST title,” in Proc. Test, 2001.": "A quoted TEST title",
+        "Anna Smith (2020) TEST title one. Retrieved from https://example.org": "TEST title one",
+        "[9] Tom Test, Kristina N. Example, and Slav Test. Natural TEST: a benchmark. "
+        "Journal, 2019.": "Natural TEST: a benchmark",
+    }
+    for entry, expected in cases.items():
+        assert matcher.guess_title(entry) == expected, (entry, matcher.guess_title(entry))
+    assert matcher.first_author(ENTRY) == "example"
+    assert matcher.entry_year(ENTRY) == 2020
+
+
+def check_good_match() -> None:
+    good = work("A TEST method for checking citations", ["Anna Example", "Bob Test"], 2020,
+                doi="https://doi.org/10.0000/test")
+    result = matcher.match_record(record(ENTRY), fake_search([good]))
+    assert result.status == "matched" and result.verdict is None, result.notes
+    assert result.match_score == 1.0 and result.matched_paper.doi == "10.0000/test"
+
+
+def check_wrong_match_rejected() -> None:
+    other = work("A completely different TEST paper about cooking", ["Anna Example"], 2020)
+    result = matcher.match_record(record(ENTRY), fake_search([other]))
+    assert result.verdict == "could not verify" and result.matched_paper is None
+    # Same title, but another author and year: score 0.6, below 0.80.
+    impostor = work("A TEST method for checking citations", ["Zed Other"], 1990)
+    result = matcher.match_record(record(ENTRY), fake_search([impostor]))
+    assert result.verdict == "could not verify", result.match_score
+
+
+def check_ambiguous() -> None:
+    # Two DIFFERENT titles (similarity 0.87 to each other), both close to the reference.
+    one = work("A TEST method for checking citations in text", ["Anna Example"], 2020, wid="W1")
+    two = work("A TEST method for checking citations of law", ["Anna Example"], 2020, wid="W2")
+    result = matcher.match_record(record(ENTRY), fake_search([one, two]))
+    assert result.verdict == "could not verify" and "ambiguous" in result.notes[0], result.notes
+
+
+def check_versions_are_not_ambiguous() -> None:
+    preprint = work("A TEST method for checking citations", ["Anna Example"], 2019, wid="W1")
+    published = work("A TEST method for checking citations", ["Anna Example"], 2020, wid="W2")
+    result = matcher.match_record(record(ENTRY), fake_search([preprint, published]))
+    assert result.status == "matched" and result.matched_paper.year == 2020
+    assert "versions" in result.notes[0]
+
+
+def check_empty_result() -> None:
+    result = matcher.match_record(record(ENTRY), fake_search([]))
+    assert result.verdict == "could not verify" and "best score 0" in result.notes[0]
+    result = matcher.match_record(record(""), fake_search([]))
+    assert result.verdict == "could not verify" and "no reference entry" in result.notes[0]
+
+
+def check_network_error() -> None:
+    for error in (requests.ConnectionError("TEST: no network"), RateLimitGiveUp("TEST"),
+                  budget.BudgetUsedUp("TEST"), budget.ServiceStopped("TEST")):
+        result = matcher.match_record(record(ENTRY), fake_search(error=error))
+        assert result.status == "error" and result.verdict is None, (error, result.notes)
+        assert result.notes, error
+
+
+def check_doi_first() -> None:
+    entry = ENTRY + " doi: 10.0000/test."
+    by_doi = work("A TEST method for checking citations", ["Anna Example"], 2020)
+    result = matcher.match_record(record(entry), fake_search(results=[], doi_result=by_doi))
+    assert result.status == "matched"
+
+
+def check_saved_real_answers() -> None:
+    """Real OpenAlex answers saved after the live check (samples/*.json)."""
+    files = sorted(SAMPLES.glob("openalex_*.json"))
+    assert files, "no saved samples yet: run the live check first"
+    for path in files:
+        sample = json.loads(path.read_text(encoding="utf-8"))
+        result = matcher.match_record(record(sample["entry"]), fake_search(sample["results"]))
+        got = result.matched_paper.title if result.matched_paper else result.verdict
+        assert got == sample["expected"], (path.name, got)
+
+
+CHECKS = [
+    ("title, author and year are read from entries", check_guess_title),
+    ("good match is accepted", check_good_match),
+    ("wrong match is rejected", check_wrong_match_rejected),
+    ("two different close papers = ambiguous", check_ambiguous),
+    ("two versions of one paper are not ambiguous", check_versions_are_not_ambiguous),
+    ("empty result = could not verify", check_empty_result),
+    ("network error, rate limit and budget do not crash", check_network_error),
+    ("a DOI in the entry is used first", check_doi_first),
+    ("saved real OpenAlex answers give the same result", check_saved_real_answers),
+]
+
+
+def run_checks() -> int:
+    log = logging.getLogger("citecheck")
+    old = log.level
+    log.setLevel("CRITICAL")
+    failed = 0
+    for name, check in CHECKS:
+        try:
+            check()
+            print(f"PASS {name}")
+        except Exception as error:
+            failed += 1
+            print(f"FAIL {name}: {type(error).__name__} {error}")
+    log.setLevel(old)
+    print(f"\n{len(CHECKS) - failed} of {len(CHECKS)} checks passed")
+    return failed
+
+
+def live_check() -> None:
+    """Match up to 25 reference entries of one cached paper against OpenAlex."""
+    from citecheck.check_finder import read_pdf  # reads the PDF; the Matcher takes text
+    logging.getLogger("pypdf").setLevel(logging.ERROR)
+    path = CACHE_DIR / f"{LIVE_PAPER}.pdf"
+    if not path.exists():
+        print("live check NOT RUN: the PDF is not in pilot/cache")
+        return
+    if "openalex" in budget.summary()["stopped"]:
+        print("live check NOT RUN (rate limited)")
+        return
+    records, seen = [], set()
+    for found in finder.find_citations(read_pdf(path)):
+        if found.reference_text and found.reference_text not in seen:
+            seen.add(found.reference_text)
+            records.append(found)
+    records = records[:LIVE_LIMIT]
+    print(f"\n=== live check: {len(records)} reference entries of {LIVE_PAPER}")
+    for item in records:
+        matcher.match_record(item)
+    matched = [r for r in records if r.status == "matched"]
+    unverified = [r for r in records if r.verdict == "could not verify"]
+    errors = [r for r in records if r.status == "error"]
+    print(f"matched: {len(matched)}, could not verify: {len(unverified)}, errors: {len(errors)}")
+    print("(matches are NOT checked by a human)\n")
+    for item in records:
+        found = item.matched_paper.title if item.matched_paper else f"-- {item.verdict or item.status}"
+        print(f"- {item.reference_text[:110]}")
+        print(f"    -> {found}  (score {item.match_score})")
+        for note in item.notes:
+            print(f"       note: {note[:160]}")
+    print(f"\nbudget so far: {budget.summary()}")
+
+
+def main() -> int:
+    sys.stdout.reconfigure(encoding="utf-8")
+    failed = run_checks()
+    if len(sys.argv) > 1 and sys.argv[1] == "live":
+        live_check()
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

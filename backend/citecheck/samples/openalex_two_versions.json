@@ -1,0 +1,3418 @@
+{
+ "note": "REAL OpenAlex answer saved from the live check (CC0 data)",
+ "entry": "[28] Diederik P. Kingma and Jimmy Ba. Adam: A method for stochastic optimization. In Yoshua Bengio and Yann LeCun, editors, 3rd International Conference on Learning Representations, ICLR 2015, San Diego, CA, USA, May 7-9, 2015, Conference Track Proceedings, 2015. URL http://arxiv.org/abs/1412.6980.",
+ "results": [
+  {
+   "id": "https://openalex.org/W1522301498",
+   "doi": "https://doi.org/10.48550/arxiv.1412.6980",
+   "display_name": "Adam: A Method for Stochastic Optimization",
+   "publication_year": 2014,
+   "authorships": [
+    {
+     "author_position": "first",
+     "author": {
+      "id": "https://openalex.org/A5024065815",
+      "display_name": "Diederik P. Kingma",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I4210161460",
+       "display_name": "OpenAI (United States)",
+       "ror": "https://ror.org/05wx9n238",
+       "country_code": "US",
+       "type": "company",
+       "lineage": [
+        "https://openalex.org/I4210161460"
+       ]
+      },
+      {
+       "id": "https://openalex.org/I887064364",
+       "display_name": "University of Amsterdam",
+       "ror": "https://ror.org/04dkp9463",
+       "country_code": "NL",
+       "type": "education",
+       "lineage": [
+        "https://openalex.org/I887064364"
+       ]
+      }
+     ],
+     "countries": [
+      "NL",
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Kingma, Diederik P.",
+     "raw_affiliation_strings": [
+      "University of Amsterdam , OpenAI",
+      "University of Amsterdam#N#"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "University of Amsterdam , OpenAI",
+       "institution_ids": [
+        "https://openalex.org/I4210161460",
+        "https://openalex.org/I887064364"
+       ]
+      },
+      {
+       "raw_affiliation_string": "University of Amsterdam#N#",
+       "institution_ids": [
+        "https://openalex.org/I887064364"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "last",
+     "author": {
+      "id": "https://openalex.org/A5012276327",
+      "display_name": "Jimmy Lei Ba",
+      "type": null,
+      "orcid": "https://orcid.org/0009-0000-9062-4180",
+      "observed_orcids": [
+       "https://orcid.org/0009-0000-9062-4180"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I185261750",
+       "display_name": "University of Toronto",
+       "ror": "https://ror.org/03dbr7087",
+       "country_code": "CA",
+       "type": "education",
+       "lineage": [
+        "https://openalex.org/I185261750"
+       ]
+      }
+     ],
+     "countries": [
+      "CA"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Ba, Jimmy",
+     "raw_affiliation_strings": [
+      "University of Toronto"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "University of Toronto",
+       "institution_ids": [
+        "https://openalex.org/I185261750"
+       ]
+      }
+     ]
+    }
+   ],
+   "abstract_inverted_index": {
+    "We": [
+     0,
+     94
+    ],
+    "introduce": [
+     1
+    ],
+    "Adam,": [
+     2
+    ],
+    "an": [
+     3
+    ],
+    "algorithm": [
+     4,
+     103
+    ],
+    "for": [
+     5,
+     45,
+     61
+    ],
+    "first-order": [
+     6
+    ],
+    "gradient-based": [
+     7
+    ],
+    "optimization": [
+     8,
+     125,
+     142
+    ],
+    "of": [
+     9,
+     17,
+     38,
+     52,
+     101,
+     150
+    ],
+    "stochastic": [
+     10,
+     141
+    ],
+    "objective": [
+     11
+    ],
+    "functions,": [
+     12
+    ],
+    "based": [
+     13,
+     152
+    ],
+    "on": [
+     14,
+     87,
+     109,
+     153
+    ],
+    "adaptive": [
+     15
+    ],
+    "estimates": [
+     16
+    ],
+    "lower-order": [
+     18
+    ],
+    "moments.": [
+     19
+    ],
+    "The": [
+     20,
+     56,
+     72
+    ],
+    "method": [
+     21,
+     57
+    ],
+    "is": [
+     22,
+     26,
+     33,
+     42,
+     58,
+     114
+    ],
+    "straightforward": [
+     23
+    ],
+    "to": [
+     24,
+     35,
+     84,
+     116,
+     139
+    ],
+    "implement,": [
+     25
+    ],
+    "computationally": [
+     27
+    ],
+    "efficient,": [
+     28
+    ],
+    "has": [
+     29
+    ],
+    "little": [
+     30,
+     80
+    ],
+    "memory": [
+     31
+    ],
+    "requirements,": [
+     32
+    ],
+    "invariant": [
+     34
+    ],
+    "diagonal": [
+     36
+    ],
+    "rescaling": [
+     37
+    ],
+    "the": [
+     39,
+     97,
+     102,
+     110,
+     117,
+     122,
+     154
+    ],
+    "gradients,": [
+     40
+    ],
+    "and": [
+     41,
+     64,
+     77,
+     104,
+     136
+    ],
+    "well": [
+     43,
+     133
+    ],
+    "suited": [
+     44
+    ],
+    "problems": [
+     46,
+     65
+    ],
+    "that": [
+     47,
+     113,
+     130
+    ],
+    "are": [
+     48,
+     92
+    ],
+    "large": [
+     49
+    ],
+    "in": [
+     50,
+     134
+    ],
+    "terms": [
+     51
+    ],
+    "data": [
+     53
+    ],
+    "and/or": [
+     54,
+     69
+    ],
+    "parameters.": [
+     55
+    ],
+    "also": [
+     59,
+     95
+    ],
+    "appropriate": [
+     60
+    ],
+    "non-stationary": [
+     62
+    ],
+    "objectives": [
+     63
+    ],
+    "with": [
+     66
+    ],
+    "very": [
+     67
+    ],
+    "noisy": [
+     68
+    ],
+    "sparse": [
+     70
+    ],
+    "gradients.": [
+     71
+    ],
+    "hyper-parameters": [
+     73
+    ],
+    "have": [
+     74
+    ],
+    "intuitive": [
+     75
+    ],
+    "interpretations": [
+     76
+    ],
+    "typically": [
+     78
+    ],
+    "require": [
+     79
+    ],
+    "tuning.": [
+     81
+    ],
+    "Some": [
+     82
+    ],
+    "connections": [
+     83
+    ],
+    "related": [
+     85
+    ],
+    "algorithms,": [
+     86
+    ],
+    "which": [
+     88
+    ],
+    "Adam": [
+     89,
+     131,
+     151
+    ],
+    "was": [
+     90
+    ],
+    "inspired,": [
+     91
+    ],
+    "discussed.": [
+     93
+    ],
+    "analyze": [
+     96
+    ],
+    "theoretical": [
+     98
+    ],
+    "convergence": [
+     99,
+     111
+    ],
+    "properties": [
+     100
+    ],
+    "provide": [
+     105
+    ],
+    "a": [
+     106,
+     148
+    ],
+    "regret": [
+     107
+    ],
+    "bound": [
+     108
+    ],
+    "rate": [
+     112
+    ],
+    "comparable": [
+     115
+    ],
+    "best": [
+     118
+    ],
+    "known": [
+     119
+    ],
+    "results": [
+     120,
+     128
+    ],
+    "under": [
+     121
+    ],
+    "online": [
+     123
+    ],
+    "convex": [
+     124
+    ],
+    "framework.": [
+     126
+    ],
+    "Empirical": [
+     127
+    ],
+    "demonstrate": [
+     129
+    ],
+    "works": [
+     132
+    ],
+    "practice": [
+     135
+    ],
+    "compares": [
+     137
+    ],
+    "favorably": [
+     138
+    ],
+    "other": [
+     140
+    ],
+    "methods.": [
+     143
+    ],
+    "Finally,": [
+     144
+    ],
+    "we": [
+     145
+    ],
+    "discuss": [
+     146
+    ],
+    "AdaMax,": [
+     147
+    ],
+    "variant": [
+     149
+    ],
+    "infinity": [
+     155
+    ],
+    "norm.": [
+     156
+    ]
+   }
+  },
+  {
+   "id": "https://openalex.org/W2964121744",
+   "doi": null,
+   "display_name": "Adam: A Method for Stochastic Optimization",
+   "publication_year": 2015,
+   "authorships": [
+    {
+     "author_position": "first",
+     "author": {
+      "id": "https://openalex.org/A5159789263",
+      "display_name": "D.P. Kingma",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [],
+     "countries": [],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Kingma, D.P.",
+     "raw_affiliation_strings": [],
+     "raw_orcid": null,
+     "affiliations": []
+    },
+    {
+     "author_position": "last",
+     "author": {
+      "id": "https://openalex.org/A5159925783",
+      "display_name": "L.J. Ba",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [],
+     "countries": [],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Ba, L.J.",
+     "raw_affiliation_strings": [],
+     "raw_orcid": null,
+     "affiliations": []
+    }
+   ],
+   "abstract_inverted_index": {
+    "We": [
+     0,
+     112,
+     145
+    ],
+    "introduce": [
+     1
+    ],
+    "Adam,": [
+     2
+    ],
+    "an": [
+     3
+    ],
+    "algorithm": [
+     4,
+     121
+    ],
+    "for": [
+     5,
+     44,
+     60
+    ],
+    "first-order": [
+     6
+    ],
+    "gradient-based": [
+     7
+    ],
+    "optimization": [
+     8,
+     143,
+     159
+    ],
+    "of": [
+     9,
+     25,
+     28,
+     51,
+     78,
+     86,
+     119
+    ],
+    "stochastic": [
+     10,
+     158
+    ],
+    "objective": [
+     11,
+     88
+    ],
+    "functions.": [
+     12
+    ],
+    "The": [
+     13,
+     31,
+     55,
+     71,
+     90
+    ],
+    "method": [
+     14,
+     32,
+     56,
+     72
+    ],
+    "is": [
+     15,
+     20,
+     33,
+     41,
+     57,
+     132
+    ],
+    "straightforward": [
+     16
+    ],
+    "to": [
+     17,
+     75,
+     83,
+     102,
+     134,
+     156
+    ],
+    "implement": [
+     18
+    ],
+    "and": [
+     19,
+     40,
+     63,
+     95,
+     122,
+     153
+    ],
+    "based": [
+     21
+    ],
+    "on": [
+     22,
+     105,
+     127
+    ],
+    "adaptive": [
+     23
+    ],
+    "estimates": [
+     24
+    ],
+    "lower-order": [
+     26
+    ],
+    "moments": [
+     27
+    ],
+    "the": [
+     29,
+     79,
+     84,
+     87,
+     115,
+     120,
+     128,
+     135,
+     140
+    ],
+    "gradients.": [
+     30,
+     70
+    ],
+    "computationally": [
+     34
+    ],
+    "efficient,": [
+     35
+    ],
+    "has": [
+     36
+    ],
+    "little": [
+     37,
+     98
+    ],
+    "memory": [
+     38
+    ],
+    "requirements": [
+     39
+    ],
+    "well": [
+     42,
+     150
+    ],
+    "suited": [
+     43
+    ],
+    "problems": [
+     45,
+     64
+    ],
+    "that": [
+     46,
+     131,
+     147
+    ],
+    "are": [
+     47,
+     110
+    ],
+    "large": [
+     48
+    ],
+    "in": [
+     49,
+     151
+    ],
+    "terms": [
+     50
+    ],
+    "data": [
+     52
+    ],
+    "and/or": [
+     53,
+     68
+    ],
+    "parameters.": [
+     54
+    ],
+    "also": [
+     58,
+     113
+    ],
+    "appropriate": [
+     59
+    ],
+    "non-stationary": [
+     61
+    ],
+    "objectives": [
+     62
+    ],
+    "with": [
+     65
+    ],
+    "very": [
+     66
+    ],
+    "noisy": [
+     67
+    ],
+    "sparse": [
+     69
+    ],
+    "exhibits": [
+     73
+    ],
+    "invariance": [
+     74
+    ],
+    "diagonal": [
+     76
+    ],
+    "rescaling": [
+     77
+    ],
+    "gradients": [
+     80
+    ],
+    "by": [
+     81
+    ],
+    "adapting": [
+     82
+    ],
+    "geometry": [
+     85
+    ],
+    "function.": [
+     89
+    ],
+    "hyper-parameters": [
+     91
+    ],
+    "have": [
+     92
+    ],
+    "intuitive": [
+     93
+    ],
+    "interpretations": [
+     94
+    ],
+    "typically": [
+     96
+    ],
+    "require": [
+     97
+    ],
+    "tuning.": [
+     99
+    ],
+    "Some": [
+     100
+    ],
+    "connections": [
+     101
+    ],
+    "related": [
+     103
+    ],
+    "algorithms,": [
+     104
+    ],
+    "which": [
+     106
+    ],
+    "Adam": [
+     107,
+     148
+    ],
+    "was": [
+     108
+    ],
+    "inspired,": [
+     109
+    ],
+    "discussed.": [
+     111
+    ],
+    "analyze": [
+     114
+    ],
+    "theoretical": [
+     116
+    ],
+    "convergence": [
+     117,
+     129
+    ],
+    "properties": [
+     118
+    ],
+    "provide": [
+     123
+    ],
+    "a": [
+     124
+    ],
+    "regret": [
+     125
+    ],
+    "bound": [
+     126
+    ],
+    "rate": [
+     130
+    ],
+    "comparable": [
+     133
+    ],
+    "best": [
+     136
+    ],
+    "known": [
+     137
+    ],
+    "results": [
+     138
+    ],
+    "under": [
+     139
+    ],
+    "online": [
+     141
+    ],
+    "convex": [
+     142
+    ],
+    "framework.": [
+     144
+    ],
+    "demonstrate": [
+     146
+    ],
+    "works": [
+     149
+    ],
+    "practice": [
+     152
+    ],
+    "compares": [
+     154
+    ],
+    "favorably": [
+     155
+    ],
+    "other": [
+     157
+    ],
+    "methods.": [
+     160
+    ]
+   }
+  },
+  {
+   "id": "https://openalex.org/W7161151772",
+   "doi": "https://doi.org/10.48550/arxiv.2605.12878",
+   "display_name": "Adam-SHANG: A Convergent Adam-Type Method for Stochastic Smooth Convex Optimization",
+   "publication_year": 2026,
+   "authorships": [
+    {
+     "author_position": "first",
+     "author": {
+      "id": "https://openalex.org/A5128765593",
+      "display_name": "Yaxin Yu",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0002-9570-9367",
+      "observed_orcids": [
+       "https://orcid.org/0000-0002-9570-9367"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I24185976",
+       "display_name": "Sichuan University",
+       "ror": "https://ror.org/011ashp19",
+       "country_code": "CN",
+       "type": "education",
+       "lineage": [
+        "https://openalex.org/I24185976"
+       ]
+      }
+     ],
+     "countries": [
+      "CN"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Yu, Yaxin",
+     "raw_affiliation_strings": [
+      "School of Mathematics Sichuan University Chengdu , China"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "School of Mathematics Sichuan University Chengdu , China",
+       "institution_ids": [
+        "https://openalex.org/I24185976"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5136149276",
+      "display_name": "Long Chen",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I204250578",
+       "display_name": "University of California, Irvine",
+       "ror": "https://ror.org/04gyf1771",
+       "country_code": "US",
+       "type": "education",
+       "lineage": [
+        "https://openalex.org/I204250578"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Chen, Long",
+     "raw_affiliation_strings": [
+      "Department of Mathematics University of California , Irvine Irvine , CA , USA"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Department of Mathematics University of California , Irvine Irvine , CA , USA",
+       "institution_ids": [
+        "https://openalex.org/I204250578"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "last",
+     "author": {
+      "id": "https://openalex.org/A5103142929",
+      "display_name": "Minfu Feng",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0002-2784-1067",
+      "observed_orcids": [
+       "https://orcid.org/0000-0002-2784-1067"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I24185976",
+       "display_name": "Sichuan University",
+       "ror": "https://ror.org/011ashp19",
+       "country_code": "CN",
+       "type": "education",
+       "lineage": [
+        "https://openalex.org/I24185976"
+       ]
+      }
+     ],
+     "countries": [
+      "CN"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Feng, Minfu",
+     "raw_affiliation_strings": [
+      "School of Mathematics Sichuan University Chengdu , China"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "School of Mathematics Sichuan University Chengdu , China",
+       "institution_ids": [
+        "https://openalex.org/I24185976"
+       ]
+      }
+     ]
+    }
+   ],
+   "abstract_inverted_index": {
+    "We": [
+     0
+    ],
+    "propose": [
+     1
+    ],
+    "Adam-SHANG,": [
+     2
+    ],
+    "a": [
+     3,
+     13,
+     17,
+     43,
+     57,
+     64,
+     70
+    ],
+    "Lyapunov-guided": [
+     4
+    ],
+    "Adam-type": [
+     5
+    ],
+    "method": [
+     6
+    ],
+    "that": [
+     7,
+     37
+    ],
+    "couples": [
+     8
+    ],
+    "momentum,": [
+     9
+    ],
+    "adaptive": [
+     10
+    ],
+    "preconditioning,": [
+     11
+    ],
+    "and": [
+     12,
+     95,
+     102
+    ],
+    "curvature-aware": [
+     14
+    ],
+    "correction": [
+     15
+    ],
+    "through": [
+     16
+    ],
+    "more": [
+     18
+    ],
+    "stable": [
+     19
+    ],
+    "lagged-preconditioner": [
+     20
+    ],
+    "update.": [
+     21
+    ],
+    "For": [
+     22
+    ],
+    "stochastic": [
+     23,
+     93
+    ],
+    "smooth": [
+     24
+    ],
+    "convex": [
+     25,
+     84
+    ],
+    "optimization,": [
+     26
+    ],
+    "we": [
+     27,
+     62
+    ],
+    "prove": [
+     28
+    ],
+    "convergence": [
+     29
+    ],
+    "in": [
+     30
+    ],
+    "expectation": [
+     31
+    ],
+    "under": [
+     32
+    ],
+    "an": [
+     33
+    ],
+    "admissible": [
+     34
+    ],
+    "stepsize": [
+     35
+    ],
+    "condition": [
+     36
+    ],
+    "can": [
+     38
+    ],
+    "always": [
+     39
+    ],
+    "be": [
+     40
+    ],
+    "satisfied": [
+     41
+    ],
+    "by": [
+     42,
+     69
+    ],
+    "conservative": [
+     44,
+     59
+    ],
+    "spectral": [
+     45
+    ],
+    "bound,": [
+     46
+    ],
+    "without": [
+     47
+    ],
+    "imposing": [
+     48
+    ],
+    "global": [
+     49
+    ],
+    "monotonicity": [
+     50
+    ],
+    "on": [
+     51,
+     104
+    ],
+    "the": [
+     52,
+     83,
+     91
+    ],
+    "second-moment": [
+     53
+    ],
+    "sequence.": [
+     54
+    ],
+    "To": [
+     55
+    ],
+    "obtain": [
+     56
+    ],
+    "less": [
+     58
+    ],
+    "practical": [
+     60
+    ],
+    "rule,": [
+     61
+    ],
+    "introduce": [
+     63
+    ],
+    "computable": [
+     65
+    ],
+    "trace-ratio": [
+     66
+    ],
+    "stepsize,": [
+     67
+    ],
+    "motivated": [
+     68
+    ],
+    "local": [
+     71
+    ],
+    "coordinatewise": [
+     72
+    ],
+    "alignment": [
+     73
+    ],
+    "condition.": [
+     74
+    ],
+    "The": [
+     75
+    ],
+    "same": [
+     76
+    ],
+    "structural": [
+     77
+    ],
+    "update": [
+     78
+    ],
+    "is": [
+     79
+    ],
+    "also": [
+     80
+    ],
+    "tested": [
+     81
+    ],
+    "beyond": [
+     82
+    ],
+    "setting": [
+     85
+    ],
+    "with": [
+     86
+    ],
+    "simplified": [
+     87
+    ],
+    "parameters.": [
+     88
+    ],
+    "Experiments": [
+     89
+    ],
+    "validate": [
+     90
+    ],
+    "predicted": [
+     92
+    ],
+    "decay": [
+     94
+    ],
+    "show": [
+     96
+    ],
+    "competitive": [
+     97
+    ],
+    "training": [
+     98
+    ],
+    "performance": [
+     99
+    ],
+    "against": [
+     100
+    ],
+    "Adam": [
+     101
+    ],
+    "AdamW": [
+     103
+    ],
+    "deep": [
+     105
+    ],
+    "learning": [
+     106
+    ],
+    "tasks.": [
+     107
+    ]
+   }
+  },
+  {
+   "id": "https://openalex.org/W7139966452",
+   "doi": "https://doi.org/10.48550/arxiv.2603.18899",
+   "display_name": "Uniform a priori bounds and error analysis for the Adam stochastic gradient descent optimization method",
+   "publication_year": 2026,
+   "authorships": [
+    {
+     "author_position": "first",
+     "author": {
+      "id": "https://openalex.org/A5086965787",
+      "display_name": "Steffen Dereich",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0001-9591-9340",
+      "observed_orcids": [
+       "https://orcid.org/0000-0001-9591-9340"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I22465464",
+       "display_name": "University of Münster",
+       "ror": "https://ror.org/00pd74e08",
+       "country_code": "DE",
+       "type": "education",
+       "lineage": [
+        "https://openalex.org/I22465464"
+       ]
+      }
+     ],
+     "countries": [
+      "DE"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Dereich, Steffen",
+     "raw_affiliation_strings": [
+      "Institute for Mathematical Stochastics , Faculty of Mathematics and Computer Science , University of Münster , Germany,"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Institute for Mathematical Stochastics , Faculty of Mathematics and Computer Science , University of Münster , Germany,",
+       "institution_ids": [
+        "https://openalex.org/I22465464"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5130221654",
+      "display_name": "Thang Do",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I4210116924",
+       "display_name": "Chinese University of Hong Kong, Shenzhen",
+       "ror": "https://ror.org/02d5ks197",
+       "country_code": "CN",
+       "type": "education",
+       "lineage": [
+        "https://openalex.org/I177725633",
+        "https://openalex.org/I180726961",
+        "https://openalex.org/I4210116924"
+       ]
+      },
+      {
+       "id": "https://openalex.org/I4210148301",
+       "display_name": "Institute of Mathematics",
+       "ror": "https://ror.org/04jr71r83",
+       "country_code": "VN",
+       "type": "facility",
+       "lineage": [
+        "https://openalex.org/I4210148301",
+        "https://openalex.org/I70349855"
+       ]
+      },
+      {
+       "id": "https://openalex.org/I70349855",
+       "display_name": "Vietnam Academy of Science and Technology",
+       "ror": "https://ror.org/02wsd5p50",
+       "country_code": "VN",
+       "type": "government",
+       "lineage": [
+        "https://openalex.org/I70349855"
+       ]
+      }
+     ],
+     "countries": [
+      "CN",
+      "VN"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Do, Thang",
+     "raw_affiliation_strings": [
+      "Department of Probability and Statistic , Institute of Mathematics , Vietnam Academy of Science and Technology , Vietnam ,",
+      "School of Data Science , The Chinese University of Hong Kong , Shenzhen (CUHK-Shenzhen) , China,"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Department of Probability and Statistic , Institute of Mathematics , Vietnam Academy of Science and Technology , Vietnam ,",
+       "institution_ids": [
+        "https://openalex.org/I4210148301",
+        "https://openalex.org/I70349855"
+       ]
+      },
+      {
+       "raw_affiliation_string": "School of Data Science , The Chinese University of Hong Kong , Shenzhen (CUHK-Shenzhen) , China,",
+       "institution_ids": [
+        "https://openalex.org/I4210116924"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "last",
+     "author": {
+      "id": "https://openalex.org/A5074382323",
+      "display_name": "Arnulf Jentzen",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0002-9840-3339",
+      "observed_orcids": [
+       "https://orcid.org/0000-0002-9840-3339"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I177725633",
+       "display_name": "Chinese University of Hong Kong",
+       "ror": "https://ror.org/00t33hh48",
+       "country_code": "HK",
+       "type": "education",
+       "lineage": [
+        "https://openalex.org/I177725633"
+       ]
+      },
+      {
+       "id": "https://openalex.org/I22465464",
+       "display_name": "University of Münster",
+       "ror": "https://ror.org/00pd74e08",
+       "country_code": "DE",
+       "type": "education",
+       "lineage": [
+        "https://openalex.org/I22465464"
+       ]
+      },
+      {
+       "id": "https://openalex.org/I4210116924",
+       "display_name": "Chinese University of Hong Kong, Shenzhen",
+       "ror": "https://ror.org/02d5ks197",
+       "country_code": "CN",
+       "type": "education",
+       "lineage": [
+        "https://openalex.org/I177725633",
+        "https://openalex.org/I180726961",
+        "https://openalex.org/I4210116924"
+       ]
+      }
+     ],
+     "countries": [
+      "CN",
+      "DE",
+      "HK"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Jentzen, Arnulf",
+     "raw_affiliation_strings": [
+      "Applied Mathematics : Institute for Analysis and Numerics , Faculty of Mathematics and Computer Science , University of Münster , Germany,",
+      "School of Data Science and School of Artificial Intelligence , The Chinese University of Hong Kong , Shenzhen (CUHK-Shenzhen) , China,"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Applied Mathematics : Institute for Analysis and Numerics , Faculty of Mathematics and Computer Science , University of Münster , Germany,",
+       "institution_ids": [
+        "https://openalex.org/I22465464"
+       ]
+      },
+      {
+       "raw_affiliation_string": "School of Data Science and School of Artificial Intelligence , The Chinese University of Hong Kong , Shenzhen (CUHK-Shenzhen) , China,",
+       "institution_ids": [
+        "https://openalex.org/I177725633",
+        "https://openalex.org/I4210116924"
+       ]
+      }
+     ]
+    }
+   ],
+   "abstract_inverted_index": {
+    "The": [
+     0
+    ],
+    "adaptive": [
+     1
+    ],
+    "moment": [
+     2
+    ],
+    "estimation": [
+     3
+    ],
+    "(Adam)": [
+     4
+    ],
+    "optimizer": [
+     5
+    ],
+    "proposed": [
+     6
+    ],
+    "by": [
+     7
+    ],
+    "Kingma": [
+     8
+    ],
+    "&": [
+     9
+    ],
+    "Ba": [
+     10
+    ],
+    "(2014)": [
+     11
+    ],
+    "is": [
+     12,
+     109
+    ],
+    "presumably": [
+     13
+    ],
+    "the": [
+     14,
+     24,
+     41,
+     86,
+     95,
+     110,
+     130
+    ],
+    "most": [
+     15
+    ],
+    "popular": [
+     16
+    ],
+    "stochastic": [
+     17,
+     73
+    ],
+    "gradient": [
+     18
+    ],
+    "descent": [
+     19
+    ],
+    "(SGD)": [
+     20
+    ],
+    "optimization": [
+     21,
+     74
+    ],
+    "method": [
+     22
+    ],
+    "for": [
+     23,
+     63,
+     81,
+     122,
+     129,
+     138,
+     140
+    ],
+    "training": [
+     25,
+     42
+    ],
+    "of": [
+     26,
+     43,
+     59,
+     113,
+     144
+    ],
+    "deep": [
+     27
+    ],
+    "neural": [
+     28
+    ],
+    "networks": [
+     29
+    ],
+    "(DNNs)": [
+     30
+    ],
+    "in": [
+     31,
+     40,
+     85
+    ],
+    "artificial": [
+     32
+    ],
+    "intelligence": [
+     33
+    ],
+    "(AI)": [
+     34
+    ],
+    "systems.": [
+     35
+    ],
+    "Despite": [
+     36
+    ],
+    "its": [
+     37
+    ],
+    "groundbreaking": [
+     38
+    ],
+    "success": [
+     39
+    ],
+    "AI": [
+     44
+    ],
+    "systems,": [
+     45
+    ],
+    "it": [
+     46
+    ],
+    "still": [
+     47
+    ],
+    "remains": [
+     48,
+     105
+    ],
+    "an": [
+     49,
+     134
+    ],
+    "open": [
+     50
+    ],
+    "research": [
+     51
+    ],
+    "problem": [
+     52
+    ],
+    "to": [
+     53,
+     70,
+     102,
+     116,
+     126
+    ],
+    "provide": [
+     54,
+     88,
+     127
+    ],
+    "a": [
+     55,
+     119,
+     141
+    ],
+    "complete": [
+     56
+    ],
+    "error": [
+     57,
+     78,
+     136
+    ],
+    "analysis": [
+     58,
+     79,
+     137
+    ],
+    "Adam,": [
+     60
+    ],
+    "not": [
+     61,
+     100
+    ],
+    "only": [
+     62
+    ],
+    "optimizing": [
+     64
+    ],
+    "DNNs": [
+     65
+    ],
+    "but": [
+     66,
+     104
+    ],
+    "even": [
+     67
+    ],
+    "when": [
+     68
+    ],
+    "applied": [
+     69
+    ],
+    "strongly": [
+     71,
+     82,
+     145
+    ],
+    "convex": [
+     72,
+     83,
+     146
+    ],
+    "problems": [
+     75
+    ],
+    "(SOPs).": [
+     76
+    ],
+    "Previous": [
+     77
+    ],
+    "results": [
+     80
+    ],
+    "SOPs": [
+     84
+    ],
+    "literature": [
+     87
+    ],
+    "conditional": [
+     89
+    ],
+    "convergence": [
+     90
+    ],
+    "analyses": [
+     91
+    ],
+    "that": [
+     92,
+     97
+    ],
+    "rely": [
+     93
+    ],
+    "on": [
+     94
+    ],
+    "assumption": [
+     96
+    ],
+    "Adam": [
+     98,
+     123,
+     139
+    ],
+    "does": [
+     99
+    ],
+    "diverge": [
+     101
+    ],
+    "infinity": [
+     103
+    ],
+    "uniformly": [
+     106
+    ],
+    "bounded.": [
+     107
+    ],
+    "It": [
+     108
+    ],
+    "key": [
+     111
+    ],
+    "contribution": [
+     112
+    ],
+    "this": [
+     114
+    ],
+    "work": [
+     115
+    ],
+    "establish": [
+     117
+    ],
+    "uniform": [
+     118
+    ],
+    "priori": [
+     120
+    ],
+    "bounds": [
+     121
+    ],
+    "and,": [
+     124
+    ],
+    "thereby,": [
+     125
+    ],
+    "--": [
+     128,
+     133
+    ],
+    "first": [
+     131
+    ],
+    "time": [
+     132
+    ],
+    "unconditional": [
+     135
+    ],
+    "large": [
+     142
+    ],
+    "class": [
+     143
+    ],
+    "SOPs.": [
+     147
+    ]
+   }
+  },
+  {
+   "id": "https://openalex.org/W7225640385",
+   "doi": "https://doi.org/10.5281/zenodo.24074235",
+   "display_name": "Portal: Towards a Method for Stochastic Optimization That Beats Adam",
+   "publication_year": 2026,
+   "authorships": [
+    {
+     "author_position": "first",
+     "author": {
+      "id": "https://openalex.org/A5160983350",
+      "display_name": "Gabriel Paiva",
+      "type": null,
+      "orcid": "https://orcid.org/0009-0007-8382-3238",
+      "observed_orcids": [
+       "https://orcid.org/0009-0007-8382-3238"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [],
+     "countries": [],
+     "is_corresponding": true,
+     "contributor_roles": [],
+     "raw_author_name": "Paiva, Gabriel",
+     "raw_affiliation_strings": [],
+     "raw_orcid": null,
+     "affiliations": []
+    }
+   ],
+   "abstract_inverted_index": {
+    "For": [
+     0
+    ],
+    "heavy-ball": [
+     1
+    ],
+    "SGD": [
+     2
+    ],
+    "on": [
+     3,
+     201,
+     423,
+     444,
+     481,
+     485,
+     495,
+     500,
+     579
+    ],
+    "a": [
+     4,
+     51,
+     87,
+     148,
+     195,
+     298,
+     339,
+     344,
+     349,
+     389,
+     424,
+     475,
+     523,
+     589,
+     592,
+     600
+    ],
+    "quadratic": [
+     5
+    ],
+    "loss": [
+     6,
+     96,
+     458,
+     505,
+     511
+    ],
+    "in": [
+     7,
+     38,
+     354,
+     377,
+     388,
+     416,
+     653
+    ],
+    "R^P": [
+     8
+    ],
+    "with": [
+     9,
+     43,
+     135,
+     194,
+     257,
+     287,
+     343,
+     393,
+     402,
+     588,
+     657
+    ],
+    "minibatch": [
+     10
+    ],
+    "Hessians": [
+     11
+    ],
+    "H_{B_t}": [
+     12
+    ],
+    "of": [
+     13,
+     41,
+     55,
+     69,
+     86,
+     114,
+     129,
+     161,
+     365,
+     374,
+     467,
+     604,
+     622
+    ],
+    "mean": [
+     14
+    ],
+    "H": [
+     15,
+     42
+    ],
+    "≻": [
+     16
+    ],
+    "0": [
+     17,
+     226,
+     279
+    ],
+    "at": [
+     18,
+     75,
+     171,
+     223,
+     250,
+     327,
+     437,
+     489
+    ],
+    "finite": [
+     19,
+     23,
+     172
+    ],
+    "dimension": [
+     20
+    ],
+    "P": [
+     21
+    ],
+    "and": [
+     22,
+     50,
+     103,
+     142,
+     163,
+     177,
+     206,
+     231,
+     254,
+     306,
+     348,
+     422,
+     471,
+     484,
+     497,
+     509,
+     577,
+     595,
+     631,
+     648,
+     662
+    ],
+    "batch": [
+     24
+    ],
+    "size": [
+     25,
+     78
+    ],
+    "B,": [
+     26,
+     174
+    ],
+    "we": [
+     27,
+     124,
+     166,
+     235
+    ],
+    "analyze": [
+     28
+    ],
+    "the": [
+     29,
+     39,
+     66,
+     80,
+     84,
+     94,
+     110,
+     126,
+     155,
+     158,
+     214,
+     237,
+     263,
+     409,
+     413,
+     463,
+     468,
+     539,
+     596,
+     605,
+     611,
+     616,
+     620,
+     623,
+     627,
+     632,
+     644,
+     664
+    ],
+    "exact": [
+     30,
+     99,
+     238,
+     330,
+     395,
+     403
+    ],
+    "second-moment": [
+     31,
+     62
+    ],
+    "dynamics": [
+     32
+    ],
+    "when": [
+     33,
+     144,
+     190
+    ],
+    "features": [
+     34
+    ],
+    "have": [
+     35
+    ],
+    "independent": [
+     36
+    ],
+    "coordinates": [
+     37
+    ],
+    "eigenbasis": [
+     40
+    ],
+    "mode-dependent": [
+     44
+    ],
+    "fourth": [
+     45,
+     56
+    ],
+    "moments": [
+     46
+    ],
+    "3": [
+     47
+    ],
+    "+": [
+     48,
+     273
+    ],
+    "κ_k": [
+     49
+    ],
+    "common": [
+     52
+    ],
+    "random": [
+     53
+    ],
+    "scale": [
+     54,
+     260
+    ],
+    "moment": [
+     57
+    ],
+    "γ": [
+     58
+    ],
+    "≥": [
+     59
+    ],
+    "1.": [
+     60,
+     118,
+     530
+    ],
+    "The": [
+     61,
+     531
+    ],
+    "operator": [
+     63
+    ],
+    "T": [
+     64,
+     228
+    ],
+    "has": [
+     65
+    ],
+    "spectral": [
+     67
+    ],
+    "radius": [
+     68
+    ],
+    "its": [
+     70,
+     191,
+     358,
+     369
+    ],
+    "restriction": [
+     71
+    ],
+    "to": [
+     72,
+     157,
+     269,
+     297,
+     442,
+     585,
+     609,
+     660
+    ],
+    "diagonal": [
+     73
+    ],
+    "blocks": [
+     74
+    ],
+    "every": [
+     76,
+     486
+    ],
+    "step": [
+     77,
+     352,
+     550,
+     625
+    ],
+    "η,": [
+     79,
+     175
+    ],
+    "stability": [
+     81
+    ],
+    "threshold": [
+     82
+    ],
+    "is": [
+     83,
+     109,
+     211,
+     520,
+     533,
+     639
+    ],
+    "root": [
+     85,
+     113,
+     612
+    ],
+    "rank-one": [
+     88
+    ],
+    "secular": [
+     89
+    ],
+    "equation": [
+     90
+    ],
+    "S(η)": [
+     91
+    ],
+    "=": [
+     92,
+     105,
+     117,
+     225,
+     229,
+     246,
+     252,
+     271,
+     278,
+     451,
+     477,
+     614
+    ],
+    "1,": [
+     93,
+     230
+    ],
+    "expected": [
+     95
+    ],
+    "obeys": [
+     97
+    ],
+    "an": [
+     98,
+     136,
+     180,
+     184,
+     394,
+     427
+    ],
+    "discrete": [
+     100
+    ],
+    "convolution": [
+     101
+    ],
+    "equation,": [
+     102
+    ],
+    "ρ(T)": [
+     104
+    ],
+    "1/z⋆": [
+     106
+    ],
+    "where": [
+     107
+    ],
+    "z⋆": [
+     108
+    ],
+    "smallest": [
+     111
+    ],
+    "positive": [
+     112
+    ],
+    "z": [
+     115
+    ],
+    "K̂(z)": [
+     116
+    ],
+    "Along": [
+     119
+    ],
+    "any": [
+     120,
+     336
+    ],
+    "fixed": [
+     121
+    ],
+    "noise": [
+     122,
+     305
+    ],
+    "floor": [
+     123
+    ],
+    "prove": [
+     125
+    ],
+    "heavy-momentum": [
+     127
+    ],
+    "limit": [
+     128
+    ],
+    "(1": [
+     130
+    ],
+    "−": [
+     131,
+     133,
+     139
+    ],
+    "ρ(T))/(1": [
+     132
+    ],
+    "β)": [
+     134,
+     140,
+     176
+    ],
+    "explicit": [
+     137
+    ],
+    "O(1": [
+     138
+    ],
+    "correction,": [
+     141
+    ],
+    "characterize": [
+     143
+    ],
+    "anisotropic": [
+     145,
+     307
+    ],
+    "spectra": [
+     146
+    ],
+    "yield": [
+     147
+    ],
+    "momentum": [
+     149,
+     200,
+     268,
+     401,
+     637
+    ],
+    "speedup": [
+     150
+    ],
+    "strictly": [
+     151
+    ],
+    "above": [
+     152
+    ],
+    "2.": [
+     153
+    ],
+    "Applying": [
+     154
+    ],
+    "theory": [
+     156
+    ],
+    "vocabulary": [
+     159,
+     414
+    ],
+    "model": [
+     160
+    ],
+    "Everett": [
+     162
+    ],
+    "Paquette": [
+     164
+    ],
+    "(2026),": [
+     165
+    ],
+    "settle": [
+     167
+    ],
+    "their": [
+     168
+    ],
+    "open": [
+     169
+    ],
+    "problems": [
+     170
+    ],
+    "(d,": [
+     173
+    ],
+    "construct": [
+     178
+    ],
+    "Portal,": [
+     179
+    ],
+    "optimizer": [
+     181,
+     466,
+     532,
+     559
+    ],
+    "that": [
+     182
+    ],
+    "updates": [
+     183
+    ],
+    "embedding": [
+     185
+    ],
+    "or": [
+     186,
+     227
+    ],
+    "Softmax": [
+     187,
+     372
+    ],
+    "row": [
+     188
+    ],
+    "only": [
+     189,
+     362
+    ],
+    "token": [
+     192
+    ],
+    "arrives,": [
+     193
+    ],
+    "per-row": [
+     196
+    ],
+    "optimal": [
+     197
+    ],
+    "step,": [
+     198,
+     548
+    ],
+    "no": [
+     199
+    ],
+    "cold": [
+     202,
+     383
+    ],
+    "rows": [
+     203,
+     282,
+     367,
+     376,
+     385
+    ],
+    "(Guyan": [
+     204
+    ],
+    "condensation)": [
+     205
+    ],
+    "HVP-free": [
+     207
+    ],
+    "Southwell": [
+     208
+    ],
+    "calibration.": [
+     209
+    ],
+    "Portal": [
+     210,
+     325,
+     455
+    ],
+    "minimax-optimal": [
+     212
+    ],
+    "against": [
+     213,
+     462,
+     474,
+     515
+    ],
+    "Adam": [
+     215,
+     265
+    ],
+    "preconditioner": [
+     216
+    ],
+    "family": [
+     217
+    ],
+    "across": [
+     218,
+     262
+    ],
+    "deterministic": [
+     219
+    ],
+    "schedules,": [
+     220
+    ],
+    "F_{t−1}-predictable": [
+     221
+    ],
+    "schedules": [
+     222
+    ],
+    "σ²": [
+     224
+    ],
+    "power-law": [
+     232,
+     243
+    ],
+    "schedules:": [
+     233
+    ],
+    "(i)": [
+     234
+    ],
+    "solve": [
+     236
+    ],
+    "minimax": [
+     239
+    ],
+    "envelope": [
+     240
+    ],
+    "for": [
+     241
+    ],
+    "all": [
+     242
+    ],
+    "preconditioners": [
+     244
+    ],
+    "η_j": [
+     245
+    ],
+    "α": [
+     247
+    ],
+    "q_j^(−θ)": [
+     248
+    ],
+    "(Adam": [
+     249
+    ],
+    "θ": [
+     251
+    ],
+    "1/2)": [
+     253
+    ],
+    "show": [
+     255
+    ],
+    "that,": [
+     256
+    ],
+    "one": [
+     258
+    ],
+    "step-size": [
+     259
+    ],
+    "shared": [
+     261
+    ],
+    "vocabulary,": [
+     264
+    ],
+    "delays": [
+     266
+    ],
+    "beneficial": [
+     267
+    ],
+    "B×(1/2)": [
+     270
+    ],
+    "2(√κ_V": [
+     272
+    ],
+    "1)": [
+     274
+    ],
+    "B×(0);": [
+     275
+    ],
+    "(ii)": [
+     276
+    ],
+    "β": [
+     277
+    ],
+    "contracts": [
+     280
+    ],
+    "rare": [
+     281
+    ],
+    "by": [
+     283,
+     315,
+     435,
+     459,
+     472,
+     506,
+     512,
+     522
+    ],
+    "(d+1)/(d+2)": [
+     284
+    ],
+    "per": [
+     285,
+     493
+    ],
+    "hit": [
+     286
+    ],
+    "zero": [
+     288
+    ],
+    "silent-step": [
+     289
+    ],
+    "memory": [
+     290,
+     419,
+     590
+    ],
+    "traffic,": [
+     291
+    ],
+    "whereas": [
+     292
+    ],
+    "Adam's": [
+     293
+    ],
+    "finite-β₂": [
+     294
+    ],
+    "accumulator": [
+     295
+    ],
+    "collapses": [
+     296
+    ],
+    "non-contracting": [
+     299
+    ],
+    "SignSGD": [
+     300
+    ],
+    "floor;": [
+     301
+    ],
+    "(iii)": [
+     302
+    ],
+    "under": [
+     303,
+     335,
+     574
+    ],
+    "label": [
+     304
+    ],
+    "embeddings,": [
+     308
+    ],
+    "equal-rate": [
+     309
+    ],
+    "noise-floor": [
+     310
+    ],
+    "allocation": [
+     311
+    ],
+    "reduces": [
+     312
+    ],
+    "sample": [
+     313
+    ],
+    "complexity": [
+     314
+    ],
+    "1/(V": [
+     316
+    ],
+    "q_min)": [
+     317
+    ],
+    "over": [
+     318,
+     332
+    ],
+    "global": [
+     319
+    ],
+    "heavy": [
+     320
+    ],
+    "ball.": [
+     321
+    ],
+    "We": [
+     322
+    ],
+    "then": [
+     323
+    ],
+    "make": [
+     324
+    ],
+    "cheap": [
+     326
+    ],
+    "language-model": [
+     328
+    ],
+    "scale:": [
+     329
+    ],
+    "jumps": [
+     331
+    ],
+    "silent": [
+     333,
+     366,
+     375
+    ],
+    "steps": [
+     334
+    ],
+    "learning-rate": [
+     337
+    ],
+    "schedule,": [
+     338
+    ],
+    "tiled": [
+     340,
+     544
+    ],
+    "cross-entropy": [
+     341,
+     429
+    ],
+    "kernel": [
+     342,
+     430
+    ],
+    "calibrated": [
+     345
+    ],
+    "head": [
+     346,
+     479
+    ],
+    "denominator,": [
+     347
+    ],
+    "noise-floored": [
+     350
+    ],
+    "polar": [
+     351,
+     547
+    ],
+    "computed": [
+     353
+    ],
+    "Gram": [
+     355,
+     566
+    ],
+    "space": [
+     356
+    ],
+    "remove": [
+     357
+    ],
+    "arithmetic": [
+     359
+    ],
+    "overhead;": [
+     360
+    ],
+    "keeping": [
+     361
+    ],
+    "invariant": [
+     363
+    ],
+    "summaries": [
+     364
+    ],
+    "removes": [
+     368
+    ],
+    "state": [
+     370,
+     415,
+     560,
+     562,
+     573
+    ],
+    "(rank-r": [
+     371
+    ],
+    "repulsion": [
+     373,
+     564
+    ],
+    "two": [
+     378
+    ],
+    "r": [
+     379
+    ],
+    "×": [
+     380
+    ],
+    "d": [
+     381
+    ],
+    "accumulators;": [
+     382
+    ],
+    "Zipfian": [
+     384
+    ],
+    "stored": [
+     386
+    ],
+    "inline": [
+     387
+    ],
+    "signed": [
+     390,
+     410
+    ],
+    "64-bit": [
+     391
+    ],
+    "header": [
+     392,
+     411
+    ],
+    "Fay–Herriot": [
+     396
+    ],
+    "truncation": [
+     397
+    ],
+    "identity;": [
+     398
+    ],
+    "4-bit": [
+     399,
+     569
+    ],
+    "Lloyd–Max": [
+     400
+    ],
+    "error": [
+     404
+    ],
+    "feedback).": [
+     405
+    ],
+    "In": [
+     406
+    ],
+    "trained": [
+     407
+    ],
+    "runs": [
+     408
+    ],
+    "stores": [
+     412
+    ],
+    "4.9–17.8×": [
+     417
+    ],
+    "less": [
+     418,
+     558
+    ],
+    "than": [
+     420
+    ],
+    "AdamW,": [
+     421
+    ],
+    "70M-parameter": [
+     425,
+     498
+    ],
+    "GPT": [
+     426,
+     580
+    ],
+    "L2-resident": [
+     428
+    ],
+    "cuts": [
+     431
+    ],
+    "measured": [
+     432,
+     624
+    ],
+    "peak": [
+     433
+    ],
+    "VRAM": [
+     434
+    ],
+    "34%": [
+     436
+    ],
+    "unchanged": [
+     438
+    ],
+    "test": [
+     439,
+     457,
+     504
+    ],
+    "loss.": [
+     440
+    ],
+    "End": [
+     441
+    ],
+    "end,": [
+     443
+    ],
+    "GPT-2": [
+     445
+    ],
+    "Small": [
+     446
+    ],
+    "(124M": [
+     447
+    ],
+    "parameters,": [
+     448,
+     587
+    ],
+    "FineWeb10B,": [
+     449
+    ],
+    "V": [
+     450
+    ],
+    "50,304,": [
+     452
+    ],
+    "425.7M": [
+     453
+    ],
+    "tokens)": [
+     454
+    ],
+    "lowers": [
+     456,
+     503
+    ],
+    "0.0040": [
+     460
+    ],
+    "nats": [
+     461,
+     508,
+     514
+    ],
+    "shipped": [
+     464
+    ],
+    "Muon/Adam": [
+     465
+    ],
+    "modded-nanogpt": [
+     469
+    ],
+    "track": [
+     470
+    ],
+    "0.0053": [
+     473
+    ],
+    "β₂": [
+     476
+    ],
+    "0.99": [
+     478
+    ],
+    "control,": [
+     480
+    ],
+    "3/3": [
+     482
+    ],
+    "seeds": [
+     483
+    ],
+    "target-frequency": [
+     487
+    ],
+    "decile,": [
+     488
+    ],
+    "+0.85%": [
+     490
+    ],
+    "GPU": [
+     491
+    ],
+    "time": [
+     492
+    ],
+    "step;": [
+     494
+    ],
+    "49M-": [
+     496
+    ],
+    "GPTs": [
+     499
+    ],
+    "WikiText-103": [
+     501
+    ],
+    "it": [
+     502
+    ],
+    "0.0026–0.0032": [
+     507
+    ],
+    "rare-token": [
+     510
+    ],
+    "0.016–0.029": [
+     513
+    ],
+    "tuned": [
+     516
+    ],
+    "Muon.": [
+     517
+    ],
+    "Every": [
+     518
+    ],
+    "theorem": [
+     519,
+     649
+    ],
+    "checked": [
+     521
+    ],
+    "standalone": [
+     524
+    ],
+    "Python": [
+     525
+    ],
+    "script.": [
+     526
+    ],
+    "Changes": [
+     527
+    ],
+    "from": [
+     528,
+     583
+    ],
+    "version": [
+     529
+    ],
+    "now": [
+     534
+    ],
+    "named": [
+     535
+    ],
+    "Portal.": [
+     536
+    ],
+    "New": [
+     537
+    ],
+    "sections:": [
+     538
+    ],
+    "five": [
+     540
+    ],
+    "portals": [
+     541
+    ],
+    "(silent-step": [
+     542
+    ],
+    "jumps,": [
+     543
+    ],
+    "cross-entropy,": [
+     545
+    ],
+    "Gram-space": [
+     546
+    ],
+    "secant": [
+     549
+    ],
+    "size,": [
+     551
+    ],
+    "sphere": [
+     552
+    ],
+    "vs.": [
+     553
+    ],
+    "Stiefel),": [
+     554
+    ],
+    "wall-clock": [
+     555
+    ],
+    "cost,": [
+     556
+    ],
+    "storing": [
+     557
+    ],
+    "(signed-header": [
+     561
+    ],
+    "table,": [
+     563,
+     591
+    ],
+    "accumulators,": [
+     565
+    ],
+    "whitening": [
+     567
+    ],
+    "reuse,": [
+     568
+    ],
+    "momentum,": [
+     570
+    ],
+    "prefix-indexed": [
+     571
+    ],
+    "tail": [
+     572
+    ],
+    "Zipf's": [
+     575
+    ],
+    "law),": [
+     576
+    ],
+    "experiments": [
+     578
+    ],
+    "language": [
+     581
+    ],
+    "models": [
+     582
+    ],
+    "49M": [
+     584
+    ],
+    "124M": [
+     586
+    ],
+    "one-at-a-time": [
+     593
+    ],
+    "ablation": [
+     594
+    ],
+    "negative": [
+     597
+    ],
+    "results": [
+     598
+    ],
+    "(including": [
+     599
+    ],
+    "failed": [
+     601
+    ],
+    "end-to-end": [
+     602
+    ],
+    "run": [
+     603
+    ],
+    "state-reduction": [
+     606
+    ],
+    "stack).": [
+     607
+    ],
+    "Corrections": [
+     608
+    ],
+    "v1:": [
+     610
+    ],
+    "r_crit": [
+     613
+    ],
+    "0.3670295,": [
+     615
+    ],
+    "Melan": [
+     617
+    ],
+    "error-feedback": [
+     618
+    ],
+    "statement,": [
+     619
+    ],
+    "attribution": [
+     621
+    ],
+    "ratio,": [
+     626
+    ],
+    "linear-memory": [
+     628
+    ],
+    "natural-gradient": [
+     629
+    ],
+    "claim,": [
+     630
+    ],
+    "Feshbach–Guyan": [
+     633
+    ],
+    "footprint": [
+     634
+    ],
+    "statement": [
+     635
+    ],
+    "(the": [
+     636
+    ],
+    "buffer": [
+     638
+    ],
+    "reduced": [
+     640
+    ],
+    "to,": [
+     641
+    ],
+    "not": [
+     642
+    ],
+    "by,": [
+     643
+    ],
+    "fraction": [
+     645
+    ],
+    "V_hot/V).": [
+     646
+    ],
+    "Section": [
+     647
+    ],
+    "titles": [
+     650
+    ],
+    "were": [
+     651
+    ],
+    "rewritten": [
+     652
+    ],
+    "plain": [
+     654
+    ],
+    "language.": [
+     655
+    ],
+    "Dedicated": [
+     656
+    ],
+    "unconditional": [
+     658
+    ],
+    "love": [
+     659
+    ],
+    "Thaila": [
+     661
+    ],
+    "Liz,": [
+     663
+    ],
+    "author's": [
+     665
+    ],
+    "daughters.": [
+     666
+    ]
+   }
+  }
+ ],
+ "expected": "Adam: A Method for Stochastic Optimization"
+}

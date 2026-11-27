@@ -1,0 +1,3557 @@
+{
+ "note": "REAL OpenAlex answer saved from the live check (CC0 data)",
+ "entry": "[1] Payal Bajaj, Daniel Campos, Nick Craswell, Li Deng, Jianfeng Gao, Xiaodong Liu, Rangan Majumder, Andrew McNamara, Bhaskar Mitra, Tri Nguyen, Mir Rosenberg, Xia Song, Alina Stoica, Saurabh Tiwary, and Tong Wang. MS MARCO: A Human Generated MAchine Reading COmprehension Dataset. arXiv:1611.09268 [cs], November 2016. URL http: //arxiv.org/abs/1611.09268. arXiv: 1611.09268.",
+ "results": [
+  {
+   "id": "https://openalex.org/W2951534261",
+   "doi": "https://doi.org/10.48550/arxiv.1611.09268",
+   "display_name": "MS MARCO: A Human Generated MAchine Reading COmprehension Dataset",
+   "publication_year": 2016,
+   "authorships": [
+    {
+     "author_position": "first",
+     "author": {
+      "id": null,
+      "display_name": "Bajaj, Payal",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I1290206253",
+       "display_name": "Microsoft (United States)",
+       "ror": "https://ror.org/00d0nc645",
+       "country_code": "US",
+       "type": "company",
+       "lineage": [
+        "https://openalex.org/I1290206253"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Bajaj, Payal",
+     "raw_affiliation_strings": [
+      "Microsoft AI & Research"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Microsoft AI & Research",
+       "institution_ids": [
+        "https://openalex.org/I1290206253"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": null,
+      "display_name": "Campos, Daniel",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I1290206253",
+       "display_name": "Microsoft (United States)",
+       "ror": "https://ror.org/00d0nc645",
+       "country_code": "US",
+       "type": "company",
+       "lineage": [
+        "https://openalex.org/I1290206253"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Campos, Daniel",
+     "raw_affiliation_strings": [
+      "Microsoft AI & Research"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Microsoft AI & Research",
+       "institution_ids": [
+        "https://openalex.org/I1290206253"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5055132321",
+      "display_name": "Nick Craswell",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0002-9351-8137",
+      "observed_orcids": [
+       "https://orcid.org/0000-0002-9351-8137"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I1290206253",
+       "display_name": "Microsoft (United States)",
+       "ror": "https://ror.org/00d0nc645",
+       "country_code": "US",
+       "type": "company",
+       "lineage": [
+        "https://openalex.org/I1290206253"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Craswell, Nick",
+     "raw_affiliation_strings": [
+      "Microsoft AI & Research"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Microsoft AI & Research",
+       "institution_ids": [
+        "https://openalex.org/I1290206253"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": null,
+      "display_name": "Deng, Li",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I1290206253",
+       "display_name": "Microsoft (United States)",
+       "ror": "https://ror.org/00d0nc645",
+       "country_code": "US",
+       "type": "company",
+       "lineage": [
+        "https://openalex.org/I1290206253"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Deng, Li",
+     "raw_affiliation_strings": [
+      "Microsoft AI & Research"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Microsoft AI & Research",
+       "institution_ids": [
+        "https://openalex.org/I1290206253"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5114910293",
+      "display_name": "Jianfeng Gao",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0002-5702-6143",
+      "observed_orcids": [
+       "https://orcid.org/0000-0002-5702-6143"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I1290206253",
+       "display_name": "Microsoft (United States)",
+       "ror": "https://ror.org/00d0nc645",
+       "country_code": "US",
+       "type": "company",
+       "lineage": [
+        "https://openalex.org/I1290206253"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Gao, Jianfeng",
+     "raw_affiliation_strings": [
+      "Microsoft AI & Research"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Microsoft AI & Research",
+       "institution_ids": [
+        "https://openalex.org/I1290206253"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5100374771",
+      "display_name": "Xiaodong Liu",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0001-8652-9818",
+      "observed_orcids": [
+       "https://orcid.org/0000-0001-8652-9818",
+       "https://orcid.org/0009-0005-6720-5128"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I1290206253",
+       "display_name": "Microsoft (United States)",
+       "ror": "https://ror.org/00d0nc645",
+       "country_code": "US",
+       "type": "company",
+       "lineage": [
+        "https://openalex.org/I1290206253"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Liu, Xiaodong",
+     "raw_affiliation_strings": [
+      "Microsoft AI & Research"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Microsoft AI & Research",
+       "institution_ids": [
+        "https://openalex.org/I1290206253"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5090383211",
+      "display_name": "Rangan Majumder",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0003-2430-575X",
+      "observed_orcids": [
+       "https://orcid.org/0000-0003-2430-575X"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I1290206253",
+       "display_name": "Microsoft (United States)",
+       "ror": "https://ror.org/00d0nc645",
+       "country_code": "US",
+       "type": "company",
+       "lineage": [
+        "https://openalex.org/I1290206253"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Majumder, Rangan",
+     "raw_affiliation_strings": [
+      "Microsoft AI & Research"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Microsoft AI & Research",
+       "institution_ids": [
+        "https://openalex.org/I1290206253"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": null,
+      "display_name": "McNamara, Andrew",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I1290206253",
+       "display_name": "Microsoft (United States)",
+       "ror": "https://ror.org/00d0nc645",
+       "country_code": "US",
+       "type": "company",
+       "lineage": [
+        "https://openalex.org/I1290206253"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "McNamara, Andrew",
+     "raw_affiliation_strings": [
+      "Microsoft AI & Research"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Microsoft AI & Research",
+       "institution_ids": [
+        "https://openalex.org/I1290206253"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5048533217",
+      "display_name": "Bhaskar Mitra",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0002-5270-5550",
+      "observed_orcids": [
+       "https://orcid.org/0000-0002-5270-5550"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I1290206253",
+       "display_name": "Microsoft (United States)",
+       "ror": "https://ror.org/00d0nc645",
+       "country_code": "US",
+       "type": "company",
+       "lineage": [
+        "https://openalex.org/I1290206253"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Mitra, Bhaskar",
+     "raw_affiliation_strings": [
+      "Microsoft AI & Research"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Microsoft AI & Research",
+       "institution_ids": [
+        "https://openalex.org/I1290206253"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5002438859",
+      "display_name": "Tri Gia Nguyen",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0003-4578-9925",
+      "observed_orcids": [
+       "https://orcid.org/0000-0003-4578-9925"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I1290206253",
+       "display_name": "Microsoft (United States)",
+       "ror": "https://ror.org/00d0nc645",
+       "country_code": "US",
+       "type": "company",
+       "lineage": [
+        "https://openalex.org/I1290206253"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Nguyen, Tri",
+     "raw_affiliation_strings": [
+      "Microsoft AI & Research"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Microsoft AI & Research",
+       "institution_ids": [
+        "https://openalex.org/I1290206253"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5004455756",
+      "display_name": "Mir Rosenberg",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I1290206253",
+       "display_name": "Microsoft (United States)",
+       "ror": "https://ror.org/00d0nc645",
+       "country_code": "US",
+       "type": "company",
+       "lineage": [
+        "https://openalex.org/I1290206253"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Rosenberg, Mir",
+     "raw_affiliation_strings": [
+      "Microsoft AI & Research"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Microsoft AI & Research",
+       "institution_ids": [
+        "https://openalex.org/I1290206253"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": null,
+      "display_name": "Song, Xia",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I1290206253",
+       "display_name": "Microsoft (United States)",
+       "ror": "https://ror.org/00d0nc645",
+       "country_code": "US",
+       "type": "company",
+       "lineage": [
+        "https://openalex.org/I1290206253"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Song, Xia",
+     "raw_affiliation_strings": [
+      "Microsoft AI & Research"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Microsoft AI & Research",
+       "institution_ids": [
+        "https://openalex.org/I1290206253"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": null,
+      "display_name": "Stoica, Alina",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I1290206253",
+       "display_name": "Microsoft (United States)",
+       "ror": "https://ror.org/00d0nc645",
+       "country_code": "US",
+       "type": "company",
+       "lineage": [
+        "https://openalex.org/I1290206253"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Stoica, Alina",
+     "raw_affiliation_strings": [
+      "Microsoft AI & Research"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Microsoft AI & Research",
+       "institution_ids": [
+        "https://openalex.org/I1290206253"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5030018356",
+      "display_name": "Saurabh Tiwary",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I1290206253",
+       "display_name": "Microsoft (United States)",
+       "ror": "https://ror.org/00d0nc645",
+       "country_code": "US",
+       "type": "company",
+       "lineage": [
+        "https://openalex.org/I1290206253"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Tiwary, Saurabh",
+     "raw_affiliation_strings": [
+      "Microsoft AI & Research"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Microsoft AI & Research",
+       "institution_ids": [
+        "https://openalex.org/I1290206253"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "last",
+     "author": {
+      "id": "https://openalex.org/A5100450967",
+      "display_name": "Tong Wang",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0001-6981-916X",
+      "observed_orcids": [
+       "https://orcid.org/0000-0001-6981-916X"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I1290206253",
+       "display_name": "Microsoft (United States)",
+       "ror": "https://ror.org/00d0nc645",
+       "country_code": "US",
+       "type": "company",
+       "lineage": [
+        "https://openalex.org/I1290206253"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Wang, Tong",
+     "raw_affiliation_strings": [
+      "Microsoft AI & Research"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Microsoft AI & Research",
+       "institution_ids": [
+        "https://openalex.org/I1290206253"
+       ]
+      }
+     ]
+    }
+   ],
+   "abstract_inverted_index": {
+    "We": [
+     0,
+     181
+    ],
+    "introduce": [
+     1
+    ],
+    "a": [
+     2,
+     27,
+     94,
+     99,
+     111,
+     116,
+     140,
+     146
+    ],
+    "large": [
+     3
+    ],
+    "scale": [
+     4,
+     185
+    ],
+    "MAchine": [
+     5
+    ],
+    "Reading": [
+     6
+    ],
+    "COmprehension": [
+     7
+    ],
+    "dataset,": [
+     8,
+     80
+    ],
+    "which": [
+     9
+    ],
+    "we": [
+     10,
+     81
+    ],
+    "name": [
+     11
+    ],
+    "MS": [
+     12,
+     66,
+     167
+    ],
+    "MARCO.": [
+     13
+    ],
+    "The": [
+     14,
+     148
+    ],
+    "dataset": [
+     15,
+     41,
+     68,
+     152,
+     192
+    ],
+    "comprises": [
+     16
+    ],
+    "of": [
+     17,
+     89,
+     101,
+     142,
+     150,
+     190
+    ],
+    "1,010,916": [
+     18
+    ],
+    "anonymized": [
+     19
+    ],
+    "questions---sampled": [
+     20
+    ],
+    "from": [
+     21,
+     45,
+     161,
+     169
+    ],
+    "Bing's": [
+     22
+    ],
+    "search": [
+     23,
+     164
+    ],
+    "query": [
+     24
+    ],
+    "logs---each": [
+     25
+    ],
+    "with": [
+     26,
+     86,
+     130
+    ],
+    "human": [
+     28,
+     34,
+     112
+    ],
+    "generated": [
+     29,
+     36
+    ],
+    "answer": [
+     30,
+     109,
+     118
+    ],
+    "and": [
+     31,
+     104,
+     106,
+     133,
+     136,
+     153,
+     179,
+     186,
+     201
+    ],
+    "182,669": [
+     32
+    ],
+    "completely": [
+     33
+    ],
+    "rewritten": [
+     35
+    ],
+    "answers.": [
+     37,
+     61
+    ],
+    "In": [
+     38
+    ],
+    "addition,": [
+     39
+    ],
+    "the": [
+     40,
+     53,
+     58,
+     65,
+     108,
+     123,
+     131,
+     151,
+     154,
+     157,
+     184,
+     187
+    ],
+    "contains": [
+     42
+    ],
+    "8,841,823": [
+     43
+    ],
+    "passages---extracted": [
+     44
+    ],
+    "3,563,535": [
+     46
+    ],
+    "web": [
+     47
+    ],
+    "documents": [
+     48
+    ],
+    "retrieved": [
+     49,
+     143
+    ],
+    "by": [
+     50
+    ],
+    "Bing---that": [
+     51
+    ],
+    "provide": [
+     52
+    ],
+    "information": [
+     54
+    ],
+    "necessary": [
+     55
+    ],
+    "for": [
+     56,
+     175,
+     196
+    ],
+    "curating": [
+     57
+    ],
+    "natural": [
+     59
+    ],
+    "language": [
+     60
+    ],
+    "A": [
+     62
+    ],
+    "question": [
+     63,
+     95,
+     132
+    ],
+    "in": [
+     64
+    ],
+    "MARCO": [
+     67,
+     168
+    ],
+    "may": [
+     69
+    ],
+    "have": [
+     70
+    ],
+    "multiple": [
+     71
+    ],
+    "answers": [
+     72,
+     75
+    ],
+    "or": [
+     73
+    ],
+    "no": [
+     74
+    ],
+    "at": [
+     76
+    ],
+    "all.": [
+     77
+    ],
+    "Using": [
+     78
+    ],
+    "this": [
+     79,
+     191
+    ],
+    "propose": [
+     82
+    ],
+    "three": [
+     83
+    ],
+    "different": [
+     84
+    ],
+    "tasks": [
+     85
+    ],
+    "varying": [
+     87
+    ],
+    "levels": [
+     88
+    ],
+    "difficulty:": [
+     90
+    ],
+    "(i)": [
+     91
+    ],
+    "predict": [
+     92
+    ],
+    "if": [
+     93
+    ],
+    "is": [
+     96
+    ],
+    "answerable": [
+     97
+    ],
+    "given": [
+     98,
+     145
+    ],
+    "set": [
+     100,
+     141
+    ],
+    "context": [
+     102,
+     124
+    ],
+    "passages,": [
+     103
+    ],
+    "extract": [
+     105
+    ],
+    "synthesize": [
+     107
+    ],
+    "as": [
+     110
+    ],
+    "would": [
+     113
+    ],
+    "(ii)": [
+     114
+    ],
+    "generate": [
+     115
+    ],
+    "well-formed": [
+     117
+    ],
+    "(if": [
+     119
+    ],
+    "possible)": [
+     120
+    ],
+    "based": [
+     121
+    ],
+    "on": [
+     122
+    ],
+    "passages": [
+     125,
+     144
+    ],
+    "that": [
+     126,
+     156,
+     183
+    ],
+    "can": [
+     127
+    ],
+    "be": [
+     128
+    ],
+    "understood": [
+     129
+    ],
+    "passage": [
+     134
+    ],
+    "context,": [
+     135
+    ],
+    "finally": [
+     137
+    ],
+    "(iii)": [
+     138
+    ],
+    "rank": [
+     139
+    ],
+    "question.": [
+     147
+    ],
+    "size": [
+     149
+    ],
+    "fact": [
+     155
+    ],
+    "questions": [
+     158
+    ],
+    "are": [
+     159
+    ],
+    "derived": [
+     160
+    ],
+    "real": [
+     162
+    ],
+    "user": [
+     163
+    ],
+    "queries": [
+     165
+    ],
+    "distinguishes": [
+     166
+    ],
+    "other": [
+     170
+    ],
+    "well-known": [
+     171
+    ],
+    "publicly": [
+     172
+    ],
+    "available": [
+     173
+    ],
+    "datasets": [
+     174
+    ],
+    "machine": [
+     176,
+     198
+    ],
+    "reading": [
+     177,
+     199
+    ],
+    "comprehension": [
+     178,
+     200
+    ],
+    "question-answering.": [
+     180
+    ],
+    "believe": [
+     182
+    ],
+    "real-world": [
+     188
+    ],
+    "nature": [
+     189
+    ],
+    "makes": [
+     193
+    ],
+    "it": [
+     194
+    ],
+    "attractive": [
+     195
+    ],
+    "benchmarking": [
+     197
+    ],
+    "question-answering": [
+     202
+    ],
+    "models.": [
+     203
+    ]
+   }
+  },
+  {
+   "id": "https://openalex.org/W2558203065",
+   "doi": null,
+   "display_name": "MS MARCO: A Human Generated MAchine Reading COmprehension Dataset.",
+   "publication_year": 2016,
+   "authorships": [
+    {
+     "author_position": "first",
+     "author": {
+      "id": "https://openalex.org/A5002438859",
+      "display_name": "Tri Gia Nguyen",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0003-4578-9925",
+      "observed_orcids": [
+       "https://orcid.org/0000-0003-4578-9925"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I122411786",
+       "display_name": "California Institute of Technology",
+       "ror": "https://ror.org/05dxps055",
+       "country_code": "US",
+       "type": "education",
+       "lineage": [
+        "https://openalex.org/I122411786"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Tri Gia Nguyen",
+     "raw_affiliation_strings": [
+      "California Institute of Technology, Pasadena, United States"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "California Institute of Technology, Pasadena, United States",
+       "institution_ids": [
+        "https://openalex.org/I122411786"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5004455756",
+      "display_name": "Mir Rosenberg",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [],
+     "countries": [],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Mir Rosenberg",
+     "raw_affiliation_strings": [],
+     "raw_orcid": null,
+     "affiliations": []
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": null,
+      "display_name": "Song Xia",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I1290206253",
+       "display_name": "Microsoft (United States)",
+       "ror": "https://ror.org/00d0nc645",
+       "country_code": "US",
+       "type": "company",
+       "lineage": [
+        "https://openalex.org/I1290206253"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Song Xia",
+     "raw_affiliation_strings": [
+      "Microsoft (United States), Redmond, United States"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Microsoft (United States), Redmond, United States",
+       "institution_ids": [
+        "https://openalex.org/I1290206253"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5114910293",
+      "display_name": "Jianfeng Gao",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0002-5702-6143",
+      "observed_orcids": [
+       "https://orcid.org/0000-0002-5702-6143"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I1290206253",
+       "display_name": "Microsoft (United States)",
+       "ror": "https://ror.org/00d0nc645",
+       "country_code": "US",
+       "type": "company",
+       "lineage": [
+        "https://openalex.org/I1290206253"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Jianfeng Gao",
+     "raw_affiliation_strings": [
+      "Microsoft (United States), Redmond, United States"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Microsoft (United States), Redmond, United States",
+       "institution_ids": [
+        "https://openalex.org/I1290206253"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5030018356",
+      "display_name": "Saurabh Tiwary",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I1290206253",
+       "display_name": "Microsoft (United States)",
+       "ror": "https://ror.org/00d0nc645",
+       "country_code": "US",
+       "type": "company",
+       "lineage": [
+        "https://openalex.org/I1290206253"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Saurabh Tiwary",
+     "raw_affiliation_strings": [
+      "Microsoft (United States), Redmond, United States"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Microsoft (United States), Redmond, United States",
+       "institution_ids": [
+        "https://openalex.org/I1290206253"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5090383211",
+      "display_name": "Rangan Majumder",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0003-2430-575X",
+      "observed_orcids": [
+       "https://orcid.org/0000-0003-2430-575X"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [],
+     "countries": [],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Rangan Majumder",
+     "raw_affiliation_strings": [],
+     "raw_orcid": null,
+     "affiliations": []
+    },
+    {
+     "author_position": "last",
+     "author": {
+      "id": "https://openalex.org/A5100671324",
+      "display_name": "Li Deng",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0002-1014-0790",
+      "observed_orcids": [
+       "https://orcid.org/0000-0002-1014-0790"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I1290206253",
+       "display_name": "Microsoft (United States)",
+       "ror": "https://ror.org/00d0nc645",
+       "country_code": "US",
+       "type": "company",
+       "lineage": [
+        "https://openalex.org/I1290206253"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Li Deng",
+     "raw_affiliation_strings": [
+      "Microsoft (United States), Redmond, United States"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Microsoft (United States), Redmond, United States",
+       "institution_ids": [
+        "https://openalex.org/I1290206253"
+       ]
+      }
+     ]
+    }
+   ],
+   "abstract_inverted_index": {
+    "This": [
+     0,
+     26
+    ],
+    "paper": [
+     1
+    ],
+    "presents": [
+     2
+    ],
+    "our": [
+     3,
+     128
+    ],
+    "recent": [
+     4
+    ],
+    "work": [
+     5,
+     156
+    ],
+    "on": [
+     6
+    ],
+    "the": [
+     7,
+     44,
+     72,
+     83,
+     88,
+     95,
+     117,
+     121,
+     125,
+     131,
+     168
+    ],
+    "design": [
+     8
+    ],
+    "and": [
+     9,
+     50,
+     116,
+     142,
+     160
+    ],
+    "development": [
+     10
+    ],
+    "of": [
+     11,
+     35,
+     38,
+     47,
+     87,
+     103,
+     127,
+     136
+    ],
+    "a": [
+     12,
+     33,
+     101
+    ],
+    "new,": [
+     13
+    ],
+    "large": [
+     14
+    ],
+    "scale": [
+     15
+    ],
+    "dataset,": [
+     16,
+     122
+    ],
+    "which": [
+     17,
+     69
+    ],
+    "we": [
+     18
+    ],
+    "name": [
+     19
+    ],
+    "MS": [
+     20,
+     54
+    ],
+    "MARCO,": [
+     21,
+     55
+    ],
+    "for": [
+     22,
+     43
+    ],
+    "MAchine": [
+     23
+    ],
+    "Reading": [
+     24
+    ],
+    "COmprehension.": [
+     25
+    ],
+    "new": [
+     27
+    ],
+    "dataset": [
+     28,
+     73,
+     135
+    ],
+    "is": [
+     29,
+     130
+    ],
+    "aimed": [
+     30
+    ],
+    "to": [
+     31,
+     94,
+     111,
+     124,
+     154
+    ],
+    "overcome": [
+     32
+    ],
+    "number": [
+     34
+    ],
+    "well-known": [
+     36
+    ],
+    "weaknesses": [
+     37
+    ],
+    "previous": [
+     39
+    ],
+    "publicly": [
+     40
+    ],
+    "available": [
+     41
+    ],
+    "datasets": [
+     42
+    ],
+    "same": [
+     45
+    ],
+    "task": [
+     46
+    ],
+    "reading": [
+     48,
+     158
+    ],
+    "comprehension": [
+     49,
+     159
+    ],
+    "question": [
+     51,
+     161
+    ],
+    "answering.": [
+     52
+    ],
+    "In": [
+     53
+    ],
+    "all": [
+     56
+    ],
+    "questions": [
+     57
+    ],
+    "are": [
+     58,
+     74,
+     76,
+     97,
+     145
+    ],
+    "sampled": [
+     59
+    ],
+    "from": [
+     60,
+     68,
+     78,
+     167
+    ],
+    "real": [
+     61,
+     79
+    ],
+    "anonymized": [
+     62
+    ],
+    "user": [
+     63
+    ],
+    "queries.": [
+     64
+    ],
+    "The": [
+     65,
+     92
+    ],
+    "context": [
+     66
+    ],
+    "passages,": [
+     67
+    ],
+    "answers": [
+     70,
+     93,
+     119,
+     153
+    ],
+    "in": [
+     71,
+     120,
+     139,
+     157
+    ],
+    "derived,": [
+     75
+    ],
+    "extracted": [
+     77
+    ],
+    "web": [
+     80
+    ],
+    "documents": [
+     81
+    ],
+    "using": [
+     82
+    ],
+    "most": [
+     84,
+     132
+    ],
+    "advanced": [
+     85
+    ],
+    "version": [
+     86
+    ],
+    "Bing": [
+     89
+    ],
+    "search": [
+     90
+    ],
+    "engine.": [
+     91
+    ],
+    "queries": [
+     96,
+     105,
+     115,
+     149
+    ],
+    "human": [
+     98
+    ],
+    "generated.": [
+     99
+    ],
+    "Finally,": [
+     100
+    ],
+    "subset": [
+     102
+    ],
+    "these": [
+     104
+    ],
+    "has": [
+     106
+    ],
+    "multiple": [
+     107
+    ],
+    "answers.": [
+     108
+    ],
+    "We": [
+     109,
+     144
+    ],
+    "aim": [
+     110
+    ],
+    "release": [
+     112
+    ],
+    "one": [
+     113
+    ],
+    "million": [
+     114
+    ],
+    "corresponding": [
+     118,
+     152
+    ],
+    "which,": [
+     123
+    ],
+    "best": [
+     126
+    ],
+    "knowledge,": [
+     129
+    ],
+    "comprehensive": [
+     133
+    ],
+    "real-world": [
+     134
+    ],
+    "its": [
+     137
+    ],
+    "kind": [
+     138
+    ],
+    "both": [
+     140
+    ],
+    "quantity": [
+     141
+    ],
+    "quality.": [
+     143
+    ],
+    "currently": [
+     146
+    ],
+    "releasing": [
+     147
+    ],
+    "100,000": [
+     148
+    ],
+    "with": [
+     150,
+     164
+    ],
+    "their": [
+     151
+    ],
+    "inspire": [
+     155
+    ],
+    "answering": [
+     162
+    ],
+    "along": [
+     163
+    ],
+    "gathering": [
+     165
+    ],
+    "feedback": [
+     166
+    ],
+    "research": [
+     169
+    ],
+    "community.": [
+     170
+    ]
+   }
+  },
+  {
+   "id": "https://openalex.org/W2953874899",
+   "doi": "https://doi.org/10.1145/3331184.3331231",
+   "display_name": "Human Behavior Inspired Machine Reading Comprehension",
+   "publication_year": 2019,
+   "authorships": [
+    {
+     "author_position": "first",
+     "author": {
+      "id": "https://openalex.org/A5105348790",
+      "display_name": "Yukun Zheng",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0003-0096-0979",
+      "observed_orcids": [
+       "https://orcid.org/0000-0003-0096-0979"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I99065089",
+       "display_name": "Tsinghua University",
+       "ror": "https://ror.org/03cve4549",
+       "country_code": "CN",
+       "type": "education",
+       "lineage": [
+        "https://openalex.org/I99065089"
+       ]
+      }
+     ],
+     "countries": [
+      "CN"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Yukun Zheng",
+     "raw_affiliation_strings": [
+      "Tsinghua University, Beijing, China"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Tsinghua University, Beijing, China",
+       "institution_ids": [
+        "https://openalex.org/I99065089"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5072119199",
+      "display_name": "Jiaxin Mao",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0002-9257-5498",
+      "observed_orcids": [
+       "https://orcid.org/0000-0002-9257-5498"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I99065089",
+       "display_name": "Tsinghua University",
+       "ror": "https://ror.org/03cve4549",
+       "country_code": "CN",
+       "type": "education",
+       "lineage": [
+        "https://openalex.org/I99065089"
+       ]
+      }
+     ],
+     "countries": [
+      "CN"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Jiaxin Mao",
+     "raw_affiliation_strings": [
+      "Tsinghua University, Beijing, China"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Tsinghua University, Beijing, China",
+       "institution_ids": [
+        "https://openalex.org/I99065089"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5100668121",
+      "display_name": "Yiqun Liu",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0002-0140-4512",
+      "observed_orcids": [
+       "https://orcid.org/0000-0002-0140-4512"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I99065089",
+       "display_name": "Tsinghua University",
+       "ror": "https://ror.org/03cve4549",
+       "country_code": "CN",
+       "type": "education",
+       "lineage": [
+        "https://openalex.org/I99065089"
+       ]
+      }
+     ],
+     "countries": [
+      "CN"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Yiqun Liu",
+     "raw_affiliation_strings": [
+      "Tsinghua University, Beijing, China"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Tsinghua University, Beijing, China",
+       "institution_ids": [
+        "https://openalex.org/I99065089"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5013895192",
+      "display_name": "Zixin Ye",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0002-4107-3842",
+      "observed_orcids": [
+       "https://orcid.org/0000-0002-4107-3842"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I82880672",
+       "display_name": "Beihang University",
+       "ror": "https://ror.org/00wk2mp56",
+       "country_code": "CN",
+       "type": "education",
+       "lineage": [
+        "https://openalex.org/I82880672"
+       ]
+      }
+     ],
+     "countries": [
+      "CN"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Zixin Ye",
+     "raw_affiliation_strings": [
+      "Beihang University, Beijing, China"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Beihang University, Beijing, China",
+       "institution_ids": [
+        "https://openalex.org/I82880672"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5100402896",
+      "display_name": "Min Zhang",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0002-2478-428X",
+      "observed_orcids": [
+       "https://orcid.org/0000-0002-2478-428X"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I99065089",
+       "display_name": "Tsinghua University",
+       "ror": "https://ror.org/03cve4549",
+       "country_code": "CN",
+       "type": "education",
+       "lineage": [
+        "https://openalex.org/I99065089"
+       ]
+      }
+     ],
+     "countries": [
+      "CN"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Min Zhang",
+     "raw_affiliation_strings": [
+      "Tsinghua University, Beijing, China"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Tsinghua University, Beijing, China",
+       "institution_ids": [
+        "https://openalex.org/I99065089"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "last",
+     "author": {
+      "id": "https://openalex.org/A5100760812",
+      "display_name": "Shaoping Ma",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0002-8762-8268",
+      "observed_orcids": [
+       "https://orcid.org/0000-0002-8762-8268"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I99065089",
+       "display_name": "Tsinghua University",
+       "ror": "https://ror.org/03cve4549",
+       "country_code": "CN",
+       "type": "education",
+       "lineage": [
+        "https://openalex.org/I99065089"
+       ]
+      }
+     ],
+     "countries": [
+      "CN"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Shaoping Ma",
+     "raw_affiliation_strings": [
+      "Tsinghua University, Beijing, China"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Tsinghua University, Beijing, China",
+       "institution_ids": [
+        "https://openalex.org/I99065089"
+       ]
+      }
+     ]
+    }
+   ],
+   "abstract_inverted_index": {
+    "Machine": [
+     0
+    ],
+    "Reading": [
+     1
+    ],
+    "Comprehension": [
+     2
+    ],
+    "(MRC)": [
+     3
+    ],
+    "is": [
+     4,
+     162,
+     173,
+     192
+    ],
+    "one": [
+     5
+    ],
+    "of": [
+     6,
+     20,
+     92,
+     109,
+     215,
+     253
+    ],
+    "the": [
+     7,
+     76,
+     107,
+     142,
+     159,
+     170,
+     176,
+     222,
+     240,
+     251,
+     262
+    ],
+    "most": [
+     8
+    ],
+    "challenging": [
+     9
+    ],
+    "tasks": [
+     10
+    ],
+    "in": [
+     11,
+     56,
+     79,
+     157,
+     239,
+     244
+    ],
+    "both": [
+     12,
+     195
+    ],
+    "NLP": [
+     13
+    ],
+    "and": [
+     14,
+     64,
+     96,
+     146,
+     169,
+     182,
+     200,
+     206,
+     212,
+     256,
+     260
+    ],
+    "IR": [
+     15
+    ],
+    "researches.": [
+     16
+    ],
+    "Recently,": [
+     17
+    ],
+    "a": [
+     18,
+     89,
+     117,
+     152,
+     180
+    ],
+    "number": [
+     19
+    ],
+    "deep": [
+     21
+    ],
+    "neural": [
+     22
+    ],
+    "models": [
+     23,
+     47
+    ],
+    "have": [
+     24,
+     49
+    ],
+    "been": [
+     25
+    ],
+    "successfully": [
+     26
+    ],
+    "adopted": [
+     27
+    ],
+    "to": [
+     28,
+     38,
+     120,
+     135,
+     163,
+     174,
+     227,
+     264
+    ],
+    "some": [
+     29
+    ],
+    "simplified": [
+     30
+    ],
+    "MRC": [
+     31,
+     110,
+     241
+    ],
+    "task": [
+     32
+    ],
+    "settings,": [
+     33,
+     59
+    ],
+    "whose": [
+     34
+    ],
+    "performances": [
+     35
+    ],
+    "were": [
+     36
+    ],
+    "close": [
+     37
+    ],
+    "or": [
+     39
+    ],
+    "even": [
+     40
+    ],
+    "better": [
+     41,
+     90,
+     265
+    ],
+    "than": [
+     42
+    ],
+    "human": [
+     43,
+     54,
+     73,
+     94,
+     254
+    ],
+    "beings.": [
+     44
+    ],
+    "However,": [
+     45
+    ],
+    "these": [
+     46
+    ],
+    "still": [
+     48
+    ],
+    "large": [
+     50
+    ],
+    "performance": [
+     51,
+     108,
+     238
+    ],
+    "gaps": [
+     52
+    ],
+    "with": [
+     53,
+     204
+    ],
+    "beings": [
+     55
+    ],
+    "more": [
+     57
+    ],
+    "practical": [
+     58
+    ],
+    "such": [
+     60
+    ],
+    "as": [
+     61
+    ],
+    "MS": [
+     62
+    ],
+    "MARCO": [
+     63
+    ],
+    "DuReader": [
+     65
+    ],
+    "datasets.": [
+     66
+    ],
+    "Although": [
+     67
+    ],
+    "there": [
+     68
+    ],
+    "are": [
+     69,
+     133
+    ],
+    "many": [
+     70
+    ],
+    "works": [
+     71
+    ],
+    "studying": [
+     72
+    ],
+    "reading": [
+     74,
+     81,
+     101,
+     123,
+     127,
+     154,
+     224,
+     233,
+     255
+    ],
+    "behavior,": [
+     75
+    ],
+    "behavior": [
+     77,
+     124,
+     155,
+     225
+    ],
+    "patterns": [
+     78,
+     125
+    ],
+    "complex": [
+     80
+    ],
+    "comprehension": [
+     82,
+     102,
+     128
+    ],
+    "scenarios": [
+     83
+    ],
+    "remain": [
+     84
+    ],
+    "under-investigated.": [
+     85
+    ],
+    "We": [
+     86,
+     185,
+     217
+    ],
+    "believe": [
+     87
+    ],
+    "that": [
+     88,
+     188
+    ],
+    "understanding": [
+     91,
+     252
+    ],
+    "how": [
+     93
+    ],
+    "reads": [
+     95
+    ],
+    "allocates": [
+     97
+    ],
+    "their": [
+     98
+    ],
+    "attention": [
+     99,
+     190,
+     230
+    ],
+    "during": [
+     100,
+     126,
+     232
+    ],
+    "processes": [
+     103
+    ],
+    "can": [
+     104
+    ],
+    "help": [
+     105,
+     261
+    ],
+    "improve": [
+     106
+    ],
+    "tasks.": [
+     111,
+     139
+    ],
+    "In": [
+     112
+    ],
+    "this": [
+     113
+    ],
+    "paper,": [
+     114
+    ],
+    "we": [
+     115,
+     150
+    ],
+    "conduct": [
+     116
+    ],
+    "lab": [
+     118
+    ],
+    "study": [
+     119
+    ],
+    "investigate": [
+     121
+    ],
+    "human's": [
+     122,
+     189,
+     229
+    ],
+    "tasks,": [
+     129
+    ],
+    "where": [
+     130
+    ],
+    "32": [
+     131
+    ],
+    "users": [
+     132
+    ],
+    "recruited": [
+     134
+    ],
+    "take": [
+     136
+    ],
+    "60": [
+     137
+    ],
+    "distinct": [
+     138
+    ],
+    "By": [
+     140
+    ],
+    "analyzing": [
+     141
+    ],
+    "collected": [
+     143
+    ],
+    "eye-tracking": [
+     144
+    ],
+    "data": [
+     145
+    ],
+    "answers": [
+     147
+    ],
+    "from": [
+     148,
+     221
+    ],
+    "participants,": [
+     149
+    ],
+    "propose": [
+     151
+    ],
+    "two-stage": [
+     153,
+     223
+    ],
+    "model,": [
+     156
+    ],
+    "which": [
+     158,
+     235
+    ],
+    "first": [
+     160
+    ],
+    "stage": [
+     161,
+     172
+    ],
+    "search": [
+     164
+    ],
+    "for": [
+     165
+    ],
+    "possible": [
+     166
+    ],
+    "answer": [
+     167,
+     178,
+     199
+    ],
+    "candidates": [
+     168
+    ],
+    "second": [
+     171
+    ],
+    "generate": [
+     175
+    ],
+    "final": [
+     177
+    ],
+    "through": [
+     179
+    ],
+    "comparison": [
+     181
+    ],
+    "verification": [
+     183
+    ],
+    "process.": [
+     184
+    ],
+    "also": [
+     186
+    ],
+    "find": [
+     187
+    ],
+    "distribution": [
+     191
+    ],
+    "affected": [
+     193
+    ],
+    "by": [
+     194
+    ],
+    "question-dependent": [
+     196
+    ],
+    "factors": [
+     197,
+     208
+    ],
+    "(e.g.,": [
+     198,
+     209
+    ],
+    "soft": [
+     201
+    ],
+    "matching": [
+     202
+    ],
+    "signal": [
+     203
+    ],
+    "questions)": [
+     205
+    ],
+    "question-independent": [
+     207
+    ],
+    "position,": [
+     210
+    ],
+    "IDF": [
+     211
+    ],
+    "Part-of-Speech": [
+     213
+    ],
+    "tags": [
+     214
+    ],
+    "words).": [
+     216
+    ],
+    "extract": [
+     218
+    ],
+    "features": [
+     219
+    ],
+    "derived": [
+     220
+    ],
+    "model": [
+     226
+    ],
+    "predict": [
+     228
+    ],
+    "signals": [
+     231
+    ],
+    "comprehension,": [
+     234
+    ],
+    "significantly": [
+     236
+    ],
+    "improves": [
+     237
+    ],
+    "task.": [
+     242
+    ],
+    "Findings": [
+     243
+    ],
+    "our": [
+     245
+    ],
+    "work": [
+     246
+    ],
+    "may": [
+     247
+    ],
+    "bring": [
+     248
+    ],
+    "insight": [
+     249
+    ],
+    "into": [
+     250
+    ],
+    "information": [
+     257,
+     268
+    ],
+    "seeking": [
+     258
+    ],
+    "processes,": [
+     259
+    ],
+    "machine": [
+     263
+    ],
+    "meet": [
+     266
+    ],
+    "users'": [
+     267
+    ],
+    "needs.": [
+     269
+    ]
+   }
+  },
+  {
+   "id": "https://openalex.org/W2806081754",
+   "doi": "https://doi.org/10.48550/arxiv.1806.00920",
+   "display_name": "DRCD: a Chinese Machine Reading Comprehension Dataset",
+   "publication_year": 2018,
+   "authorships": [
+    {
+     "author_position": "first",
+     "author": {
+      "id": "https://openalex.org/A5087868029",
+      "display_name": "Chih-Chieh Shao",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I4210129657",
+       "display_name": "Delta Electronics (Taiwan)",
+       "ror": "https://ror.org/03acb7p04",
+       "country_code": "TW",
+       "type": "company",
+       "lineage": [
+        "https://openalex.org/I4210129657"
+       ]
+      }
+     ],
+     "countries": [
+      "TW"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Shao, Chih Chieh",
+     "raw_affiliation_strings": [
+      "Delta Research Center Delta Electronics, Inc"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Delta Research Center Delta Electronics, Inc",
+       "institution_ids": [
+        "https://openalex.org/I4210129657"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5011554028",
+      "display_name": "Trois Liu",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I4210129657",
+       "display_name": "Delta Electronics (Taiwan)",
+       "ror": "https://ror.org/03acb7p04",
+       "country_code": "TW",
+       "type": "company",
+       "lineage": [
+        "https://openalex.org/I4210129657"
+       ]
+      }
+     ],
+     "countries": [
+      "TW"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Liu, Trois",
+     "raw_affiliation_strings": [
+      "Delta Research Center Delta Electronics, Inc"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Delta Research Center Delta Electronics, Inc",
+       "institution_ids": [
+        "https://openalex.org/I4210129657"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5108213882",
+      "display_name": "Yuting Lai",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I4210129657",
+       "display_name": "Delta Electronics (Taiwan)",
+       "ror": "https://ror.org/03acb7p04",
+       "country_code": "TW",
+       "type": "company",
+       "lineage": [
+        "https://openalex.org/I4210129657"
+       ]
+      }
+     ],
+     "countries": [
+      "TW"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Lai, Yuting",
+     "raw_affiliation_strings": [
+      "Delta Research Center Delta Electronics, Inc"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Delta Research Center Delta Electronics, Inc",
+       "institution_ids": [
+        "https://openalex.org/I4210129657"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5013767807",
+      "display_name": "Yiying Tseng",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I4210129657",
+       "display_name": "Delta Electronics (Taiwan)",
+       "ror": "https://ror.org/03acb7p04",
+       "country_code": "TW",
+       "type": "company",
+       "lineage": [
+        "https://openalex.org/I4210129657"
+       ]
+      }
+     ],
+     "countries": [
+      "TW"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Tseng, Yiying",
+     "raw_affiliation_strings": [
+      "Delta Research Center Delta Electronics, Inc"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Delta Research Center Delta Electronics, Inc",
+       "institution_ids": [
+        "https://openalex.org/I4210129657"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "last",
+     "author": {
+      "id": "https://openalex.org/A5113603164",
+      "display_name": "S. S. Tsai",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I4210129657",
+       "display_name": "Delta Electronics (Taiwan)",
+       "ror": "https://ror.org/03acb7p04",
+       "country_code": "TW",
+       "type": "company",
+       "lineage": [
+        "https://openalex.org/I4210129657"
+       ]
+      }
+     ],
+     "countries": [
+      "TW"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Tsai, Sam",
+     "raw_affiliation_strings": [
+      "Delta Research Center Delta Electronics, Inc"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Delta Research Center Delta Electronics, Inc",
+       "institution_ids": [
+        "https://openalex.org/I4210129657"
+       ]
+      }
+     ]
+    }
+   ],
+   "abstract_inverted_index": {
+    "In": [
+     0
+    ],
+    "this": [
+     1
+    ],
+    "paper,": [
+     2
+    ],
+    "we": [
+     3
+    ],
+    "introduce": [
+     4
+    ],
+    "DRCD": [
+     5
+    ],
+    "(Delta": [
+     6
+    ],
+    "Reading": [
+     7
+    ],
+    "Comprehension": [
+     8
+    ],
+    "Dataset),": [
+     9
+    ],
+    "an": [
+     10,
+     63
+    ],
+    "open": [
+     11
+    ],
+    "domain": [
+     12
+    ],
+    "traditional": [
+     13
+    ],
+    "Chinese": [
+     14,
+     27
+    ],
+    "machine": [
+     15,
+     28
+    ],
+    "reading": [
+     16,
+     29
+    ],
+    "comprehension": [
+     17,
+     30
+    ],
+    "(MRC)": [
+     18
+    ],
+    "dataset.": [
+     19
+    ],
+    "This": [
+     20
+    ],
+    "dataset": [
+     21,
+     37,
+     42
+    ],
+    "aimed": [
+     22
+    ],
+    "to": [
+     23
+    ],
+    "be": [
+     24,
+     34
+    ],
+    "a": [
+     25,
+     35,
+     58
+    ],
+    "standard": [
+     26
+    ],
+    "dataset,": [
+     31
+    ],
+    "which": [
+     32
+    ],
+    "can": [
+     33
+    ],
+    "source": [
+     36
+    ],
+    "in": [
+     38
+    ],
+    "transfer": [
+     39
+    ],
+    "learning.": [
+     40
+    ],
+    "The": [
+     41
+    ],
+    "contains": [
+     43
+    ],
+    "10,014": [
+     44
+    ],
+    "paragraphs": [
+     45
+    ],
+    "from": [
+     46
+    ],
+    "2,108": [
+     47
+    ],
+    "Wikipedia": [
+     48
+    ],
+    "articles": [
+     49
+    ],
+    "and": [
+     50
+    ],
+    "30,000+": [
+     51
+    ],
+    "questions": [
+     52
+    ],
+    "generated": [
+     53
+    ],
+    "by": [
+     54
+    ],
+    "annotators.": [
+     55
+    ],
+    "We": [
+     56
+    ],
+    "build": [
+     57
+    ],
+    "baseline": [
+     59
+    ],
+    "model": [
+     60
+    ],
+    "that": [
+     61
+    ],
+    "achieves": [
+     62
+    ],
+    "F1": [
+     64,
+     68
+    ],
+    "score": [
+     65,
+     69
+    ],
+    "of": [
+     66,
+     70
+    ],
+    "89.59%.": [
+     67
+    ],
+    "Human": [
+     71
+    ],
+    "performance": [
+     72
+    ],
+    "is": [
+     73
+    ],
+    "93.30%.": [
+     74
+    ]
+   }
+  },
+  {
+   "id": "https://openalex.org/W2897356710",
+   "doi": "https://doi.org/10.18653/v1/d19-1600",
+   "display_name": "A Span-Extraction Dataset for Chinese Machine Reading Comprehension",
+   "publication_year": 2019,
+   "authorships": [
+    {
+     "author_position": "first",
+     "author": {
+      "id": null,
+      "display_name": "Yiming Cui",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [],
+     "countries": [],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Yiming Cui",
+     "raw_affiliation_strings": [],
+     "raw_orcid": null,
+     "affiliations": []
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": null,
+      "display_name": "Ting Liu",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [],
+     "countries": [],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Ting Liu",
+     "raw_affiliation_strings": [],
+     "raw_orcid": null,
+     "affiliations": []
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": null,
+      "display_name": "Wanxiang Che",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [],
+     "countries": [],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Wanxiang Che",
+     "raw_affiliation_strings": [],
+     "raw_orcid": null,
+     "affiliations": []
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": null,
+      "display_name": "Li Xiao",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [],
+     "countries": [],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Li Xiao",
+     "raw_affiliation_strings": [],
+     "raw_orcid": null,
+     "affiliations": []
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": null,
+      "display_name": "Zhipeng Chen",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [],
+     "countries": [],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Zhipeng Chen",
+     "raw_affiliation_strings": [],
+     "raw_orcid": null,
+     "affiliations": []
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": null,
+      "display_name": "Wentao Ma",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [],
+     "countries": [],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Wentao Ma",
+     "raw_affiliation_strings": [],
+     "raw_orcid": null,
+     "affiliations": []
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": null,
+      "display_name": "Shijin Wang",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [],
+     "countries": [],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Shijin Wang",
+     "raw_affiliation_strings": [],
+     "raw_orcid": null,
+     "affiliations": []
+    },
+    {
+     "author_position": "last",
+     "author": {
+      "id": null,
+      "display_name": "Guoping Hu",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [],
+     "countries": [],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Guoping Hu",
+     "raw_affiliation_strings": [],
+     "raw_orcid": null,
+     "affiliations": []
+    }
+   ],
+   "abstract_inverted_index": {
+    "Machine": [
+     0,
+     113
+    ],
+    "Reading": [
+     1,
+     114
+    ],
+    "Comprehension": [
+     2,
+     115
+    ],
+    "(MRC)": [
+     3
+    ],
+    "has": [
+     4,
+     10
+    ],
+    "become": [
+     5
+    ],
+    "enormously": [
+     6
+    ],
+    "popular": [
+     7
+    ],
+    "recently": [
+     8
+    ],
+    "and": [
+     9,
+     76
+    ],
+    "attracted": [
+     11
+    ],
+    "a": [
+     12,
+     31,
+     65
+    ],
+    "lot": [
+     13
+    ],
+    "of": [
+     14,
+     102,
+     122
+    ],
+    "attention.": [
+     15
+    ],
+    "However,": [
+     16
+    ],
+    "the": [
+     17,
+     70,
+     80,
+     94,
+     100,
+     103,
+     107,
+     120,
+     123,
+     128
+    ],
+    "existing": [
+     18
+    ],
+    "reading": [
+     19,
+     37,
+     131
+    ],
+    "comprehension": [
+     20,
+     38,
+     132
+    ],
+    "datasets": [
+     21
+    ],
+    "are": [
+     22,
+     135
+    ],
+    "mostly": [
+     23
+    ],
+    "in": [
+     24,
+     43,
+     96
+    ],
+    "English.": [
+     25
+    ],
+    "In": [
+     26
+    ],
+    "this": [
+     27,
+     44,
+     97
+    ],
+    "paper,": [
+     28
+    ],
+    "we": [
+     29,
+     105
+    ],
+    "introduce": [
+     30
+    ],
+    "Span-Extraction": [
+     32
+    ],
+    "dataset": [
+     33,
+     47,
+     124
+    ],
+    "for": [
+     34,
+     92
+    ],
+    "Chinese": [
+     35,
+     112,
+     129
+    ],
+    "machine": [
+     36,
+     130
+    ],
+    "to": [
+     39
+    ],
+    "add": [
+     40
+    ],
+    "language": [
+     41
+    ],
+    "diversities": [
+     42
+    ],
+    "area.": [
+     45
+    ],
+    "The": [
+     46
+    ],
+    "is": [
+     48
+    ],
+    "composed": [
+     49
+    ],
+    "by": [
+     50,
+     59
+    ],
+    "near": [
+     51
+    ],
+    "20,000": [
+     52
+    ],
+    "real": [
+     53
+    ],
+    "questions": [
+     54,
+     71
+    ],
+    "annotated": [
+     55,
+     64
+    ],
+    "on": [
+     56,
+     111
+    ],
+    "Wikipedia": [
+     57
+    ],
+    "paragraphs": [
+     58
+    ],
+    "human": [
+     60
+    ],
+    "experts.": [
+     61
+    ],
+    "We": [
+     62,
+     82,
+     118
+    ],
+    "also": [
+     63
+    ],
+    "challenge": [
+     66
+    ],
+    "set": [
+     67
+    ],
+    "which": [
+     68
+    ],
+    "contains": [
+     69
+    ],
+    "that": [
+     72
+    ],
+    "need": [
+     73
+    ],
+    "comprehensive": [
+     74
+    ],
+    "understanding": [
+     75
+    ],
+    "multi-sentence": [
+     77
+    ],
+    "inference": [
+     78
+    ],
+    "throughout": [
+     79
+    ],
+    "context.": [
+     81
+    ],
+    "present": [
+     83
+    ],
+    "several": [
+     84
+    ],
+    "baseline": [
+     85
+    ],
+    "systems": [
+     86
+    ],
+    "as": [
+     87,
+     89
+    ],
+    "well": [
+     88
+    ],
+    "anonymous": [
+     90
+    ],
+    "submissions": [
+     91
+    ],
+    "demonstrating": [
+     93
+    ],
+    "difficulties": [
+     95
+    ],
+    "dataset.": [
+     98
+    ],
+    "With": [
+     99
+    ],
+    "release": [
+     101,
+     121
+    ],
+    "dataset,": [
+     104
+    ],
+    "hosted": [
+     106
+    ],
+    "Second": [
+     108
+    ],
+    "Evaluation": [
+     109
+    ],
+    "Workshop": [
+     110
+    ],
+    "(CMRC": [
+     116
+    ],
+    "2018).": [
+     117
+    ],
+    "hope": [
+     119
+    ],
+    "could": [
+     125
+    ],
+    "further": [
+     126
+    ],
+    "accelerate": [
+     127
+    ],
+    "research.": [
+     133
+    ],
+    "Resources": [
+     134
+    ],
+    "available:": [
+     136
+    ],
+    "https://github.com/ymcui/cmrc2018": [
+     137
+    ]
+   }
+  }
+ ],
+ "expected": "could not verify"
+}

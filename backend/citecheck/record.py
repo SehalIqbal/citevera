@@ -20,6 +20,7 @@ class MatchedPaper(BaseModel):
     authors: list[str] = Field(default_factory=list)   # author names
     year: int | None = None                            # publication year, empty if unknown
     doi: str | None = None                             # DOI (permanent paper ID), if it has one
+    openalex_id: str | None = None                     # the paper's ID in OpenAlex, if found there
 
 
 class CitationRecord(BaseModel):

@@ -1,0 +1,3050 @@
+{
+ "note": "REAL OpenAlex answer saved from the live check (CC0 data)",
+ "entry": "[51] Colin Raffel, Noam Shazeer, Adam Roberts, Katherine Lee, Sharan Narang, Michael Matena, Yanqi Zhou, Wei Li, and Peter J. Liu. Exploring the limits of transfer learning with a unified text-to-text transformer. arXiv e-prints, 2019. URL https://arxiv.org/abs/1910.10683.",
+ "results": [
+  {
+   "id": "https://openalex.org/W2981852735",
+   "doi": "https://doi.org/10.48550/arxiv.1910.10683",
+   "display_name": "Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer",
+   "publication_year": 2019,
+   "authorships": [
+    {
+     "author_position": "first",
+     "author": {
+      "id": "https://openalex.org/A5045077843",
+      "display_name": "Colin Raffel",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0002-5009-8048",
+      "observed_orcids": [
+       "https://orcid.org/0000-0002-5009-8048"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I1291425158",
+       "display_name": "Google (United States)",
+       "ror": "https://ror.org/00njsd438",
+       "country_code": "US",
+       "type": "company",
+       "lineage": [
+        "https://openalex.org/I1291425158",
+        "https://openalex.org/I4210128969"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Raffel, Colin",
+     "raw_affiliation_strings": [
+      "Google , Mountain View , CA 94043 , USA"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Google , Mountain View , CA 94043 , USA",
+       "institution_ids": [
+        "https://openalex.org/I1291425158"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5021878400",
+      "display_name": "Noam Shazeer",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I1291425158",
+       "display_name": "Google (United States)",
+       "ror": "https://ror.org/00njsd438",
+       "country_code": "US",
+       "type": "company",
+       "lineage": [
+        "https://openalex.org/I1291425158",
+        "https://openalex.org/I4210128969"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Shazeer, Noam",
+     "raw_affiliation_strings": [
+      "Google , Mountain View , CA 94043 , USA"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Google , Mountain View , CA 94043 , USA",
+       "institution_ids": [
+        "https://openalex.org/I1291425158"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": null,
+      "display_name": "Roberts, Adam",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I1291425158",
+       "display_name": "Google (United States)",
+       "ror": "https://ror.org/00njsd438",
+       "country_code": "US",
+       "type": "company",
+       "lineage": [
+        "https://openalex.org/I1291425158",
+        "https://openalex.org/I4210128969"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Roberts, Adam",
+     "raw_affiliation_strings": [
+      "Google , Mountain View , CA 94043 , USA"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Google , Mountain View , CA 94043 , USA",
+       "institution_ids": [
+        "https://openalex.org/I1291425158"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5101561897",
+      "display_name": "Katherine Lee",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0002-9537-6195",
+      "observed_orcids": [
+       "https://orcid.org/0000-0002-9537-6195"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I1291425158",
+       "display_name": "Google (United States)",
+       "ror": "https://ror.org/00njsd438",
+       "country_code": "US",
+       "type": "company",
+       "lineage": [
+        "https://openalex.org/I1291425158",
+        "https://openalex.org/I4210128969"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Lee, Katherine",
+     "raw_affiliation_strings": [
+      "Google , Mountain View , CA 94043 , USA"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Google , Mountain View , CA 94043 , USA",
+       "institution_ids": [
+        "https://openalex.org/I1291425158"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5079540764",
+      "display_name": "Sharan Narang",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I1291425158",
+       "display_name": "Google (United States)",
+       "ror": "https://ror.org/00njsd438",
+       "country_code": "US",
+       "type": "company",
+       "lineage": [
+        "https://openalex.org/I1291425158",
+        "https://openalex.org/I4210128969"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Narang, Sharan",
+     "raw_affiliation_strings": [
+      "Google , Mountain View , CA 94043 , USA"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Google , Mountain View , CA 94043 , USA",
+       "institution_ids": [
+        "https://openalex.org/I1291425158"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5063203090",
+      "display_name": "Michael S Matena",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I1291425158",
+       "display_name": "Google (United States)",
+       "ror": "https://ror.org/00njsd438",
+       "country_code": "US",
+       "type": "company",
+       "lineage": [
+        "https://openalex.org/I1291425158",
+        "https://openalex.org/I4210128969"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Matena, Michael",
+     "raw_affiliation_strings": [
+      "Google , Mountain View , CA 94043 , USA"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Google , Mountain View , CA 94043 , USA",
+       "institution_ids": [
+        "https://openalex.org/I1291425158"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5081567725",
+      "display_name": "Yanqi Zhou",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0003-2051-7616",
+      "observed_orcids": [
+       "https://orcid.org/0000-0003-2051-7616",
+       "https://orcid.org/0009-0003-9304-6090"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I1291425158",
+       "display_name": "Google (United States)",
+       "ror": "https://ror.org/00njsd438",
+       "country_code": "US",
+       "type": "company",
+       "lineage": [
+        "https://openalex.org/I1291425158",
+        "https://openalex.org/I4210128969"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Zhou, Yanqi",
+     "raw_affiliation_strings": [
+      "Google , Mountain View , CA 94043 , USA"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Google , Mountain View , CA 94043 , USA",
+       "institution_ids": [
+        "https://openalex.org/I1291425158"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5045547813",
+      "display_name": "Wei Li",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0002-2250-2031",
+      "observed_orcids": [
+       "https://orcid.org/0000-0002-2250-2031"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I1291425158",
+       "display_name": "Google (United States)",
+       "ror": "https://ror.org/00njsd438",
+       "country_code": "US",
+       "type": "company",
+       "lineage": [
+        "https://openalex.org/I1291425158",
+        "https://openalex.org/I4210128969"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Li, Wei",
+     "raw_affiliation_strings": [
+      "Google , Mountain View , CA 94043 , USA"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Google , Mountain View , CA 94043 , USA",
+       "institution_ids": [
+        "https://openalex.org/I1291425158"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "last",
+     "author": {
+      "id": "https://openalex.org/A5076683869",
+      "display_name": "Peter J. Liu",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I1291425158",
+       "display_name": "Google (United States)",
+       "ror": "https://ror.org/00njsd438",
+       "country_code": "US",
+       "type": "company",
+       "lineage": [
+        "https://openalex.org/I1291425158",
+        "https://openalex.org/I4210128969"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Liu, Peter J.",
+     "raw_affiliation_strings": [
+      "Google , Mountain View , CA 94043 , USA"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Google , Mountain View , CA 94043 , USA",
+       "institution_ids": [
+        "https://openalex.org/I1291425158"
+       ]
+      }
+     ]
+    }
+   ],
+   "abstract_inverted_index": {
+    "Transfer": [
+     0
+    ],
+    "learning,": [
+     1
+    ],
+    "where": [
+     2
+    ],
+    "a": [
+     3,
+     9,
+     16,
+     22,
+     39,
+     61,
+     71
+    ],
+    "model": [
+     4
+    ],
+    "is": [
+     5
+    ],
+    "first": [
+     6
+    ],
+    "pre-trained": [
+     7,
+     140
+    ],
+    "on": [
+     8,
+     15,
+     89,
+     115,
+     130
+    ],
+    "data-rich": [
+     10
+    ],
+    "task": [
+     11
+    ],
+    "before": [
+     12
+    ],
+    "being": [
+     13
+    ],
+    "fine-tuned": [
+     14
+    ],
+    "downstream": [
+     17
+    ],
+    "task,": [
+     18
+    ],
+    "has": [
+     19,
+     35
+    ],
+    "emerged": [
+     20
+    ],
+    "as": [
+     21
+    ],
+    "powerful": [
+     23
+    ],
+    "technique": [
+     24
+    ],
+    "in": [
+     25
+    ],
+    "natural": [
+     26
+    ],
+    "language": [
+     27,
+     68,
+     92
+    ],
+    "processing": [
+     28
+    ],
+    "(NLP).": [
+     29
+    ],
+    "The": [
+     30
+    ],
+    "effectiveness": [
+     31
+    ],
+    "of": [
+     32,
+     41,
+     53,
+     91
+    ],
+    "transfer": [
+     33,
+     54,
+     84,
+     131
+    ],
+    "learning": [
+     34,
+     55,
+     132
+    ],
+    "given": [
+     36
+    ],
+    "rise": [
+     37
+    ],
+    "to": [
+     38
+    ],
+    "diversity": [
+     40
+    ],
+    "approaches,": [
+     42,
+     85
+    ],
+    "methodology,": [
+     43
+    ],
+    "and": [
+     44,
+     86,
+     104,
+     124,
+     142
+    ],
+    "practice.": [
+     45
+    ],
+    "In": [
+     46
+    ],
+    "this": [
+     47
+    ],
+    "paper,": [
+     48
+    ],
+    "we": [
+     49,
+     111,
+     135
+    ],
+    "explore": [
+     50
+    ],
+    "the": [
+     51,
+     97
+    ],
+    "landscape": [
+     52
+    ],
+    "techniques": [
+     56
+    ],
+    "for": [
+     57,
+     133
+    ],
+    "NLP": [
+     58
+    ],
+    "by": [
+     59
+    ],
+    "introducing": [
+     60
+    ],
+    "unified": [
+     62
+    ],
+    "framework": [
+     63
+    ],
+    "that": [
+     64
+    ],
+    "converts": [
+     65
+    ],
+    "all": [
+     66
+    ],
+    "text-based": [
+     67
+    ],
+    "problems": [
+     69
+    ],
+    "into": [
+     70
+    ],
+    "text-to-text": [
+     72
+    ],
+    "format.": [
+     73
+    ],
+    "Our": [
+     74
+    ],
+    "systematic": [
+     75
+    ],
+    "study": [
+     76
+    ],
+    "compares": [
+     77
+    ],
+    "pre-training": [
+     78
+    ],
+    "objectives,": [
+     79
+    ],
+    "architectures,": [
+     80
+    ],
+    "unlabeled": [
+     81
+    ],
+    "data": [
+     82,
+     138
+    ],
+    "sets,": [
+     83
+    ],
+    "other": [
+     87
+    ],
+    "factors": [
+     88
+    ],
+    "dozens": [
+     90
+    ],
+    "understanding": [
+     93
+    ],
+    "tasks.": [
+     94
+    ],
+    "By": [
+     95
+    ],
+    "combining": [
+     96
+    ],
+    "insights": [
+     98
+    ],
+    "from": [
+     99
+    ],
+    "our": [
+     100,
+     105,
+     137
+    ],
+    "exploration": [
+     101
+    ],
+    "with": [
+     102
+    ],
+    "scale": [
+     103
+    ],
+    "new": [
+     106
+    ],
+    "``Colossal": [
+     107
+    ],
+    "Clean": [
+     108
+    ],
+    "Crawled": [
+     109
+    ],
+    "Corpus'',": [
+     110
+    ],
+    "achieve": [
+     112
+    ],
+    "state-of-the-art": [
+     113
+    ],
+    "results": [
+     114
+    ],
+    "many": [
+     116
+    ],
+    "benchmarks": [
+     117
+    ],
+    "covering": [
+     118
+    ],
+    "summarization,": [
+     119
+    ],
+    "question": [
+     120
+    ],
+    "answering,": [
+     121
+    ],
+    "text": [
+     122
+    ],
+    "classification,": [
+     123
+    ],
+    "more.": [
+     125
+    ],
+    "To": [
+     126
+    ],
+    "facilitate": [
+     127
+    ],
+    "future": [
+     128
+    ],
+    "work": [
+     129
+    ],
+    "NLP,": [
+     134
+    ],
+    "release": [
+     136
+    ],
+    "set,": [
+     139
+    ],
+    "models,": [
+     141
+    ],
+    "code.": [
+     143
+    ]
+   }
+  },
+  {
+   "id": "https://openalex.org/W3202698243",
+   "doi": "https://doi.org/10.18653/v1/2021.inlg-1.38",
+   "display_name": "Controllable Sentence Simplification with a Unified Text-to-Text Transfer Transformer",
+   "publication_year": 2021,
+   "authorships": [
+    {
+     "author_position": "first",
+     "author": {
+      "id": "https://openalex.org/A5053754910",
+      "display_name": "Kim Cheng Sheang",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I170486558",
+       "display_name": "Universitat Pompeu Fabra",
+       "ror": "https://ror.org/04n0g0b29",
+       "country_code": "ES",
+       "type": "education",
+       "lineage": [
+        "https://openalex.org/I170486558"
+       ]
+      }
+     ],
+     "countries": [
+      "ES"
+     ],
+     "is_corresponding": true,
+     "contributor_roles": [],
+     "raw_author_name": "Kim Cheng Sheang",
+     "raw_affiliation_strings": [
+      "Universitat Pompeu Fabra C/Roc Boronat, 138, 08018 Barcelona, Spain"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Universitat Pompeu Fabra C/Roc Boronat, 138, 08018 Barcelona, Spain",
+       "institution_ids": [
+        "https://openalex.org/I170486558"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "last",
+     "author": {
+      "id": "https://openalex.org/A5046825099",
+      "display_name": "Horacio Saggion",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0003-0016-7807",
+      "observed_orcids": [
+       "https://orcid.org/0000-0003-0016-7807"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I170486558",
+       "display_name": "Universitat Pompeu Fabra",
+       "ror": "https://ror.org/04n0g0b29",
+       "country_code": "ES",
+       "type": "education",
+       "lineage": [
+        "https://openalex.org/I170486558"
+       ]
+      }
+     ],
+     "countries": [
+      "ES"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Horacio Saggion",
+     "raw_affiliation_strings": [
+      "Universitat Pompeu Fabra C/Roc Boronat, 138, 08018 Barcelona, Spain"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Universitat Pompeu Fabra C/Roc Boronat, 138, 08018 Barcelona, Spain",
+       "institution_ids": [
+        "https://openalex.org/I170486558"
+       ]
+      }
+     ]
+    }
+   ],
+   "abstract_inverted_index": {
+    "Recently,": [
+     0
+    ],
+    "a": [
+     1,
+     50,
+     93
+    ],
+    "large": [
+     2,
+     104
+    ],
+    "pre-trained": [
+     3,
+     29,
+     94
+    ],
+    "language": [
+     4
+    ],
+    "model": [
+     5,
+     30,
+     73,
+     95
+    ],
+    "called": [
+     6
+    ],
+    "T5": [
+     7,
+     43
+    ],
+    "(A": [
+     8
+    ],
+    "Unified": [
+     9
+    ],
+    "Text-to-Text": [
+     10
+    ],
+    "Transfer": [
+     11
+    ],
+    "Transformer)": [
+     12
+    ],
+    "has": [
+     13,
+     24
+    ],
+    "achieved": [
+     14
+    ],
+    "state-of-the-art": [
+     15,
+     87
+    ],
+    "performance": [
+     16
+    ],
+    "in": [
+     17,
+     35
+    ],
+    "many": [
+     18
+    ],
+    "NLP": [
+     19
+    ],
+    "tasks.": [
+     20
+    ],
+    "However,": [
+     21
+    ],
+    "no": [
+     22
+    ],
+    "study": [
+     23
+    ],
+    "been": [
+     25
+    ],
+    "found": [
+     26
+    ],
+    "using": [
+     27,
+     92
+    ],
+    "this": [
+     28,
+     36
+    ],
+    "on": [
+     31,
+     45,
+     100
+    ],
+    "Text": [
+     32,
+     46,
+     111
+    ],
+    "Simplification.": [
+     33,
+     112
+    ],
+    "Therefore": [
+     34
+    ],
+    "paper,": [
+     37
+    ],
+    "we": [
+     38
+    ],
+    "explore": [
+     39
+    ],
+    "the": [
+     40,
+     55,
+     85
+    ],
+    "use": [
+     41
+    ],
+    "of": [
+     42,
+     79,
+     106
+    ],
+    "fine-tuning": [
+     44
+    ],
+    "Simplification": [
+     47
+    ],
+    "combining": [
+     48
+    ],
+    "with": [
+     49,
+     77,
+     103
+    ],
+    "controllable": [
+     51
+    ],
+    "mechanism": [
+     52
+    ],
+    "to": [
+     53
+    ],
+    "regulate": [
+     54
+    ],
+    "system": [
+     56
+    ],
+    "outputs": [
+     57
+    ],
+    "that": [
+     58,
+     71,
+     91
+    ],
+    "can": [
+     59,
+     108
+    ],
+    "help": [
+     60,
+     109
+    ],
+    "generate": [
+     61
+    ],
+    "adapted": [
+     62
+    ],
+    "text": [
+     63
+    ],
+    "for": [
+     64
+    ],
+    "different": [
+     65
+    ],
+    "target": [
+     66
+    ],
+    "audiences.": [
+     67
+    ],
+    "Our": [
+     68
+    ],
+    "experiments": [
+     69
+    ],
+    "show": [
+     70
+    ],
+    "our": [
+     72
+    ],
+    "achieves": [
+     74
+    ],
+    "remarkable": [
+     75
+    ],
+    "results": [
+     76
+    ],
+    "gains": [
+     78
+    ],
+    "between": [
+     80
+    ],
+    "+0.69": [
+     81
+    ],
+    "and": [
+     82
+    ],
+    "+1.41": [
+     83
+    ],
+    "over": [
+     84
+    ],
+    "current": [
+     86
+    ],
+    "(BART+ACCESS).": [
+     88
+    ],
+    "We": [
+     89
+    ],
+    "argue": [
+     90
+    ],
+    "such": [
+     96
+    ],
+    "as": [
+     97
+    ],
+    "T5,": [
+     98
+    ],
+    "trained": [
+     99
+    ],
+    "several": [
+     101
+    ],
+    "tasks": [
+     102
+    ],
+    "amounts": [
+     105
+    ],
+    "data,": [
+     107
+    ],
+    "improve": [
+     110
+    ]
+   }
+  },
+  {
+   "id": "https://openalex.org/W4285289306",
+   "doi": "https://doi.org/10.18653/v1/2022.acl-long.47",
+   "display_name": "AraT5: Text-to-Text Transformers for Arabic Language Generation",
+   "publication_year": 2022,
+   "authorships": [
+    {
+     "author_position": "first",
+     "author": {
+      "id": "https://openalex.org/A5041553790",
+      "display_name": "El Moatez Billah Nagoudi",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I141945490",
+       "display_name": "University of British Columbia",
+       "ror": "https://ror.org/03rmrcq20",
+       "country_code": "CA",
+       "type": "education",
+       "lineage": [
+        "https://openalex.org/I141945490"
+       ]
+      }
+     ],
+     "countries": [
+      "CA"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "El Moatez Billah Nagoudi",
+     "raw_affiliation_strings": [
+      "Deep Learning and Natural Language Processing Group The University of British Columbia"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Deep Learning and Natural Language Processing Group The University of British Columbia",
+       "institution_ids": [
+        "https://openalex.org/I141945490"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5025365353",
+      "display_name": "AbdelRahim Elmadany",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I141945490",
+       "display_name": "University of British Columbia",
+       "ror": "https://ror.org/03rmrcq20",
+       "country_code": "CA",
+       "type": "education",
+       "lineage": [
+        "https://openalex.org/I141945490"
+       ]
+      }
+     ],
+     "countries": [
+      "CA"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "AbdelRahim Elmadany",
+     "raw_affiliation_strings": [
+      "Deep Learning and Natural Language Processing Group The University of British Columbia"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Deep Learning and Natural Language Processing Group The University of British Columbia",
+       "institution_ids": [
+        "https://openalex.org/I141945490"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "last",
+     "author": {
+      "id": "https://openalex.org/A5004629670",
+      "display_name": "Muhammad Abdul-Mageed",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0002-8590-2040",
+      "observed_orcids": [
+       "https://orcid.org/0000-0002-8590-2040"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I141945490",
+       "display_name": "University of British Columbia",
+       "ror": "https://ror.org/03rmrcq20",
+       "country_code": "CA",
+       "type": "education",
+       "lineage": [
+        "https://openalex.org/I141945490"
+       ]
+      }
+     ],
+     "countries": [
+      "CA"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Muhammad Abdul-Mageed",
+     "raw_affiliation_strings": [
+      "Deep Learning and Natural Language Processing Group The University of British Columbia"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Deep Learning and Natural Language Processing Group The University of British Columbia",
+       "institution_ids": [
+        "https://openalex.org/I141945490"
+       ]
+      }
+     ]
+    }
+   ],
+   "abstract_inverted_index": {
+    "Transfer": [
+     0
+    ],
+    "learning": [
+     1,
+     26
+    ],
+    "with": [
+     2,
+     65,
+     104
+    ],
+    "a": [
+     3,
+     14,
+     21,
+     29,
+     63,
+     66,
+     75
+    ],
+    "unified": [
+     4
+    ],
+    "Transformer": [
+     5
+    ],
+    "framework": [
+     6
+    ],
+    "(T5)": [
+     7
+    ],
+    "that": [
+     8
+    ],
+    "converts": [
+     9
+    ],
+    "all": [
+     10,
+     117
+    ],
+    "language": [
+     11,
+     64,
+     80,
+     143
+    ],
+    "problems": [
+     12
+    ],
+    "into": [
+     13
+    ],
+    "text-to-text": [
+     15
+    ],
+    "format": [
+     16
+    ],
+    "was": [
+     17,
+     37
+    ],
+    "recently": [
+     18
+    ],
+    "proposed": [
+     19
+    ],
+    "as": [
+     20
+    ],
+    "simple": [
+     22
+    ],
+    "and": [
+     23,
+     97,
+     127
+    ],
+    "effective": [
+     24
+    ],
+    "transfer": [
+     25
+    ],
+    "approach.": [
+     27
+    ],
+    "Although": [
+     28,
+     102
+    ],
+    "multilingual": [
+     30
+    ],
+    "version": [
+     31
+    ],
+    "of": [
+     32,
+     69,
+     123
+    ],
+    "the": [
+     33,
+     139
+    ],
+    "T5": [
+     34
+    ],
+    "model": [
+     35,
+     88
+    ],
+    "(mT5)": [
+     36
+    ],
+    "also": [
+     38,
+     134,
+     159
+    ],
+    "introduced,": [
+     39
+    ],
+    "it": [
+     40,
+     46
+    ],
+    "is": [
+     41
+    ],
+    "not": [
+     42
+    ],
+    "clear": [
+     43
+    ],
+    "how": [
+     44
+    ],
+    "well": [
+     45
+    ],
+    "can": [
+     47
+    ],
+    "fare": [
+     48
+    ],
+    "on": [
+     49,
+     62,
+     100,
+     116,
+     138
+    ],
+    "non-English": [
+     50
+    ],
+    "tasks": [
+     51,
+     119
+    ],
+    "involving": [
+     52
+    ],
+    "diverse": [
+     53
+    ],
+    "data.": [
+     54
+    ],
+    "To": [
+     55
+    ],
+    "investigate": [
+     56
+    ],
+    "this": [
+     57
+    ],
+    "question,": [
+     58
+    ],
+    "we": [
+     59,
+     73,
+     90
+    ],
+    "apply": [
+     60
+    ],
+    "mT5": [
+     61,
+     115
+    ],
+    "wide": [
+     67
+    ],
+    "variety": [
+     68
+    ],
+    "dialects–Arabic.": [
+     70
+    ],
+    "For": [
+     71,
+     87
+    ],
+    "evaluation,": [
+     72
+    ],
+    "introduce": [
+     74
+    ],
+    "novel": [
+     76
+    ],
+    "benchmark": [
+     77,
+     146
+    ],
+    "for": [
+     78
+    ],
+    "ARabic": [
+     79
+    ],
+    "GENeration": [
+     81
+    ],
+    "(ARGEN),": [
+     82
+    ],
+    "covering": [
+     83
+    ],
+    "seven": [
+     84
+    ],
+    "important": [
+     85
+    ],
+    "tasks.": [
+     86
+    ],
+    "comparison,": [
+     89
+    ],
+    "pre-train": [
+     91
+    ],
+    "three": [
+     92
+    ],
+    "powerful": [
+     93
+    ],
+    "Arabic": [
+     94,
+     142
+    ],
+    "T5-style": [
+     95
+    ],
+    "models": [
+     96,
+     110,
+     133,
+     154
+    ],
+    "evaluate": [
+     98
+    ],
+    "them": [
+     99
+    ],
+    "ARGEN.": [
+     101
+    ],
+    "pre-trained": [
+     103
+    ],
+    "~49": [
+     105
+    ],
+    "less": [
+     106
+    ],
+    "data,": [
+     107
+    ],
+    "our": [
+     108,
+     165
+    ],
+    "new": [
+     109,
+     130,
+     136,
+     153
+    ],
+    "perform": [
+     111
+    ],
+    "significantly": [
+     112
+    ],
+    "better": [
+     113
+    ],
+    "than": [
+     114
+    ],
+    "ARGEN": [
+     118,
+     162
+    ],
+    "(in": [
+     120
+    ],
+    "52": [
+     121
+    ],
+    "out": [
+     122
+    ],
+    "59": [
+     124
+    ],
+    "test": [
+     125
+    ],
+    "sets)": [
+     126
+    ],
+    "set": [
+     128
+    ],
+    "several": [
+     129
+    ],
+    "SOTAs.": [
+     131
+    ],
+    "Our": [
+     132,
+     152
+    ],
+    "establish": [
+     135
+    ],
+    "SOTA": [
+     137
+    ],
+    "recently-proposed,": [
+     140
+    ],
+    "large": [
+     141
+    ],
+    "understanding": [
+     144
+    ],
+    "evaluation": [
+     145
+    ],
+    "ARLUE": [
+     147
+    ],
+    "(Abdul-Mageed": [
+     148
+    ],
+    "et": [
+     149
+    ],
+    "al.,": [
+     150
+    ],
+    "2021).": [
+     151
+    ],
+    "are": [
+     155
+    ],
+    "publicly": [
+     156
+    ],
+    "available.": [
+     157
+    ],
+    "We": [
+     158
+    ],
+    "link": [
+     160
+    ],
+    "to": [
+     161
+    ],
+    "datasets": [
+     163
+    ],
+    "through": [
+     164
+    ],
+    "repository:": [
+     166
+    ],
+    "https://github.com/UBC-NLP/araT5.": [
+     167
+    ]
+   }
+  },
+  {
+   "id": "https://openalex.org/W4200630998",
+   "doi": "https://doi.org/10.48550/arxiv.2112.06370",
+   "display_name": "Dependency Learning for Legal Judgment Prediction with a Unified Text-to-Text Transformer",
+   "publication_year": 2021,
+   "authorships": [
+    {
+     "author_position": "first",
+     "author": {
+      "id": "https://openalex.org/A5038480706",
+      "display_name": "Yunyun Huang",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [],
+     "countries": [],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Huang, Yunyun",
+     "raw_affiliation_strings": [],
+     "raw_orcid": null,
+     "affiliations": []
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5103000631",
+      "display_name": "Xiaoyu Shen",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0002-0217-2469",
+      "observed_orcids": [
+       "https://orcid.org/0000-0002-0217-2469"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [],
+     "countries": [],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Shen, Xiaoyu",
+     "raw_affiliation_strings": [],
+     "raw_orcid": null,
+     "affiliations": []
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5053034433",
+      "display_name": "Chuanyi Li",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0003-4956-8142",
+      "observed_orcids": [
+       "https://orcid.org/0000-0003-4956-8142"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [],
+     "countries": [],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Li, Chuanyi",
+     "raw_affiliation_strings": [],
+     "raw_orcid": null,
+     "affiliations": []
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5075214885",
+      "display_name": "Jidong Ge",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0003-1773-0942",
+      "observed_orcids": [
+       "https://orcid.org/0000-0003-1773-0942"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [],
+     "countries": [],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Ge, Jidong",
+     "raw_affiliation_strings": [],
+     "raw_orcid": null,
+     "affiliations": []
+    },
+    {
+     "author_position": "last",
+     "author": {
+      "id": "https://openalex.org/A5006637303",
+      "display_name": "Bin Luo",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0001-9455-1847",
+      "observed_orcids": [
+       "https://orcid.org/0000-0001-9455-1847"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [],
+     "countries": [],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Luo, Bin",
+     "raw_affiliation_strings": [],
+     "raw_orcid": null,
+     "affiliations": []
+    }
+   ],
+   "abstract_inverted_index": {
+    "Given": [
+     0
+    ],
+    "the": [
+     1,
+     36,
+     45,
+     60,
+     72,
+     126,
+     138,
+     150,
+     161,
+     183,
+     201,
+     215
+    ],
+    "fact": [
+     2
+    ],
+    "of": [
+     3,
+     13,
+     24,
+     63,
+     75,
+     133,
+     214
+    ],
+    "a": [
+     4,
+     11,
+     29,
+     88,
+     211,
+     219
+    ],
+    "case,": [
+     5
+    ],
+    "Legal": [
+     6
+    ],
+    "Judgment": [
+     7
+    ],
+    "Prediction": [
+     8
+    ],
+    "(LJP)": [
+     9
+    ],
+    "involves": [
+     10
+    ],
+    "series": [
+     12
+    ],
+    "sub-tasks": [
+     14,
+     39
+    ],
+    "such": [
+     15
+    ],
+    "as": [
+     16,
+     82
+    ],
+    "predicting": [
+     17
+    ],
+    "violated": [
+     18
+    ],
+    "law": [
+     19
+    ],
+    "articles,": [
+     20
+    ],
+    "charges": [
+     21
+    ],
+    "and": [
+     22,
+     67,
+     99,
+     106,
+     149,
+     173,
+     210
+    ],
+    "term": [
+     23
+    ],
+    "penalty.": [
+     25
+    ],
+    "We": [
+     26,
+     109,
+     163
+    ],
+    "propose": [
+     27
+    ],
+    "leveraging": [
+     28
+    ],
+    "unified": [
+     30,
+     90,
+     113,
+     216
+    ],
+    "text-to-text": [
+     31
+    ],
+    "Transformer": [
+     32
+    ],
+    "for": [
+     33,
+     125,
+     155,
+     160,
+     191
+    ],
+    "LJP,": [
+     34
+    ],
+    "where": [
+     35
+    ],
+    "dependencies": [
+     37,
+     143
+    ],
+    "among": [
+     38
+    ],
+    "can": [
+     40,
+     69,
+     102,
+     157,
+     179
+    ],
+    "be": [
+     41,
+     158
+    ],
+    "naturally": [
+     42
+    ],
+    "established": [
+     43
+    ],
+    "within": [
+     44
+    ],
+    "auto-regressive": [
+     46
+    ],
+    "decoder.": [
+     47
+    ],
+    "Compared": [
+     48
+    ],
+    "with": [
+     49
+    ],
+    "previous": [
+     50,
+     208
+    ],
+    "works,": [
+     51
+    ],
+    "it": [
+     52,
+     57,
+     86,
+     101
+    ],
+    "has": [
+     53
+    ],
+    "three": [
+     54
+    ],
+    "advantages:": [
+     55
+    ],
+    "(1)": [
+     56
+    ],
+    "fits": [
+     58
+    ],
+    "in": [
+     59
+    ],
+    "pretraining": [
+     61
+    ],
+    "pattern": [
+     62
+    ],
+    "masked": [
+     64
+    ],
+    "language": [
+     65
+    ],
+    "models,": [
+     66
+    ],
+    "thereby": [
+     68
+    ],
+    "benefit": [
+     70
+    ],
+    "from": [
+     71,
+     146
+    ],
+    "semantic": [
+     73
+    ],
+    "prompts": [
+     74
+    ],
+    "each": [
+     76
+    ],
+    "sub-task": [
+     77
+    ],
+    "rather": [
+     78
+    ],
+    "than": [
+     79
+    ],
+    "treating": [
+     80
+    ],
+    "them": [
+     81
+    ],
+    "atomic": [
+     83
+    ],
+    "labels,": [
+     84
+    ],
+    "(2)": [
+     85
+    ],
+    "utilizes": [
+     87
+    ],
+    "single": [
+     89
+    ],
+    "architecture,": [
+     91
+    ],
+    "enabling": [
+     92
+    ],
+    "full": [
+     93
+    ],
+    "parameter": [
+     94
+    ],
+    "sharing": [
+     95
+    ],
+    "across": [
+     96
+    ],
+    "all": [
+     97
+    ],
+    "sub-tasks,": [
+     98
+    ],
+    "(3)": [
+     100
+    ],
+    "incorporate": [
+     103
+    ],
+    "both": [
+     104,
+     207
+    ],
+    "classification": [
+     105
+    ],
+    "generative": [
+     107
+    ],
+    "sub-tasks.": [
+     108
+    ],
+    "show": [
+     110
+    ],
+    "that": [
+     111,
+     137
+    ],
+    "this": [
+     112
+    ],
+    "transformer,": [
+     114
+    ],
+    "albeit": [
+     115
+    ],
+    "pretrained": [
+     116,
+     121
+    ],
+    "on": [
+     117
+    ],
+    "general-domain": [
+     118
+    ],
+    "text,": [
+     119
+    ],
+    "outperforms": [
+     120,
+     206
+    ],
+    "models": [
+     122
+    ],
+    "tailored": [
+     123
+    ],
+    "specifically": [
+     124
+    ],
+    "legal": [
+     127
+    ],
+    "domain.": [
+     128
+    ],
+    "Through": [
+     129
+    ],
+    "an": [
+     130,
+     196
+    ],
+    "extensive": [
+     131
+    ],
+    "set": [
+     132
+    ],
+    "experiments,": [
+     134
+    ],
+    "we": [
+     135
+    ],
+    "find": [
+     136
+    ],
+    "best": [
+     139,
+     202
+    ],
+    "order": [
+     140,
+     154
+    ],
+    "to": [
+     141
+    ],
+    "capture": [
+     142
+    ],
+    "is": [
+     144,
+     198
+    ],
+    "different": [
+     145
+    ],
+    "human": [
+     147
+    ],
+    "intuitions,": [
+     148
+    ],
+    "most": [
+     151
+    ],
+    "reasonable": [
+     152
+    ],
+    "logical": [
+     153
+    ],
+    "humans": [
+     156
+    ],
+    "sub-optimal": [
+     159
+    ],
+    "model.": [
+     162
+    ],
+    "further": [
+     164
+    ],
+    "include": [
+     165
+    ],
+    "two": [
+     166
+    ],
+    "more": [
+     167
+    ],
+    "auxiliary": [
+     168
+    ],
+    "tasks:": [
+     169
+    ],
+    "court": [
+     170
+    ],
+    "view": [
+     171
+    ],
+    "generation": [
+     172
+    ],
+    "article": [
+     174
+    ],
+    "content": [
+     175
+    ],
+    "prediction,": [
+     176
+    ],
+    "showing": [
+     177
+    ],
+    "they": [
+     178
+    ],
+    "not": [
+     180
+    ],
+    "only": [
+     181
+    ],
+    "improve": [
+     182
+    ],
+    "prediction": [
+     184
+    ],
+    "accuracy,": [
+     185
+    ],
+    "but": [
+     186
+    ],
+    "also": [
+     187
+    ],
+    "provide": [
+     188
+    ],
+    "interpretable": [
+     189
+    ],
+    "explanations": [
+     190
+    ],
+    "model": [
+     192,
+     205
+    ],
+    "outputs": [
+     193
+    ],
+    "even": [
+     194
+    ],
+    "when": [
+     195
+    ],
+    "error": [
+     197
+    ],
+    "made.": [
+     199
+    ],
+    "With": [
+     200
+    ],
+    "configuration,": [
+     203
+    ],
+    "our": [
+     204
+    ],
+    "SOTA": [
+     209
+    ],
+    "single-tasked": [
+     212
+    ],
+    "version": [
+     213
+    ],
+    "transformer": [
+     217
+    ],
+    "by": [
+     218
+    ],
+    "large": [
+     220
+    ],
+    "margin.": [
+     221
+    ]
+   }
+  },
+  {
+   "id": "https://openalex.org/W4225727438",
+   "doi": "https://doi.org/10.18653/v1/2022.findings-naacl.55",
+   "display_name": "LongT5: Efficient Text-To-Text Transformer for Long Sequences",
+   "publication_year": 2022,
+   "authorships": [
+    {
+     "author_position": "first",
+     "author": {
+      "id": "https://openalex.org/A5004864409",
+      "display_name": "Mandy Guo",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I1291425158",
+       "display_name": "Google (United States)",
+       "ror": "https://ror.org/00njsd438",
+       "country_code": "US",
+       "type": "company",
+       "lineage": [
+        "https://openalex.org/I1291425158",
+        "https://openalex.org/I4210128969"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Mandy Guo",
+     "raw_affiliation_strings": [
+      "Google Research {xyguo ,",
+      "Google Research {xyguo, jainslie,"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Google Research {xyguo ,",
+       "institution_ids": [
+        "https://openalex.org/I1291425158"
+       ]
+      },
+      {
+       "raw_affiliation_string": "Google Research {xyguo, jainslie,",
+       "institution_ids": [
+        "https://openalex.org/I1291425158"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5072605113",
+      "display_name": "Joshua Ainslie",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I1291425158",
+       "display_name": "Google (United States)",
+       "ror": "https://ror.org/00njsd438",
+       "country_code": "US",
+       "type": "company",
+       "lineage": [
+        "https://openalex.org/I1291425158",
+        "https://openalex.org/I4210128969"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Joshua Ainslie",
+     "raw_affiliation_strings": [
+      "Google Research {xyguo ,",
+      "Google Research {xyguo, jainslie,"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Google Research {xyguo ,",
+       "institution_ids": [
+        "https://openalex.org/I1291425158"
+       ]
+      },
+      {
+       "raw_affiliation_string": "Google Research {xyguo, jainslie,",
+       "institution_ids": [
+        "https://openalex.org/I1291425158"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5026906002",
+      "display_name": "David Uthus",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I1291425158",
+       "display_name": "Google (United States)",
+       "ror": "https://ror.org/00njsd438",
+       "country_code": "US",
+       "type": "company",
+       "lineage": [
+        "https://openalex.org/I1291425158",
+        "https://openalex.org/I4210128969"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "David Uthus",
+     "raw_affiliation_strings": [
+      "Google Research {xyguo ,",
+      "Google Research {xyguo, jainslie,"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Google Research {xyguo ,",
+       "institution_ids": [
+        "https://openalex.org/I1291425158"
+       ]
+      },
+      {
+       "raw_affiliation_string": "Google Research {xyguo, jainslie,",
+       "institution_ids": [
+        "https://openalex.org/I1291425158"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5038686010",
+      "display_name": "Santiago Ontañón",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0002-9616-2981",
+      "observed_orcids": [
+       "https://orcid.org/0000-0002-9616-2981"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I1291425158",
+       "display_name": "Google (United States)",
+       "ror": "https://ror.org/00njsd438",
+       "country_code": "US",
+       "type": "company",
+       "lineage": [
+        "https://openalex.org/I1291425158",
+        "https://openalex.org/I4210128969"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Santiago Ontanon",
+     "raw_affiliation_strings": [
+      "Google Research {xyguo ,",
+      "Google Research {xyguo, jainslie,"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Google Research {xyguo ,",
+       "institution_ids": [
+        "https://openalex.org/I1291425158"
+       ]
+      },
+      {
+       "raw_affiliation_string": "Google Research {xyguo, jainslie,",
+       "institution_ids": [
+        "https://openalex.org/I1291425158"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5077817759",
+      "display_name": "Jianmo Ni",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0002-6863-8073",
+      "observed_orcids": [
+       "https://orcid.org/0000-0002-6863-8073"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I1291425158",
+       "display_name": "Google (United States)",
+       "ror": "https://ror.org/00njsd438",
+       "country_code": "US",
+       "type": "company",
+       "lineage": [
+        "https://openalex.org/I1291425158",
+        "https://openalex.org/I4210128969"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Jianmo Ni",
+     "raw_affiliation_strings": [
+      "Google Research {xyguo ,",
+      "Google Research {xyguo, jainslie,"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Google Research {xyguo ,",
+       "institution_ids": [
+        "https://openalex.org/I1291425158"
+       ]
+      },
+      {
+       "raw_affiliation_string": "Google Research {xyguo, jainslie,",
+       "institution_ids": [
+        "https://openalex.org/I1291425158"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5113807382",
+      "display_name": "Yun-Hsuan Sung",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I1291425158",
+       "display_name": "Google (United States)",
+       "ror": "https://ror.org/00njsd438",
+       "country_code": "US",
+       "type": "company",
+       "lineage": [
+        "https://openalex.org/I1291425158",
+        "https://openalex.org/I4210128969"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Yun-Hsuan Sung",
+     "raw_affiliation_strings": [
+      "Google Research {xyguo ,",
+      "Google Research {xyguo, jainslie,"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Google Research {xyguo ,",
+       "institution_ids": [
+        "https://openalex.org/I1291425158"
+       ]
+      },
+      {
+       "raw_affiliation_string": "Google Research {xyguo, jainslie,",
+       "institution_ids": [
+        "https://openalex.org/I1291425158"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "last",
+     "author": {
+      "id": "https://openalex.org/A5112656212",
+      "display_name": "Yinfei Yang",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I1291425158",
+       "display_name": "Google (United States)",
+       "ror": "https://ror.org/00njsd438",
+       "country_code": "US",
+       "type": "company",
+       "lineage": [
+        "https://openalex.org/I1291425158",
+        "https://openalex.org/I4210128969"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Yinfei Yang",
+     "raw_affiliation_strings": [
+      "Google Research {xyguo ,",
+      "Google Research {xyguo, jainslie,"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Google Research {xyguo ,",
+       "institution_ids": [
+        "https://openalex.org/I1291425158"
+       ]
+      },
+      {
+       "raw_affiliation_string": "Google Research {xyguo, jainslie,",
+       "institution_ids": [
+        "https://openalex.org/I1291425158"
+       ]
+      }
+     ]
+    }
+   ],
+   "abstract_inverted_index": {
+    "Recent": [
+     0
+    ],
+    "work": [
+     1
+    ],
+    "has": [
+     2
+    ],
+    "shown": [
+     3
+    ],
+    "that": [
+     4,
+     33
+    ],
+    "either": [
+     5
+    ],
+    "(1)": [
+     6
+    ],
+    "increasing": [
+     7,
+     13
+    ],
+    "the": [
+     8,
+     18,
+     35,
+     40,
+     47,
+     68,
+     113
+    ],
+    "input": [
+     9,
+     41
+    ],
+    "length": [
+     10,
+     42
+    ],
+    "or": [
+     11
+    ],
+    "(2)": [
+     12
+    ],
+    "model": [
+     14,
+     32,
+     44,
+     134
+    ],
+    "size": [
+     15,
+     45
+    ],
+    "can": [
+     16
+    ],
+    "improve": [
+     17
+    ],
+    "performance": [
+     19
+    ],
+    "of": [
+     20,
+     37
+    ],
+    "Transformer-based": [
+     21
+    ],
+    "neural": [
+     22
+    ],
+    "models.": [
+     23
+    ],
+    "In": [
+     24
+    ],
+    "this": [
+     25
+    ],
+    "paper,": [
+     26
+    ],
+    "we": [
+     27,
+     51,
+     79
+    ],
+    "present": [
+     28
+    ],
+    "LongT5,": [
+     29
+    ],
+    "a": [
+     30,
+     75
+    ],
+    "new": [
+     31,
+     76
+    ],
+    "explores": [
+     34
+    ],
+    "effects": [
+     36
+    ],
+    "scaling": [
+     38
+    ],
+    "both": [
+     39
+    ],
+    "and": [
+     43,
+     59,
+     105,
+     126
+    ],
+    "at": [
+     46
+    ],
+    "same": [
+     48
+    ],
+    "time.": [
+     49
+    ],
+    "Specifically,": [
+     50
+    ],
+    "integrate": [
+     52
+    ],
+    "attention": [
+     53,
+     77,
+     88
+    ],
+    "ideas": [
+     54
+    ],
+    "from": [
+     55,
+     63
+    ],
+    "long-input": [
+     56
+    ],
+    "transformers": [
+     57
+    ],
+    "(ETC),": [
+     58
+    ],
+    "adopt": [
+     60
+    ],
+    "pre-training": [
+     61,
+     65
+    ],
+    "strategies": [
+     62
+    ],
+    "summarization": [
+     64,
+     104
+    ],
+    "(PEGASUS)": [
+     66
+    ],
+    "into": [
+     67
+    ],
+    "scalable": [
+     69
+    ],
+    "T5": [
+     70,
+     115
+    ],
+    "architecture.": [
+     71
+    ],
+    "The": [
+     72
+    ],
+    "result": [
+     73
+    ],
+    "is": [
+     74
+    ],
+    "mechanism": [
+     78
+    ],
+    "call": [
+     80
+    ],
+    "Transient": [
+     81
+    ],
+    "Global": [
+     82
+    ],
+    "(TGlobal),": [
+     83
+    ],
+    "which": [
+     84
+    ],
+    "mimics": [
+     85
+    ],
+    "ETC’s": [
+     86
+    ],
+    "local/global": [
+     87
+    ],
+    "mechanism,": [
+     89
+    ],
+    "but": [
+     90
+    ],
+    "without": [
+     91
+    ],
+    "requiring": [
+     92
+    ],
+    "additional": [
+     93
+    ],
+    "side-inputs.": [
+     94
+    ],
+    "We": [
+     95,
+     120
+    ],
+    "are": [
+     96
+    ],
+    "able": [
+     97
+    ],
+    "to": [
+     98
+    ],
+    "achieve": [
+     99
+    ],
+    "state-of-the-art": [
+     100
+    ],
+    "results": [
+     101
+    ],
+    "on": [
+     102,
+     117
+    ],
+    "several": [
+     103
+    ],
+    "question": [
+     106
+    ],
+    "answering": [
+     107
+    ],
+    "tasks,": [
+     108
+    ],
+    "as": [
+     109,
+     111,
+     129,
+     131
+    ],
+    "well": [
+     110,
+     130
+    ],
+    "outperform": [
+     112
+    ],
+    "original": [
+     114
+    ],
+    "models": [
+     116
+    ],
+    "these": [
+     118
+    ],
+    "tasks.": [
+     119
+    ],
+    "have": [
+     121
+    ],
+    "open": [
+     122
+    ],
+    "sourced": [
+     123
+    ],
+    "our": [
+     124,
+     132
+    ],
+    "architecture": [
+     125
+    ],
+    "training": [
+     127
+    ],
+    "code,": [
+     128
+    ],
+    "pre-trained": [
+     133
+    ],
+    "checkpoints.": [
+     135
+    ]
+   }
+  }
+ ],
+ "expected": "Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer"
+}

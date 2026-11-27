@@ -48,3 +48,47 @@ a human yet.
 - **Git author:** `git config user.name` is not set on this computer. Each
   commit passes the name of the existing commit's author (`git -c user.name=...`)
   instead of changing the user's git settings.
+
+## Part 1: Matcher (step 5)
+
+**Verified in the official OpenAlex docs (help.openalex.org, which docs.openalex.org
+now redirects to; read 2026-11-27 through a web-fetch helper):**
+- No API key is needed for basic use; a free key raises the daily budget.
+- No key: 10 requests per second per IP. Search costs $1 per 1,000 calls from a
+  daily budget; single-work lookups (by ID or DOI) are free.
+- Search: `/works?search=...`; per-page up to 100; `select=` takes root fields
+  (id, doi, display_name, publication_year, authorships, abstract_inverted_index).
+- DOI lookup: `/works/doi:<doi>`.
+- Abstracts come as an "inverted index" and are missing for many works
+  (docs: over 60% of 2022 works have one, about 45% of pre-2000 works).
+- Data is CC0 (public domain), so saving answers as test samples is allowed.
+
+**NOT verified:** the daily dollar budget without a key (not stated); any
+"polite pool" or contact-email rule (not found on the current pages). So no
+email is sent at all, only a generic User-Agent
+("citecheck-course-project/0.1 (student project)"). The run request allowed an
+email from an environment variable; not done because the docs no longer ask
+for one. The 429 reply's `retry-after` header is not documented by OpenAlex;
+the helper waits 20 seconds when it is missing.
+
+**Choices:**
+- One index only (OpenAlex), see CONFLICTS 2. Chosen because it has no
+  key, gives abstracts (needed by the Retriever) and has a free DOI lookup.
+- A DOI written in the entry is looked up first (free), then a title search.
+- Score = 0.6 x title similarity + 0.25 x first author among the first 3
+  authors + 0.15 x year within one year. Accept only if score >= 0.80 AND
+  title similarity >= 0.80. Why: the title must carry the match; author and
+  year only confirm it. A perfect title with a wrong author and year scores
+  0.60 and is rejected. A perfect title and author but a year more than one
+  off scores 0.85 and is accepted, with a note (preprint vs. final version).
+  These values are our own starting point, not tuned on data.
+- Title similarity = Python's difflib ratio on lower-case words without accents.
+- Two records with almost the same title (>= 0.95) and the same first author
+  are treated as versions of ONE paper (preprint and published), not as
+  "ambiguous"; the one whose year equals the reference year is used, with a
+  note. Different papers within 0.05 of each other = "ambiguous", none taken.
+- Network errors, rate limits and used-up budgets set status "error" with a
+  note, not "could not verify" (that verdict means "no such paper found").
+- A new optional field `openalex_id` was added to MatchedPaper so the
+  Retriever can fetch the abstract.
+- Requests: at least 1 second apart (the run's rule; the docs allow 10/s).
