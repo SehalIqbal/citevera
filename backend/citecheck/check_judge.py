@@ -193,13 +193,31 @@ def run_checks() -> int:
     return failed
 
 
-def regression() -> None:
-    """The real Judge on the 31 pilot rows that were scored in Gate 2."""
+REGRESSION_2_FILE = PILOT / "judge_regression_2_results.csv"   # after the run-2 upgrades
+MAX_REGRESSION_2_CALLS = 40
+
+
+def old_passages(row: dict) -> list[str]:
+    """Run 1: the old keyword-only choice of 4 passages."""
+    return retriever.pick_passages(retriever.cut_passages(row["abstract"]), row["sentence"])
+
+
+def new_passages(row: dict) -> list[str]:
+    """Run 2: the hybrid ranking (the pilot rows have an abstract only)."""
+    chosen, _, _ = retriever.choose_passages(row["sentence"],
+                                             retriever.cut_passages(row["abstract"]), [])
+    return chosen
+
+
+def regression(results_file=REGRESSION_FILE, passages_for=old_passages,
+               max_calls=MAX_REGRESSION_CALLS) -> None:
+    """The real Judge on the 31 pilot rows that were scored in Gate 2.
+    Each results file is written only once; later runs only score it."""
     sys.path.insert(0, str(PILOT))
     from pilot import score_results   # the same scoring rules as the pilot
-    if REGRESSION_FILE.exists():
-        print(f"regression NOT RUN: {REGRESSION_FILE.name} already exists (run only once)")
-        score_results(REGRESSION_FILE, is_demo=False)
+    if results_file.exists():
+        print(f"regression NOT RUN: {results_file.name} already exists (run only once)")
+        score_results(results_file, is_demo=False)
         return
     if "groq" in budget.summary()["stopped"]:
         print("regression NOT RUN (rate limited)")
@@ -210,17 +228,15 @@ def regression() -> None:
         scored = [int(row["row"]) for row in csv.DictReader(f)]
     start = budget.summary()["groq"]
     columns = ["row", "sentence", "expected", "model_label", "quote", "confidence", "method"]
-    with open(REGRESSION_FILE, "w", encoding="utf-8", newline="") as out:
+    with open(results_file, "w", encoding="utf-8", newline="") as out:
         writer = csv.DictWriter(out, fieldnames=columns)
         writer.writeheader()
         for number in scored:
-            if budget.summary()["groq"] - start + 2 > MAX_REGRESSION_CALLS:
-                print(f"STOPPING before row {number}: the {MAX_REGRESSION_CALLS}-call limit")
+            if budget.summary()["groq"] - start + 2 > max_calls:
+                print(f"STOPPING before row {number}: the {max_calls}-call limit")
                 break
             row = data[number - 1]
-            passages = retriever.pick_passages(retriever.cut_passages(row["abstract"]),
-                                               row["sentence"])
-            result = judge.decide(row["sentence"], passages)
+            result = judge.decide(row["sentence"], passages_for(row))
             # Anything that is not a real verdict counts as "error" (never correct).
             label = result["label"] if not result["problem"] else "error"
             writer.writerow({"row": number, "sentence": row["sentence"],
@@ -232,14 +248,17 @@ def regression() -> None:
             print(f"row {number}: expected={row['label']} judge={label} ({result['method']})"
                   + (f" notes={result['notes']}" if result["notes"] else ""), flush=True)
     print(f"\nGroq calls in this regression: {budget.summary()['groq'] - start}\n")
-    score_results(REGRESSION_FILE, is_demo=False)
+    score_results(results_file, is_demo=False)
 
 
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     failed = run_checks()
-    if len(sys.argv) > 1 and sys.argv[1] == "regression" and not failed:
+    action = sys.argv[1] if len(sys.argv) > 1 else ""
+    if action == "regression" and not failed:
         regression()
+    if action == "regression2" and not failed:   # after the run-2 upgrades
+        regression(REGRESSION_2_FILE, new_passages, MAX_REGRESSION_2_CALLS)
     return 1 if failed else 0
 
 

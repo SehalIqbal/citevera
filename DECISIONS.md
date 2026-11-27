@@ -282,3 +282,15 @@ them, we do not share them); that pypdf reads every PDF correctly.
   budget and rate-limit rules as the Judge (shared code).
 - The backup is optional in find_citations(text, backup=...); the graph
   passes it, offline checks pass a fake or nothing.
+
+## Part 4: Judge regression after the upgrades
+
+- Same 31 pilot rows, same Judge code and prompt as run 1, labels unchanged.
+  Only the passage choice changed (hybrid ranking on the abstract; the pilot
+  rows have no full text). Results: pilot/judge_regression_2_results.csv.
+- 31/31 correct (run 1: 30/31, pilot: 29/31), 31 Groq calls, 0 fallbacks.
+  The one changed row (23) went from "cannot tell" to "supported (low)".
+- Finding NOT acted on: in 5 of 31 rows the model joined pieces of text with
+  "..." in its quote, so the quote check rejected the quote. Accepting
+  "..."-joined quotes (each piece must be in the passages) is a sensible
+  change, but it was found on the pilot rows, so it is left for the team.
