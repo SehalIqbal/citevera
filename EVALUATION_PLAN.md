@@ -1,0 +1,61 @@
+# Evaluation plan (step 14): what a full run needs
+
+**All numbers below are ESTIMATES** computed from one small smoke run
+(3 Set A examples, 6 systems, 2026-11-27, model from `GROQ_MODEL`). Three
+examples are far too few for reliable averages; treat these as rough sizes.
+
+## What the smoke run measured
+
+| system | Groq calls per example | tokens per example (input + output, from the API's usage fields) |
+|---|---|---|
+| existence (Matcher only) | 0 | 0 |
+| abstract_only | 1 | about 830 |
+| no_critic | 1 | about 1,060 |
+| full (no_critic + Critic round) | +1 when the Critic acts (3 of 3 here) | about 2,150 in total |
+| meaning_only | 1 | about 1,030 |
+| keyword_only | 1 | about 1,040 |
+
+No structured-output fallback happened in the smoke run; if it happens, one
+example needs one more call.
+
+## A full run
+
+| | Set A (200 auto pairs) | Set B (60 rows, after hand labelling) |
+|---|---|---|
+| Groq calls (5 model systems, Critic on every example in the worst case) | about 1,000 | about 300 |
+| tokens | about 1.0 million | about 0.3 million |
+
+Set A and Set B results must be reported **separately** (Set A labels are
+automatic; Set B labels are human). The retraction set (Set C) needs no model calls.
+
+Free-tier limits from Groq's docs table (NOT verified for our account; the
+table may belong to another tier): 30 requests/minute, 1,000 requests/day,
+8,000 tokens/minute, 200,000 tokens/day for the model we use. With these
+numbers the **daily token cap** is the limit: about 5 days for Set A and
+about 2 more days for Set B.
+
+## Three options (the team decides; nothing is chosen here)
+
+1. **A cheap paid model with a spending cap.** You create the key yourself, set
+   a spending limit in the provider's console, put the key in `backend/.env`
+   (never in code), and fill in the official prices in `benchmark/prices.json`
+   so the script prints the cost per example. Fast (hours), but costs money and
+   changes the model compared with the pilot.
+2. **The free tier over several days, with resume.** Run
+   `benchmark\evaluate.py --set a --max-calls 150` once a day; answers are
+   cached per (system, example), so each day continues where the last one
+   stopped, and the report says "run is partial: N of M" until it is complete.
+   Free, but about a week, and the daily cap may also be used by other work.
+3. **A reduced benchmark of 100 examples** (for example 50 Set A pairs + 50 Set B
+   rows). About half the calls and tokens; still enough for a first table, but
+   wider uncertainty, and say so in the report.
+
+## Before a full run
+
+- Hand-label Set B (`benchmark/LABELLING_GUIDE.md`); without it there is no
+  human-labelled number at all.
+- Look at Set A: many single-citation sentences describe the citing authors'
+  OWN use of a method ("We used beam search ... [38]"). For those, "cannot tell"
+  is a fair answer, so the automatic "supported (assumed)" label is often too
+  strong. Consider filtering or re-labelling such sentences first.
+- Decide how "cannot tell" is counted; the script prints both versions.

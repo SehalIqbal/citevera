@@ -478,3 +478,26 @@ both versions exist would help; not done.
   run 3 (cached answers still used). Crossref and arXiv carried the rest.
 - File sizes: set_a_auto_pairs.csv about 330 KB (abstracts), to_label.csv
   about 170 KB (passages); committed as small text data. No PDFs.
+
+## Part D: evaluation scripts (step 14)
+
+- Systems use the real components with switches: `retriever` has
+  `mode` = hybrid / keyword / meaning; "abstract_only" sends the abstract
+  passages in their original order (no ranking, no Critic); "full" = the
+  cached "no_critic" answer plus the Critic's second round (no duplicate first
+  round); "existence" = the Matcher only.
+- Positive class: "does not support". contradicted and could not verify are
+  flags; "cannot tell" is reported BOTH ways (two tables).
+- Tokens come from the API's usage fields through LangChain's
+  `get_usage_metadata_callback` (verified in the installed langchain-core
+  1.8.4); the rough estimate is used only when no usage is reported, and the
+  report says "estimated". A bug found in the smoke run (Critic tokens not
+  counted) was fixed and the 3 "full" answers were run again (3 calls).
+- Prices: benchmark/prices.json is blank; the script prints "price not set".
+- Cache per (system, example) in backend/data/cache/eval/ (Git-ignored);
+  `--max-calls` reserves 4 calls per example and stops cleanly; a partial run
+  prints "run is partial: N of M examples" as its first line.
+- Smoke run: 3 examples, 6 systems, 18 Groq calls in total; every model system
+  said "cannot tell" on all 3 (two are method-use sentences, see
+  EVALUATION_PLAN.md). Retraction set: 60 of 60 checked, all correct, which
+  is expected because the labels come from the same Crossref data.

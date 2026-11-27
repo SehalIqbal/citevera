@@ -1,0 +1,19 @@
+system,id,gold,verdict
+existence,A0001,supported (assumed),ok
+existence,A0002,wrong (by construction),ok
+existence,A0003,supported (assumed),ok
+abstract_only,A0001,supported (assumed),cannot tell
+abstract_only,A0002,wrong (by construction),cannot tell
+abstract_only,A0003,supported (assumed),cannot tell
+no_critic,A0001,supported (assumed),cannot tell
+no_critic,A0002,wrong (by construction),cannot tell
+no_critic,A0003,supported (assumed),cannot tell
+full,A0001,supported (assumed),cannot tell
+full,A0002,wrong (by construction),cannot tell
+full,A0003,supported (assumed),cannot tell
+meaning_only,A0001,supported (assumed),cannot tell
+meaning_only,A0002,wrong (by construction),cannot tell
+meaning_only,A0003,supported (assumed),cannot tell
+keyword_only,A0001,supported (assumed),cannot tell
+keyword_only,A0002,wrong (by construction),cannot tell
+keyword_only,A0003,supported (assumed),cannot tell

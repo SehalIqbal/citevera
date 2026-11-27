@@ -202,17 +202,28 @@ def fuse(*score_lists: list[float]) -> list[int]:
     return sorted(range(len(total)), key=lambda i: (-total[i], i))
 
 
-def rank_passages(query: str, passages: list[str], embedder=None) -> tuple[list[int], str]:
-    """Hybrid order of the passages, best first. If the meaning model cannot be
-    used, keyword order only, with a note."""
+MODES = ("hybrid", "keyword", "meaning")   # switches for the evaluation (step 14)
+
+
+def rank_passages(query: str, passages: list[str], embedder=None,
+                  mode: str = "hybrid") -> tuple[list[int], str]:
+    """Order of the passages, best first. "hybrid" (normal) fuses keyword and
+    meaning; "keyword" or "meaning" uses only one of them (for the evaluation).
+    If the meaning model cannot be used, keyword order only, with a note."""
+    if mode not in MODES:
+        raise ValueError(f"unknown ranking mode {mode!r}")
     if len(passages) <= 1:
         return list(range(len(passages))), ""
-    keyword = keyword_scores(query, passages)
+    if mode == "keyword":
+        return fuse(keyword_scores(query, passages)), ""
     try:
         meaning = meaning_scores(query, passages, embedder)
     except Exception as error:
-        return fuse(keyword), f"meaning search not available ({type(error).__name__}): keyword only"
-    return fuse(keyword, meaning), ""
+        return (fuse(keyword_scores(query, passages)),
+                f"meaning search not available ({type(error).__name__}): keyword only")
+    if mode == "meaning":
+        return fuse(meaning), ""
+    return fuse(keyword_scores(query, passages), meaning), ""
 
 
 def estimated_tokens(claim: str, passages: list[str]) -> int:
@@ -233,11 +244,11 @@ def drop_repeats(abstract_parts: list[str], full_parts: list[str]) -> list[str]:
 
 
 def choose_passages(query: str, abstract_parts: list[str], full_parts: list[str],
-                    embedder=None) -> tuple[list[str], list[str], str]:
+                    embedder=None, mode: str = "hybrid") -> tuple[list[str], list[str], str]:
     """The best TOP_PASSAGES passages (always with the best abstract passage),
     the next ones for a second round, and a note."""
     pool = abstract_parts + drop_repeats(abstract_parts, full_parts)
-    order, note = rank_passages(query, pool, embedder)
+    order, note = rank_passages(query, pool, embedder, mode)
     top = order[:TOP_PASSAGES]
     if abstract_parts and not any(i < len(abstract_parts) for i in top):
         best_abstract = next(i for i in order if i < len(abstract_parts))
@@ -263,7 +274,7 @@ def get_abstract(paper, get_work) -> str:
 
 
 def retrieve(record: CitationRecord, get_work=None, get_full_text=None,
-             embedder=None) -> CitationRecord:
+             embedder=None, mode: str = "hybrid") -> CitationRecord:
     """Fill record.passages (and extra_passages) from the abstract and the open
     full text. The three functions can be fakes in tests (no network)."""
     get_work = get_work or openalex.work_by_id
@@ -298,7 +309,7 @@ def retrieve(record: CitationRecord, get_work=None, get_full_text=None,
         record.notes.append("no abstract: evidence from the full text only")
 
     query = judge.claim_for(record)
-    chosen, rest, note = choose_passages(query, abstract_parts, full_parts, embedder)
+    chosen, rest, note = choose_passages(query, abstract_parts, full_parts, embedder, mode)
     record.passages = chosen
     record.extra_passages = rest
     if note:
