@@ -320,3 +320,45 @@ The check runs right after matching in each citation's branch.
 **Limit found live:** 13 of 19 papers were "not checked", mostly because the
 Matcher picked the arXiv version (arXiv DOI). Preferring a publisher DOI when
 both versions exist would help; not done.
+
+## Part 6: Critic loop (step 10)
+
+- Wired as a LangGraph conditional edge after "collect": the Critic chooses
+  records, sends each one ("Send") to a "recheck" node once, then "merge".
+  A record that already had 2 rounds is never chosen again.
+- Reasons for a second round (from the run request): "cannot tell" with
+  unused passages; low confidence; "supported" without a real quote.
+- Second round: the next-best passages (`extra_passages`, never the same
+  ones) ranked again with a short keyword query made from the claim (topic
+  words, at most 12; no LLM, because the rule needs none).
+- The second answer is kept only if it has a real quote (the same quote
+  check as the Judge); otherwise the first answer stays, with a note. So the
+  Critic cannot make "supported" or "contradicted" without a real quote.
+- Cap: floor(25% x first-round Judge calls), and never more than the Groq
+  budget allows (2 requests per round). With fewer than 4 judged citations
+  this is 0, so small drafts get no second round (honest, but worth knowing).
+- `rounds` is stored in the record (1 = judged once, 2 = Critic round).
+
+## Part 7: Reporter and API (step 11)
+
+- Reporter: counts (incl. "retraction not checked"), "cannot tell" rate over
+  supported + contradicted + cannot tell, requests used, a warning when a
+  rate limit or the budget stopped a step, and all records sorted for human
+  review: retracted, contradicted, could not verify, error, low confidence,
+  cannot tell, supported. A fixed notice says the results are flags for a
+  human and not a judgement about any author.
+- API: a NEW router (backend/citecheck/api.py) in a NEW small app
+  (backend/citecheck_app.py, run with `uvicorn citecheck_app:app --port 8001`),
+  so the old main.py and its endpoints are untouched. Other option: two lines
+  in main.py to include the router; left for the team (step 12).
+- Upload: JSON with "text", or "filename" + "file_base64" (.txt/.docx only),
+  see CONFLICTS 8. python-docx 1.2.0 installed and added to requirements.txt.
+- Limits: 200,000 characters of text, 2 MB per file, 50 jobs kept in memory
+  (the oldest finished job is forgotten). One job runs at a time (rate limits).
+- Progress: polling (GET /jobs/{id} gives done/total and one event per
+  citation). The old WebSocket code is tied to the old pipeline's agent
+  names; polling needs no new code on the server and is easy to test.
+- Errors: short messages only ("the check failed (KeyError)"); no tracebacks,
+  no settings, no keys. A failing citation is an "error" record, the job
+  still finishes.
+- Jobs are kept in memory, like the old app's sessions: a restart loses them.

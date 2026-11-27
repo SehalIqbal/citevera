@@ -283,4 +283,5 @@ def judge_record(record: CitationRecord, llm=None) -> CitationRecord:
     record.evidence_quote = result["quote"]
     record.confidence = result["confidence"]
     record.status = "judged"
+    record.rounds = 1
     return record

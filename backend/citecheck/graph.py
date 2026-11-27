@@ -1,14 +1,16 @@
 """
-The LangGraph pipeline (build step 8): Finder -> one branch per citation
-(Matcher -> Retriever -> Judge) -> collect.
+The LangGraph pipeline: Finder -> one branch per citation (Matcher ->
+Retraction Checker -> Retriever -> Judge) -> collect -> Critic -> (one more
+round for some citations) -> END.
 
-    find ──► check (citation 1) ──┐
-         ├─► check (citation 2) ──┼─► collect ──► END
-         └─► check (citation 3) ──┘
+    find ──► check (citation 1) ──┐                 ┌─► recheck (citation k) ─┐
+         ├─► check (citation 2) ──┼─► collect ──►───┤                         ├─► merge ─► END
+         └─► check (citation 3) ──┘   (critic edge) └─────────── (none) ──────┴─────────► END
 
 - At most MAX_PARALLEL branches run at the same time (rate limits).
 - An error in one citation sets that record's status to "error" with a note;
   the other citations go on.
+- The Critic (a conditional edge) sends at most 25% extra Judge rounds back.
 Main function: run_pipeline(draft_text) -> list of CitationRecord.
 """
 import operator
@@ -17,7 +19,8 @@ from typing import Annotated, TypedDict
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Send
 
-from citecheck import finder, finder_backup, judge, matcher, retriever
+from citecheck import (critic, finder, finder_backup, judge, matcher, retraction_checker,
+                       retriever)
 from citecheck.log import get_logger
 from citecheck.record import CitationRecord
 
@@ -25,11 +28,14 @@ logger = get_logger("graph")
 
 MAX_PARALLEL = 3
 
-# The three steps for one citation. Tests replace them with fakes.
+# The steps. Tests replace them with fakes; a missing step is skipped.
 DEFAULT_SERVICES = {"match": matcher.match_record,
+                    "retraction": retraction_checker.check_record,
                     "retrieve": retriever.retrieve,
                     "judge": judge.judge_record,
-                    "backup": finder_backup.ask}
+                    "backup": finder_backup.ask,
+                    "critic": critic.second_round,
+                    "rounds_left": critic.groq_rounds_left}
 
 
 class PipelineState(TypedDict):
@@ -38,6 +44,7 @@ class PipelineState(TypedDict):
     records: list
     # Each branch adds (index, record); operator.add joins the lists.
     done: Annotated[list, operator.add]
+    rechecked: Annotated[list, operator.add]
 
 
 def find_node(state: PipelineState) -> dict:
@@ -56,17 +63,21 @@ def send_branches(state: PipelineState):
 
 
 def check_node(branch: dict) -> dict:
-    """Matcher -> Retriever -> Judge for ONE citation. Never raises."""
+    """Matcher -> Retraction Checker -> Retriever -> Judge for ONE citation. Never raises."""
     record: CitationRecord = branch["record"]
     services = branch["services"]
     try:
-        for step in ("match", "retrieve", "judge"):
-            record = services[step](record)
+        for step in ("match", "retraction", "retrieve", "judge"):
+            if step in services:
+                record = services[step](record)
     except Exception as error:   # one bad citation must not stop the others
         record.status = "error"
         record.notes.append(f"pipeline error in this citation: {type(error).__name__}")
         logger.warning("citation %d failed: %s", branch["index"] + 1, type(error).__name__)
     logger.info("citation %d: %s", branch["index"] + 1, record.verdict or record.status)
+    progress = services.get("progress")
+    if progress:
+        progress(branch["index"], record)   # for the API's progress view
     return {"done": [(branch["index"], record)]}
 
 
@@ -76,15 +87,53 @@ def collect_node(state: PipelineState) -> dict:
     return {"records": ordered}
 
 
+def critic_edge(state: PipelineState):
+    """The Critic's conditional edge: "recheck" branches, or END."""
+    services = state["services"]
+    if "critic" not in services:
+        return END
+    rounds_left = services["rounds_left"]() if "rounds_left" in services else 0
+    chosen = critic.choose(state["records"], rounds_left)
+    if not chosen:
+        return END
+    logger.info("critic: %d citations get a second round", len(chosen))
+    return [Send("recheck", {"index": index, "reason": reason,
+                             "record": state["records"][index], "services": services})
+            for index, reason in chosen]
+
+
+def recheck_node(branch: dict) -> dict:
+    """The second round for ONE citation. Never raises."""
+    record: CitationRecord = branch["record"]
+    try:
+        record = branch["services"]["critic"](record, branch["reason"])
+    except Exception as error:
+        record.notes.append(f"critic error in this citation: {type(error).__name__}; "
+                            "kept the first answer")
+    return {"rechecked": [(branch["index"], record)]}
+
+
+def merge_node(state: PipelineState) -> dict:
+    """Put the second-round records back in their places."""
+    records = list(state["records"])
+    for index, record in state["rechecked"]:
+        records[index] = record
+    return {"records": records}
+
+
 def build_graph():
     graph = StateGraph(PipelineState)
     graph.add_node("find", find_node)
     graph.add_node("check", check_node)
     graph.add_node("collect", collect_node)
+    graph.add_node("recheck", recheck_node)
+    graph.add_node("merge", merge_node)
     graph.add_edge(START, "find")
     graph.add_conditional_edges("find", send_branches, ["check", "collect"])
     graph.add_edge("check", "collect")
-    graph.add_edge("collect", END)
+    graph.add_conditional_edges("collect", critic_edge, ["recheck", END])
+    graph.add_edge("recheck", "merge")
+    graph.add_edge("merge", END)
     return graph.compile()
 
 
@@ -92,6 +141,6 @@ def run_pipeline(draft_text: str, services: dict | None = None,
                  max_parallel: int = MAX_PARALLEL) -> list[CitationRecord]:
     """Check every citation in a draft and return the records."""
     state = {"draft": draft_text, "services": services or DEFAULT_SERVICES,
-             "records": [], "done": []}
+             "records": [], "done": [], "rechecked": []}
     result = build_graph().invoke(state, config={"max_concurrency": max_parallel})
     return result["records"]
