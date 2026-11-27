@@ -1,325 +1,167 @@
-# ResearchFlow — Multi-Agent Research Assistant
+# Agentic Citation Verification
 
-> An advanced AI-powered research assistant that synthesizes academic literature through a coordinated multi-agent pipeline, leveraging LangGraph orchestration, Retrieval-Augmented Generation (RAG), and Groq LLMs to answer complex research questions comprehensively.
+A multi-agent system (LangGraph) that checks the citations in a draft. For every
+citation it asks three questions:
 
-## Table of Contents
+1. **Does the cited paper really exist?** (it is matched to a real paper)
+2. **Has it been retracted?** (Crossref / Retraction Watch data)
+3. **Does it support the sentence that cites it?** (supported / contradicted / cannot tell)
 
-- [Overview](#overview)
-- [Features](#features)
-- [Architecture](#architecture)
-- [Installation](#installation)
-- [Configuration](#configuration)
-- [Quick Start](#quick-start)
-- [Agent Descriptions](#agent-descriptions)
-- [RAG Pipeline](#rag-pipeline)
-- [Evaluation & Benchmarking](#evaluation--benchmarking)
-- [Project Structure](#project-structure)
+The results are **flags for a human to review**. They are not a judgement about any
+author, and a flag can be wrong.
 
----
+"Cannot tell" means that the text we could read (abstract and open full text)
+does not settle the question. It is **not** the same as "unsupported", and we
+report how often it happens.
 
-## Overview
-
-**ResearchFlow** (Multi-Agent Research Assistant) is a sophisticated AI system designed to answer complex research questions by:
-
-1. **Planning** — decomposing research queries into sub-questions and search strategies
-2. **Searching** academic databases (ArXiv, Semantic Scholar) for relevant papers with citation graph traversal
-3. **Deep Research** — optionally downloading and parsing full PDFs for richer context
-4. **Summarizing** key findings from multiple sources concurrently
-5. **Critically analyzing** the literature for gaps, weaknesses, and consensus
-6. **Synthesizing** a comprehensive, well-cited academic report grounded in RAG-retrieved context
-7. **Validating** all inline citations against source papers
-
-### Key Differentiators
-
-- **LangGraph orchestration**: StateGraph-based pipeline with parallel fan-out/fan-in and conditional feedback loops
-- **7 specialized agents**: Planner → Searcher → RAG ‖ Summarizer → Critic → Writer → Citation Validator
-- **Hybrid RAG**: FAISS dense + BM25 sparse retrieval with cross-encoder reranking and reciprocal rank fusion
-- **Deep research mode**: Full PDF text extraction for top papers using pypdf
-- **Feedback loop**: Critic assesses confidence and triggers re-search when coverage is insufficient
-- **WebSocket streaming**: Real-time agent progress via structured `AgentProgress` events
-- **Groq-powered**: Fast inference with llama-3.3-70b-versatile via Groq API
-- **React dashboard**: Modern React/Vite frontend with live pipeline visualization
-
----
-
-## Features
-
-### Core Capabilities
-
-- **Research Planning**: LLM-powered query decomposition into sub-questions and optimized search keywords
-- **Parallel Paper Retrieval**: ArXiv + Semantic Scholar searched simultaneously with citation graph traversal
-- **Deep Research Mode**: Downloads and parses PDFs (top 3 papers) for full-text RAG indexing
-- **Hybrid RAG Index**: FAISS dense vectors + BM25 sparse matching + cross-encoder reranking
-- **Concurrent Summarization**: All papers summarized in parallel via `asyncio.gather`
-- **Critical Analysis**: Identifies gaps, methodological weaknesses, consensus, and contradictions
-- **RAG-Grounded Synthesis**: Final report uses retrieved chunks to prevent hallucination
-- **Citation Validation**: Post-hoc verification that all inline citations are grounded in source papers
-- **Confidence-Based Refinement**: Automatic re-search when literature coverage is below threshold
-- **Performance Evaluation**: ROUGE and BLEU metrics comparing multi-agent vs single-LLM baselines
-
-### Quality Features
-
-- Fuzzy deduplication of papers across ArXiv and Semantic Scholar
-- Index persistence and cache-aware rebuilding
-- Rate limiting with exponential backoff for ArXiv
-- Structured error handling with graceful fallbacks
-- In-memory LRU session store
-
----
-
-## Architecture
-
-### Pipeline Flow
+## How it works
 
 ```
-User Query
-    │
-    ▼
-┌─────────────────────────────────┐
-│  1. Planner Agent               │  Decomposes query → sub-questions + keywords
-└─────────┬───────────────────────┘
-          ▼
-┌─────────────────────────────────┐
-│  2. Searcher Agent              │  ArXiv ‖ Semantic Scholar + citation graph
-│     (+ Deep Research PDFs)      │  Optional full-text PDF extraction
-└─────────┬───────────────────────┘
-          ├──────────────┐
-          ▼              ▼
-┌──────────────┐  ┌──────────────┐
-│ 3. RAG       │  │ 4. Summarizer│  ← Parallel fan-out / fan-in
-│ FAISS+BM25   │  │  Concurrent  │
-│ +Reranking   │  │  per-paper   │
-└──────┬───────┘  └──────┬───────┘
-       └────────┬────────┘
-                ▼
-┌─────────────────────────────────┐
-│  5. Critic Agent                │  Critique ‖ Consensus + Confidence scoring
-│     Confidence ≥ 0.7? ────────────→ Proceed to Writer
-│     Confidence < 0.7? ────────────→ Refine keywords → loop back to Searcher
-└─────────┬───────────────────────┘
-          ▼
-┌─────────────────────────────────┐
-│  6. Writer Agent                │  RAG-grounded academic synthesis
-└─────────┬───────────────────────┘
-          ▼
-┌─────────────────────────────────┐
-│  7. Citation Validator          │  Verify inline citations against papers
-└─────────┬───────────────────────┘
-          ▼
-    Final Report
+draft text (.txt / .docx / pasted)
+   │
+   ▼
+Finder ─ finds each citing sentence and its reference entry
+   │      (rules for numbered [1] and author-year (Smith, 2020) styles;
+   │       an LLM backup only for citations the rules cannot read)
+   ▼
+one branch per citation (at most 3 at the same time)
+   ├─ Matcher ─ finds the real paper: OpenAlex → Crossref → arXiv → Semantic Scholar
+   │            (accepted only if title, first author and year fit; else "could not verify")
+   ├─ Retraction Checker ─ looks the DOI up in Crossref's retraction data
+   ├─ Retriever ─ abstract + open full text, cut into short passages,
+   │              ranked by keywords (BM25) and meaning (a local embedding model)
+   └─ Judge ─ an LLM gives supported / contradicted / cannot tell + a quote,
+              which must really appear in the passages
+   ▼
+Critic ─ gives a few unclear citations one more round with new passages
+   ▼
+Reporter ─ counts, the "cannot tell" rate, and all citations in review order
 ```
 
-### LangGraph State Machine
+## Setup on Windows
 
-The pipeline is orchestrated using **LangGraph's `StateGraph`** with:
-- **Nodes**: Each agent is a graph node receiving typed `GraphState` and returning delta updates
-- **Fan-out / Fan-in**: RAG and Summarizer run in parallel after Searcher, converging before Critic
-- **Conditional Edge**: Critic routes to either `refine` (loop back) or `writer` (proceed)
-- **Progress Streaming**: Callbacks passed via `RunnableConfig` for WebSocket updates
+You need Python 3.12 and Node.js 18 or newer.
 
-### Technology Stack
+```powershell
+# Backend
+cd backend
+python -m venv venv
+.\venv\Scripts\activate
+pip install -r requirements.txt
+pip install -r requirements-dev.txt      # only for the tests (pytest)
+copy env.example .env                     # then fill in your own values in .env
 
-| Component | Technology | Purpose |
-|-----------|-----------|---------|
-| **Orchestration** | LangGraph StateGraph | Pipeline coordination with parallel branches |
-| **LLM** | Groq (llama-3.3-70b-versatile) | Language understanding and generation |
-| **Search** | ArXiv API, Semantic Scholar API | Academic paper retrieval + citation graphs |
-| **Dense Retrieval** | FAISS + Sentence Transformers (all-mpnet-base-v2) | Semantic similarity search |
-| **Sparse Retrieval** | BM25 (rank_bm25) | Keyword-based matching |
-| **Reranking** | CrossEncoder (ms-marco-MiniLM-L-6-v2) | Result reranking via cross-encoder |
-| **PDF Parsing** | pypdf | Full-text extraction for deep research |
-| **Backend** | FastAPI + WebSocket | REST API + real-time streaming |
-| **Frontend** | React + Vite | Interactive research dashboard |
-| **Evaluation** | ROUGE, BLEU, NLTK | Response quality metrics |
-
----
-
-## Installation
-
-### Prerequisites
-
-- Python 3.9+
-- Node.js 18+ (for frontend)
-- Groq API key: [https://console.groq.com/keys](https://console.groq.com/keys)
-- (Optional) Semantic Scholar API key: [https://www.semanticscholar.org/product/api](https://www.semanticscholar.org/product/api)
-
-### Backend Setup
-
-1. Navigate to the backend directory:
-   ```bash
-   cd backend
-   ```
-2. Create and activate a Python virtual environment:
-   ```bash
-   python -m venv venv
-   # On Windows:
-   venv\Scripts\activate
-   # On macOS/Linux:
-   source venv/bin/activate
-   ```
-3. Install the required dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-### Frontend Setup
-
-1. Navigate to the frontend directory:
-   ```bash
-   cd frontend
-   ```
-2. Install the frontend dependencies:
-   ```bash
-   npm install
-   ```
-
----
-
-## Configuration
-
-1. In the `backend` directory, copy the environment variables template file:
-   ```bash
-   cp env.example .env
-   ```
-2. Edit `.env` to configure your settings, especially the required Groq key:
-   - `GROQ_API_KEY`: Your Groq API key (Required)
-   - `SEMANTIC_SCHOLAR_API_KEY`: Your Semantic Scholar API key (Optional)
-
----
-
-## Quick Start
-
-1. **Start the FastAPI Backend**:
-   From the `backend` directory (with your virtual environment active), run:
-   ```bash
-   uvicorn main:app --reload
-   ```
-   The backend API will start at `http://localhost:8000`.
-
-2. **Start the React Frontend**:
-   From the `frontend` directory, run:
-   ```bash
-   npm run dev
-   ```
-   The frontend development server will start at `http://localhost:5173`. Open this URL in your web browser to access the research dashboard.
-
----
-
-## Agent Descriptions
-
-### 1. Planner Agent (`backend/agents/planner.py`)
-Decomposes the research query into 2-4 sub-questions and generates 3-5 optimized search keywords for academic databases.
-
-### 2. Searcher Agent (`backend/agents/searcher.py`)
-Retrieves papers from **ArXiv** and **Semantic Scholar** in parallel, performs citation graph traversal on top results, applies fuzzy deduplication. In **deep research mode**, downloads and parses PDFs (top 3 papers) using pypdf to extract full text.
-
-### 3. RAG Pipeline (`backend/agents/rag.py`)
-Builds a hybrid retrieval index:
-- **Semantic chunking**: Paragraph-aware splitting (~300 words per chunk)
-- **Dense retrieval**: FAISS index with all-mpnet-base-v2 embeddings
-- **Sparse retrieval**: BM25 keyword matching
-- **Reciprocal Rank Fusion**: Combines dense + sparse rankings
-- **Cross-encoder reranking**: Final reranking with ms-marco-MiniLM
-- **Cache-aware**: Persists index to disk and reuses when paper set unchanged
-
-### 4. Summarizer Agent (`backend/agents/summarizer.py`)
-Generates structured summaries for each paper concurrently (Core Contribution, Methodology, Key Results, Relevance).
-
-### 5. Critic Agent (`backend/agents/critic.py`)
-Runs critique and consensus analysis in parallel, then assesses confidence (0.0–1.0). If below threshold, suggests refinement keywords for re-search.
-
-### 6. Writer Agent (`backend/agents/writer.py`)
-Produces a comprehensive academic synthesis report with Introduction, Literature Review, Critical Analysis, Conclusion, and APA References — grounded in RAG context.
-
-### 7. Citation Validator (`backend/agents/citation_validator.py`)
-Extracts inline citations from the final report and verifies each is grounded in retrieved papers with confidence scores.
-
----
-
-## RAG Pipeline
-
-### Hybrid Retrieval Architecture
-
-```
-Query → Embed → FAISS L2 Search ──┐
-                                   ├── Reciprocal Rank Fusion → Cross-Encoder Reranking → Top-K
-Query → Tokenize → BM25 Scores ──┘
+# Frontend
+cd ..\frontend
+npm install
 ```
 
-**Key Features:**
-- **FAISS dense index** (with numpy cosine similarity fallback)
-- **BM25 sparse index** via rank_bm25
-- **Cross-encoder reranking** for precision on top candidates
-- **Index persistence**: Saved to `backend/data/faiss_index.pkl`, auto-loaded on startup
-- **Cache-aware rebuild**: Skips rebuilding when paper fingerprint unchanged
+### Settings in `backend/.env` (names only; never share the values)
 
----
+| Variable | Needed? | What it is |
+|---|---|---|
+| `GROQ_API_KEY` | yes | your Groq API key |
+| `GROQ_MODEL` | yes | the Groq model name (there is no default on purpose) |
+| `SEMANTIC_SCHOLAR_API_KEY` | no | a free Semantic Scholar key; without one, Semantic Scholar is asked last |
+| `CITECHECK_CONTACT_EMAIL` | no | a contact email for Crossref's "polite pool" |
+| `CITECHECK_LOG_LEVEL` | no | `INFO` (default) or `DEBUG` |
 
-## Evaluation & Benchmarking
+Leave optional values empty (a placeholder text is treated as empty). The `.env`
+file is ignored by Git; never commit it.
 
-### Metrics
-- **ROUGE-1 / ROUGE-2 / ROUGE-L**: N-gram overlap with ground truth
-- **BLEU**: Precision-based similarity
-- **Response length**: Word count comparison
+### Models
 
-### Running Evaluations
+- The Judge uses the Groq model you set in `GROQ_MODEL`. The free tier's rate
+  limits are small, so long drafts can be slow or stop with a clear note.
+- The Retriever uses the local embedding model `all-mpnet-base-v2`
+  (sentence-transformers). The library downloads it once; after that it is used
+  from the local cache.
 
-Via API:
-```bash
-POST /api/evaluate
-{
-  "query": "How does Chain-of-Thought prompting improve LLM reasoning?",
-  "ground_truth": "Chain-of-Thought prompting..."
-}
+## Running it
+
+```powershell
+# Backend API (port 8001), from backend/ with the venv active
+uvicorn citecheck_app:app --port 8001
+
+# Frontend, from frontend/
+npm run dev
 ```
 
-Benchmark queries are in `benchmark.json`.
+Open http://localhost:5173 and choose **Check citations**. Paste a draft (with its
+reference list) or upload a .txt or .docx file.
 
----
+API (for other tools): `POST /api/citecheck/jobs` (JSON text),
+`POST /api/citecheck/jobs/upload` (file), `GET /api/citecheck/jobs/{id}`,
+`GET /api/citecheck/jobs/{id}/report`.
 
-## Project Structure
+## Checks and tests (offline: no network, no model calls)
 
+```powershell
+cd backend
+python run_all_checks.py           # all check scripts, one line each
+python -m pytest tests -q          # the same checks plus a few direct tests
+cd ..\frontend
+npm run lint
+npm run build
+node scripts\check_citecheck_api.mjs   # the page's service module against a FAKE-data server
 ```
-Multi-Agent-Research-Assistant/
-├── backend/
-│   ├── main.py                    # FastAPI entry point
-│   ├── requirements.txt           # Python dependencies
-│   ├── .env                       # Environment configuration
-│   │
-│   ├── agents/
-│   │   ├── base.py                # BaseAgent abstract class
-│   │   ├── planner.py             # Query decomposition + keyword generation
-│   │   ├── searcher.py            # ArXiv + Semantic Scholar + deep research
-│   │   ├── rag.py                 # Hybrid FAISS+BM25 RAG pipeline
-│   │   ├── summarizer.py          # Concurrent paper summarization
-│   │   ├── critic.py              # Critical analysis + confidence scoring
-│   │   ├── writer.py              # RAG-grounded academic synthesis
-│   │   └── citation_validator.py  # Post-hoc citation verification
-│   │
-│   ├── core/
-│   │   ├── config.py              # Pydantic Settings + Groq LLM factory
-│   │   ├── state.py               # GraphState, PipelineState, AgentProgress models
-│   │   └── session_store.py       # In-memory LRU session store
-│   │
-│   ├── pipeline/
-│   │   ├── orchestrator.py        # LangGraph StateGraph pipeline
-│   │   └── evaluator.py           # ROUGE/BLEU evaluation framework
-│   │
-│   ├── api/
-│   │   ├── routes.py              # REST API endpoints
-│   │   └── websocket.py           # WebSocket real-time streaming
-│   │
-│   └── data/
-│       └── faiss_index.pkl        # Persisted RAG index (auto-generated)
-│
-├── frontend/                      # React + Vite frontend
-│   ├── src/
-│   │   ├── components/            # UI components (AgentPipeline, PaperGrid, etc.)
-│   │   ├── hooks/                 # useResearch, useWebSocket hooks
-│   │   ├── pages/                 # ResearchPage, HistoryPage, EvaluationPage
-│   │   └── services/              # API client
-│   └── ...
-│
-├── benchmark.json                 # Evaluation benchmark queries
-└── README.md
+
+Each check script can also be run alone, for example `python -m citecheck.check_finder`.
+Some have a `live` mode that makes a few real requests (see the top of each file).
+
+## Benchmark and evaluation
+
+```powershell
+# from the project root, with the backend venv
+backend\venv\Scripts\python.exe benchmark\build_benchmark.py papers   # choose papers (fixed seed)
+backend\venv\Scripts\python.exe benchmark\build_benchmark.py a        # Set A: automatic pairs
+backend\venv\Scripts\python.exe benchmark\build_benchmark.py b        # Set B: rows to label by hand
+backend\venv\Scripts\python.exe benchmark\build_benchmark.py c        # Set C: retraction test
+backend\venv\Scripts\python.exe benchmark\load.py                     # validate and count
+backend\venv\Scripts\python.exe benchmark\evaluate.py --set a --limit 3 --max-calls 25
+backend\venv\Scripts\python.exe benchmark\evaluate.py --set c
 ```
+
+- **Set A** pairs a real citing sentence with the abstract of the paper it cites
+  ("supported (assumed)") and with the abstract of an unrelated paper ("wrong (by
+  construction)"). These labels are automatic and not checked by a human.
+- **Set B** (`benchmark/to_label.csv`) has empty label columns for people to fill
+  in; see `benchmark/LABELLING_GUIDE.md`.
+- **Set C** lists retracted and non-retracted DOIs taken from Crossref itself, so
+  it tests that the lookup works, not that the retraction data is complete.
+- No price is assumed: fill in `benchmark/prices.json` to get a cost per document.
+  See `EVALUATION_PLAN.md` for what a full run needs.
+
+## Limits (please read)
+
+- Results are flags for a human. "Cannot tell" is common when only the abstract
+  is available; paywalled full text is never read.
+- Matching uses public indexes; a paper missing from all of them is "could not
+  verify", and PDF text errors in a reference can still break a match.
+- Many arXiv-only papers cannot be checked for retraction (their DOIs are not in Crossref).
+- All numbers so far come from small samples. The Gate 2 pilot labels were
+  proposed by an AI assistant and the Set A labels are automatic; neither was
+  checked by a human.
+- Free-tier rate limits can stop a step; the report then shows a warning.
+- English drafts only; numbered and author-year citation styles only.
+
+## AI use
+
+This project was built with help from an AI coding assistant (Claude Code). Every
+step and what the assistant did is logged in `AI_LOG.md`; choices are explained
+in `DECISIONS.md`.
+
+## Folder map
+
+| Folder / file | What it holds |
+|---|---|
+| `backend/citecheck/` | the citation checker: finder, author_year, finder_backup, matcher, sources, openalex, webcache, retriever, judge, critic, retraction_checker, graph, reporter, api, budget, fakes, and the `check_*.py` scripts |
+| `backend/citecheck_app.py` | the API app (port 8001) |
+| `backend/core/config.py` | settings read from `backend/.env` |
+| `backend/tests/` | the pytest suite |
+| `backend/run_all_checks.py` | all offline checks in one command |
+| `frontend/src/pages/CheckPage.jsx`, `frontend/src/components/citecheck/`, `frontend/src/services/citecheck.js` | the "Check citations" page |
+| `benchmark/` | benchmark builder, loader, evaluation, labelling guide, small data files |
+| `pilot/` | the Gate 2 accuracy pilot and its report |
+| `DECISIONS.md`, `RUN_REPORT*.md`, `AI_LOG.md` | decisions, run reports and the AI-use log |
+| `backend/agents/`, `backend/pipeline/`, `backend/api/`, `backend/main.py`, older frontend pages, `benchmark.json` | earlier starter code that is not part of the citation checker (kept for now) |

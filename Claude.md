@@ -86,8 +86,18 @@ Scope OUT: paywalled full text, arbitrary PDF layout parsing, non-English.
 - Step 10 DONE (Critic loop): critic.py, conditional edge in graph.py. Check: check_critic
 - Step 11 DONE (Reporter + API, backend only): reporter.py, api.py,
   backend/citecheck_app.py (run: uvicorn citecheck_app:app --port 8001). Check: check_api
-- All checks run from backend/ as python -m citecheck.<check name>.
-- NEXT: step 12 (dashboard result cards), not started. Read RUN_REPORT_2.md first.
+- Step 12 DONE (dashboard): frontend page "Check citations" (CheckPage.jsx,
+  components/citecheck/, services/citecheck.js). Check: node scripts/check_citecheck_api.mjs
+- Step 13 DONE WITH PROBLEMS (benchmark): benchmark/ (Set A 200 auto pairs,
+  Set B 60 rows NOT YET LABELLED by a human, Set C 30+30 retraction DOIs).
+  Set A labels are automatic and often too strong (see RUN_REPORT_3.md).
+- Step 14 DONE WITH PROBLEMS (evaluation scripts): benchmark/evaluate.py works
+  (smoke run only); the FULL evaluation is NOT RUN (see EVALUATION_PLAN.md).
+- Step 15 DONE (tests, README, cleanup): python run_all_checks.py and
+  python -m pytest tests -q (from backend/); README.md replaced. Old files kept.
+- All checks run from backend/: python run_all_checks.py (or one: python -m citecheck.<name>).
+- NEXT: by hand: label Set B, decide the evaluation option, then step 16.
+  Read RUN_REPORT_3.md first.
 
 ## 5. Build order (one step at a time, finish and test each)
 1. Get old code running (DONE)
@@ -96,8 +106,9 @@ Scope OUT: paywalled full text, arbitrary PDF layout parsing, non-English.
 4. Finder (DONE)   5. Matcher (DONE)   6. Retriever (DONE)   7. Judge (DONE)
 8. Wire into the LangGraph graph (parallel per citation) (DONE)
 9. Retraction Checker (DONE)   10. Critic loop (DONE)   11. Reporter + API (DONE)
-12. Dashboard result cards   13. Benchmark   14. Evaluation scripts
-15. Tests and cleanup (replace old README and benchmark.json)
+12. Dashboard result cards (DONE)   13. Benchmark (DONE WITH PROBLEMS: Set B not labelled)
+14. Evaluation scripts (DONE WITH PROBLEMS: full run not done)
+15. Tests and cleanup (DONE; old benchmark.json and old code kept, see RUN_REPORT_3.md)
 16. Report and demo
 
 ## 6. Setup facts

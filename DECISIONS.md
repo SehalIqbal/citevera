@@ -501,3 +501,12 @@ both versions exist would help; not done.
   said "cannot tell" on all 3 (two are method-use sentences, see
   EVALUATION_PLAN.md). Retraction set: 60 of 60 checked, all correct, which
   is expected because the labels come from the same Crossref data.
+
+## Part E: step 15
+
+- pytest suite (backend/tests/test_checks.py) runs every check script plus 9
+  direct tests; `python run_all_checks.py` prints one line per script. Both offline.
+- README.md replaced (no old project name, variable names only, limits and AI-use note).
+- requirements.txt: python-docx, python-multipart, httpx (used directly) listed;
+  requirements-dev.txt: pytest. `pip check` clean. env.example: optional values empty.
+- No old file deleted; see RUN_REPORT_3.md for the list and suggestions.
