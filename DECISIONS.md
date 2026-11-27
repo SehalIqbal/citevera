@@ -92,3 +92,20 @@ the helper waits 20 seconds when it is missing.
 - A new optional field `openalex_id` was added to MatchedPaper so the
   Retriever can fetch the abstract.
 - Requests: at least 1 second apart (the run's rule; the docs allow 10/s).
+
+## Part 2: Retriever (step 6)
+
+- **Source:** the OpenAlex abstract only. The Matcher saves the work it found
+  in the cache, so the Retriever usually needs no new request.
+- **Open-access full text: NOT done.** It would mean downloading and parsing
+  PDFs of unknown layout, which PROJECT_CONTEXT.md puts out of scope
+  ("arbitrary PDF layout parsing"). Not simple, so left out.
+- **Passages:** whole sentences grouped up to 60 words; at most 4 passages
+  (about 240 words) per citation, to keep each Judge prompt small (Groq's
+  8K tokens per minute, see Part 3). Longer abstracts keep the 4 passages that
+  share the most topic words with the citing sentence, in their original order.
+- **Ranking:** shared-word count only (keyword overlap), see CONFLICTS 3. The
+  citing SENTENCE is used, not the clause (the clause function belongs to the
+  Judge); with only 4 passages kept, this rarely changes the result.
+- **Missing abstract:** a note "no abstract available: the Judge must answer
+  cannot tell"; the Judge answers "cannot tell" without a Groq call.
