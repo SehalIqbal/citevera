@@ -70,18 +70,24 @@ Scope OUT: paywalled full text, arbitrary PDF layout parsing, non-English.
 - Step 3 DONE (project skeleton): new code is in backend/citecheck/ (agent
   placeholders, logging, citation record, rate-limit helper). Check it from
   backend/ with: python -m citecheck.check_skeleton
-- Step 4 DONE (Finder): backend/citecheck/finder.py and author_year.py,
-  numbered and author-year styles, rules only. Check: python -m citecheck.check_finder
-- Step 5 DONE (Matcher): backend/citecheck/matcher.py + openalex.py (OpenAlex
-  only). Check: python -m citecheck.check_matcher (add "live" for OpenAlex).
-- Step 6 DONE (Retriever): backend/citecheck/retriever.py (abstract only).
-  Check: python -m citecheck.check_retriever (add "live" for OpenAlex).
-- Step 7 DONE (Judge): backend/citecheck/judge.py. Regression on the 31 pilot
-  rows: 30/31 (labels not checked by a human). Check: python -m citecheck.check_judge
-- Step 8 DONE (graph): backend/citecheck/graph.py, run_pipeline(draft_text),
-  one LangGraph branch per citation, at most 3 at a time. Check: python -m citecheck.check_graph
-- Known problem: the Retriever can drop the evidence passage (RUN_REPORT.md).
-- NEXT: step 9 (Retraction Checker), not started. Read RUN_REPORT.md first.
+- Step 4 DONE (Finder): backend/citecheck/finder.py and author_year.py, rules
+  for numbered and author-year styles, plus an LLM backup (finder_backup.py)
+  for citations the rules cannot read. Checks: check_finder, check_finder_backup
+- Step 5 DONE (Matcher): matcher.py + sources.py, cascade OpenAlex -> Crossref
+  -> Semantic Scholar -> arXiv. Check: check_matcher. Semantic Scholar was
+  rate limited in run 2 (no key); its live checks are NOT RUN.
+- Step 6 DONE (Retriever): retriever.py, abstract + open full text, hybrid
+  BM25 + local embeddings. Check: check_retriever
+- Step 7 DONE (Judge): judge.py. Regression on the 31 pilot rows: 31/31 after
+  the run-2 upgrades (labels not checked by a human). Check: check_judge
+- Step 8 DONE (graph): graph.py, run_pipeline(draft_text). Check: check_graph
+- Step 9 DONE (Retraction Checker): retraction_checker.py (Crossref /
+  Retraction Watch). Check: check_retraction. Many arXiv DOIs cannot be checked.
+- Step 10 DONE (Critic loop): critic.py, conditional edge in graph.py. Check: check_critic
+- Step 11 DONE (Reporter + API, backend only): reporter.py, api.py,
+  backend/citecheck_app.py (run: uvicorn citecheck_app:app --port 8001). Check: check_api
+- All checks run from backend/ as python -m citecheck.<check name>.
+- NEXT: step 12 (dashboard result cards), not started. Read RUN_REPORT_2.md first.
 
 ## 5. Build order (one step at a time, finish and test each)
 1. Get old code running (DONE)
@@ -89,7 +95,7 @@ Scope OUT: paywalled full text, arbitrary PDF layout parsing, non-English.
 3. Project skeleton (config with model switch, logging; maybe rename folders) (DONE)
 4. Finder (DONE)   5. Matcher (DONE)   6. Retriever (DONE)   7. Judge (DONE)
 8. Wire into the LangGraph graph (parallel per citation) (DONE)
-9. Retraction Checker   10. Critic loop   11. Reporter + API
+9. Retraction Checker (DONE)   10. Critic loop (DONE)   11. Reporter + API (DONE)
 12. Dashboard result cards   13. Benchmark   14. Evaluation scripts
 15. Tests and cleanup (replace old README and benchmark.json)
 16. Report and demo

@@ -1,0 +1,195 @@
+"""
+Check the Reporter and the API (FastAPI test client; no server needed).
+Run from backend/:
+  python -m citecheck.check_api        offline checks, all services FAKE
+  python -m citecheck.check_api live   also ONE live run through the API on the
+                                       made-up 3-citation draft (at most 12 Groq calls)
+"""
+import base64
+import io
+import logging
+import sys
+
+from fastapi.testclient import TestClient
+
+from citecheck import api, budget, reporter
+from citecheck.check_graph import FAKE_DRAFT, LIVE_DRAFT, fake_services
+from citecheck.record import CitationRecord
+
+MAX_LIVE_CALLS = 12
+
+
+def client() -> TestClient:
+    from citecheck_app import app
+    return TestClient(app)
+
+
+def start(body: dict) -> tuple[int, dict]:
+    response = client().post("/api/citecheck/jobs", json=body)
+    return response.status_code, response.json()
+
+
+def finished_report(body: dict) -> dict:
+    """Start a job and read its report. The test client runs the background
+    job before it returns, so the job is already done here."""
+    status, answer = start(body)
+    assert status == 200, answer
+    job = client().get(f"/api/citecheck/jobs/{answer['job_id']}").json()
+    assert job["status"] == "done", job
+    assert job["progress"]["done"] == job["progress"]["total"] == 5, job["progress"]
+    return client().get(f"/api/citecheck/jobs/{answer['job_id']}/report").json()
+
+
+def check_text_upload() -> None:
+    report = finished_report({"text": FAKE_DRAFT})
+    assert report["citations"] == 5 and report["counts"]["supported"] == 5
+    assert report["notice"].startswith("These results are automatic flags for a human")
+
+
+def check_docx_upload() -> None:
+    import docx
+    document = docx.Document()
+    for line in FAKE_DRAFT.split("\n"):
+        document.add_paragraph(line)
+    data = io.BytesIO()
+    document.save(data)
+    body = {"filename": "TEST draft.docx", "file_base64": base64.b64encode(data.getvalue()).decode()}
+    assert finished_report(body)["citations"] == 5
+    txt = {"filename": "draft.txt", "file_base64": base64.b64encode(FAKE_DRAFT.encode()).decode()}
+    assert finished_report(txt)["citations"] == 5
+
+
+def check_bad_input() -> None:
+    assert start({"text": "   "})[0] == 400
+    assert start({})[0] == 400
+    assert start({"text": "x" * (api.MAX_TEXT_CHARS + 1)})[0] == 413
+    assert start({"filename": "draft.pdf", "file_base64": "AAAA"})[0] == 400
+    assert start({"filename": "draft.txt", "file_base64": "not base64!!"})[0] == 400
+    big = base64.b64encode(b"x" * (api.MAX_FILE_BYTES + 1)).decode()
+    assert start({"filename": "draft.txt", "file_base64": big})[0] == 413
+    status, answer = start({"filename": "draft.docx", "file_base64": base64.b64encode(b"x").decode()})
+    assert status == 400 and "could not be read" in answer["detail"]
+
+
+def check_unknown_job() -> None:
+    assert client().get("/api/citecheck/jobs/nope").status_code == 404
+    assert client().get("/api/citecheck/jobs/nope/report").status_code == 404
+
+
+def check_failing_record() -> None:
+    api.SERVICES = fake_services(fail_on="three")
+    try:
+        report = finished_report({"text": FAKE_DRAFT})
+    finally:
+        api.SERVICES = fake_services()
+    assert report["counts"]["error"] == 1 and report["counts"]["supported"] == 4
+    assert report["items"][0]["status"] == "error"   # errors are listed before supported ones
+
+
+def check_whole_job_failure_is_short() -> None:
+    def broken_pipeline(*args, **kwargs):
+        raise KeyError("TEST secret detail")   # the detail must not reach the user
+    old = api.graph.run_pipeline
+    api.graph.run_pipeline = broken_pipeline
+    try:
+        status, answer = start({"text": FAKE_DRAFT})
+        job = client().get(f"/api/citecheck/jobs/{answer['job_id']}").json()
+        report = client().get(f"/api/citecheck/jobs/{answer['job_id']}/report")
+    finally:
+        api.graph.run_pipeline = old
+    assert job["status"] == "failed" and job["error"] == "the check failed (KeyError)"
+    assert report.status_code == 500 and "Traceback" not in report.text
+
+
+def check_report_fields() -> None:
+    records = [
+        CitationRecord(sentence="a", reference_text="r", verdict="supported", status="judged",
+                       confidence="high"),
+        CitationRecord(sentence="b", reference_text="r", verdict="cannot tell", status="judged",
+                       confidence="low"),
+        CitationRecord(sentence="c", reference_text="r", verdict="could not verify"),
+        CitationRecord(sentence="d", reference_text="r", verdict="supported", retracted=True,
+                       status="judged", confidence="high"),
+        CitationRecord(sentence="e", reference_text="r", verdict="contradicted", status="judged",
+                       confidence="medium"),
+        CitationRecord(sentence="f", reference_text="r", status="error",
+                       notes=["Judge failed: Groq rate limit, gave up after retries"]),
+    ]
+    report = reporter.make_report(records, {"groq": 3, "external": 7})
+    assert [i["sentence"] for i in report["items"]] == ["d", "e", "c", "f", "b", "a"]
+    assert report["counts"] == {"supported": 2, "contradicted": 1, "cannot tell": 1,
+                                "could not verify": 1, "retracted": 1,
+                                "retraction not checked": 0, "error": 1}
+    assert report["cannot_tell_rate"] == 0.25          # 1 of 4 judged
+    assert report["stopped_by_rate_limit_or_budget"] == 1 and report["warning"]
+    assert report["requests_used"] == {"groq": 3, "external": 7}
+    for word in ("fraud", "cheat", "plagiar", "guilty"):
+        assert word not in str(report).lower()
+
+
+CHECKS = [
+    ("text upload: job runs and gives a report", check_text_upload),
+    (".docx and .txt file upload", check_docx_upload),
+    ("empty, too large, wrong type and broken input are refused", check_bad_input),
+    ("unknown job id gives 404", check_unknown_job),
+    ("one failing record does not fail the job", check_failing_record),
+    ("a failed job gives a short error, no traceback", check_whole_job_failure_is_short),
+    ("report fields, order, cannot-tell rate, rate-limit warning", check_report_fields),
+]
+
+
+def run_checks() -> int:
+    log = logging.getLogger("citecheck")
+    old = log.level
+    log.setLevel("CRITICAL")
+    api.SERVICES = fake_services()
+    failed = 0
+    try:
+        for name, check in CHECKS:
+            try:
+                check()
+                print(f"PASS {name}")
+            except Exception as error:
+                failed += 1
+                print(f"FAIL {name}: {type(error).__name__} {error}")
+    finally:
+        api.SERVICES = None
+        log.setLevel(old)
+    print(f"\n{len(CHECKS) - failed} of {len(CHECKS)} checks passed")
+    return failed
+
+
+def live_run() -> None:
+    start_budget = budget.summary()
+    if "groq" in start_budget["stopped"]:
+        print("live run NOT RUN (rate limited)")
+        return
+    if start_budget.get("limits", budget.LIMITS)["groq"] - start_budget["groq"] < MAX_LIVE_CALLS:
+        print("live run NOT RUN: not enough Groq budget left")
+        return
+    api.SERVICES = None   # the REAL services
+    print("\n=== live run through the API on the made-up 3-citation draft")
+    status, answer = start({"text": LIVE_DRAFT})
+    job = client().get(f"/api/citecheck/jobs/{answer['job_id']}").json()
+    print(f"POST status {status}; job status {job['status']}; progress {job['progress']}")
+    report = client().get(f"/api/citecheck/jobs/{answer['job_id']}/report").json()
+    print(f"counts: {report['counts']}  cannot-tell rate: {report['cannot_tell_rate']}")
+    print(f"requests used: {report['requests_used']}  warning: {report['warning'] or '-'}")
+    for entry in report["items"]:
+        paper = entry["matched_paper"]
+        print(f"- #{entry['number']} {entry['verdict']} ({entry['confidence']}), "
+              f"retracted={entry['retracted']}: {entry['sentence'][:80]}")
+        print(f"    paper: {paper['title'] + ' [' + str(paper['source']) + ']' if paper else '-'}")
+        print(f"    review: {entry['review_reason'] or '-'}")
+
+
+def main() -> int:
+    sys.stdout.reconfigure(encoding="utf-8")
+    failed = run_checks()
+    if len(sys.argv) > 1 and sys.argv[1] == "live" and not failed:
+        live_run()
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

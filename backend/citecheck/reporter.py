@@ -1,2 +1,86 @@
-# Reporter (build step 11, not written yet).
-# Will collect the result of every citation for the dashboard.
+"""
+Reporter (build step 11): turn the records of one draft into a report.
+
+- counts for supported / contradicted / cannot tell / could not verify /
+  retracted / error, and the "cannot tell" rate (honestly reported);
+- the requests used (Groq and external);
+- every record, sorted so that the ones a human should look at come first:
+  retracted, contradicted, could not verify, error, low confidence.
+The results are flags for a human to review, never an accusation.
+"""
+from citecheck.record import CitationRecord
+
+NOTICE = ("These results are automatic flags for a human to review. They are not a "
+          "judgement about any author, and a flag can be wrong.")
+VERDICTS = ["supported", "contradicted", "cannot tell", "could not verify"]
+
+
+def review_reason(record: CitationRecord) -> tuple[int, str]:
+    """(order, reason): lower order = look at it first."""
+    if record.retracted:
+        return 0, "the cited paper was retracted"
+    if record.verdict == "contradicted":
+        return 1, "the cited paper seems to say the opposite"
+    if record.verdict == "could not verify":
+        return 2, "no matching paper was found"
+    if record.status == "error":
+        return 3, "the check could not finish"
+    if record.confidence == "low":
+        return 4, "the verdict has low confidence"
+    if record.verdict == "cannot tell":
+        return 5, "the available text does not settle it"
+    return 6, ""
+
+
+def stopped_by_limits(record: CitationRecord) -> bool:
+    """Did a rate limit or a used-up budget stop part of this record's check?"""
+    text = " ".join(record.notes).lower()
+    return "rate limit" in text or "not run" in text
+
+
+def item(index: int, record: CitationRecord) -> dict:
+    order, reason = review_reason(record)
+    paper = record.matched_paper
+    return {
+        "number": index + 1,
+        "review_order": order,
+        "review_reason": reason,
+        "sentence": record.sentence,
+        "reference_text": record.reference_text,
+        "matched_paper": None if paper is None else {
+            "title": paper.title, "authors": paper.authors, "year": paper.year,
+            "doi": paper.doi, "source": paper.source,
+            "link": f"https://doi.org/{paper.doi}" if paper.doi else None},
+        "match_score": record.match_score,
+        "verdict": record.verdict,
+        "confidence": record.confidence,
+        "evidence_quote": record.evidence_quote,
+        "passages": record.passages,
+        "retracted": record.retracted,
+        "status": record.status,
+        "rounds": record.rounds,
+        "notes": record.notes,
+    }
+
+
+def make_report(records: list[CitationRecord], requests_used: dict | None = None) -> dict:
+    counts = {verdict: sum(r.verdict == verdict for r in records) for verdict in VERDICTS}
+    counts["retracted"] = sum(r.retracted is True for r in records)
+    counts["retraction not checked"] = sum(r.matched_paper is not None and r.retracted is None
+                                           for r in records)
+    counts["error"] = sum(r.status == "error" for r in records)
+    judged = counts["supported"] + counts["contradicted"] + counts["cannot tell"]
+    limited = sum(stopped_by_limits(r) for r in records)
+    items = sorted((item(i, r) for i, r in enumerate(records)),
+                   key=lambda entry: (entry["review_order"], entry["number"]))
+    return {
+        "notice": NOTICE,
+        "citations": len(records),
+        "counts": counts,
+        "cannot_tell_rate": round(counts["cannot tell"] / judged, 3) if judged else None,
+        "stopped_by_rate_limit_or_budget": limited,
+        "warning": (f"{limited} citation(s) were not fully checked because a rate limit or "
+                    "the request budget stopped a step." if limited else ""),
+        "requests_used": requests_used or {},
+        "items": items,
+    }
