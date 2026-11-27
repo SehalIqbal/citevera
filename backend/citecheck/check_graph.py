@@ -1,0 +1,155 @@
+"""
+Check the LangGraph pipeline.
+Run from backend/:
+  python -m citecheck.check_graph        offline checks, all services FAKE
+  python -m citecheck.check_graph live   also ONE small end-to-end run on a
+                                         made-up 3-citation draft (at most 20 Groq calls)
+"""
+import logging
+import sys
+import threading
+import time
+
+from citecheck import budget, graph
+from citecheck.record import MatchedPaper
+
+# TEST TEXT, made up for checking the pipeline. [1] and [2] are real, well-known
+# papers; [3] is a made-up entry that should give "could not verify".
+LIVE_DRAFT = """TEST DRAFT (made up for checking the pipeline, not a real paper)
+
+The Transformer is based only on attention and does not use recurrence [1].
+Residual learning makes it easier to train very deep networks [2].
+A TEST method checks every citation in a draft automatically [3].
+
+References
+[1] Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit, Llion Jones, Aidan N. Gomez,
+Lukasz Kaiser, and Illia Polosukhin. Attention is all you need. In Advances in Neural
+Information Processing Systems, 2017.
+[2] Kaiming He, Xiangyu Zhang, Shaoqing Ren, and Jian Sun. Deep residual learning for image
+recognition. In Proceedings of CVPR, 2016.
+[3] Test Author. A TEST method that does not exist for checking citations automatically.
+TEST Venue, 2021.
+"""
+MAX_LIVE_CALLS = 20
+
+FAKE_DRAFT = ("TEST claim one [1]. TEST claim two [2]. TEST claim three [3]. "
+              "TEST claim four [4]. TEST claim five [5].\n\nReferences\n"
+              + "".join(f"[{n}] Author {n}. TEST entry {n}. Venue, 2000.\n" for n in range(1, 6)))
+
+
+def fake_services(fail_on: str = "", pause: float = 0.0, counter: dict | None = None):
+    """Fake Matcher, Retriever and Judge: no network, no model."""
+    counter = counter if counter is not None else {}
+    lock = threading.Lock()
+
+    def match(record):
+        with lock:
+            counter["now"] = counter.get("now", 0) + 1
+            counter["most"] = max(counter.get("most", 0), counter["now"])
+        time.sleep(pause)   # makes branches overlap, to test the parallel limit
+        with lock:
+            counter["now"] -= 1
+        if fail_on and fail_on in record.sentence:
+            raise RuntimeError("TEST failure")
+        record.matched_paper = MatchedPaper(title="TEST paper")
+        record.status = "matched"
+        return record
+
+    def retrieve(record):
+        record.passages = ["TEST passage."]
+        return record
+
+    def judge(record):
+        record.verdict, record.confidence, record.status = "supported", "low", "judged"
+        return record
+    return {"match": match, "retrieve": retrieve, "judge": judge}
+
+
+def check_all_fake() -> None:
+    records = graph.run_pipeline(FAKE_DRAFT, fake_services())
+    assert len(records) == 5 and all(r.status == "judged" for r in records)
+    assert [r.sentence for r in records] == [f"TEST claim {w} [{n}]." for n, w in
+                                             enumerate(["one", "two", "three", "four", "five"], 1)]
+
+
+def check_one_error_does_not_stop_others() -> None:
+    records = graph.run_pipeline(FAKE_DRAFT, fake_services(fail_on="three"))
+    statuses = [r.status for r in records]
+    assert statuses == ["judged", "judged", "error", "judged", "judged"], statuses
+    assert "pipeline error" in records[2].notes[-1]
+
+
+def check_parallel_limit() -> None:
+    counter = {}
+    graph.run_pipeline(FAKE_DRAFT, fake_services(pause=0.3, counter=counter), max_parallel=3)
+    assert 1 < counter["most"] <= 3, counter   # really parallel, never more than 3
+
+
+def check_no_citations() -> None:
+    assert graph.run_pipeline("A TEST draft without citations.", fake_services()) == []
+    assert graph.run_pipeline("", fake_services()) == []
+
+
+CHECKS = [
+    ("graph runs with all services faked, order kept", check_all_fake),
+    ("an error in one citation does not stop the others", check_one_error_does_not_stop_others),
+    ("at most 3 citations run at the same time", check_parallel_limit),
+    ("draft without citations gives an empty list", check_no_citations),
+]
+
+
+def run_checks() -> int:
+    log = logging.getLogger("citecheck")
+    old = log.level
+    log.setLevel("CRITICAL")
+    failed = 0
+    for name, check in CHECKS:
+        try:
+            check()
+            print(f"PASS {name}")
+        except Exception as error:
+            failed += 1
+            print(f"FAIL {name}: {type(error).__name__} {error}")
+    log.setLevel(old)
+    print(f"\n{len(CHECKS) - failed} of {len(CHECKS)} checks passed")
+    return failed
+
+
+def live_run() -> None:
+    stopped = budget.summary()["stopped"]
+    if "groq" in stopped or "openalex" in stopped:
+        print(f"live run NOT RUN (rate limited: {stopped})")
+        return
+    start = budget.summary()
+    if budget.LIMITS["groq"] - start["groq"] < MAX_LIVE_CALLS:
+        print("live run NOT RUN: not enough Groq budget left")
+        return
+    print("\n=== live end-to-end run on the made-up 3-citation draft")
+    records = graph.run_pipeline(LIVE_DRAFT)
+    for number, record in enumerate(records, 1):
+        print(f"\n--- citation {number}")
+        print(f"sentence:   {record.sentence}")
+        print(f"reference:  {record.reference_text[:100]}")
+        paper = record.matched_paper
+        print(f"matched:    {paper.title + f' ({paper.year}, DOI {paper.doi})' if paper else '-'}"
+              f"  score {record.match_score}")
+        print(f"passages:   {len(record.passages)}")
+        print(f"verdict:    {record.verdict}   confidence: {record.confidence}   status: {record.status}")
+        print(f"quote:      {record.evidence_quote!r}")
+        for note in record.notes:
+            print(f"note:       {note}")
+    end = budget.summary()
+    print(f"\nGroq calls: {end['groq'] - start['groq']}, "
+          f"external requests: {end['external'] - start['external']}")
+
+
+def main() -> int:
+    sys.stdout.reconfigure(encoding="utf-8")
+    failed = run_checks()
+    if len(sys.argv) > 1 and sys.argv[1] == "live" and not failed:
+        live_run()
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
