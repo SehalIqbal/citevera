@@ -450,3 +450,31 @@ both versions exist would help; not done.
   is never sent as a key. **Real Semantic Scholar key present: no. Real
   contact email present: no.**
 - env.example: the key and the email are now empty (no placeholder text).
+
+## Part C: benchmark (step 13)
+
+- **Papers:** the 7 pilot papers + 8 drawn with seed 42 from the arXiv answer
+  to `cat:cs.CL AND submittedDate:[202301010000 TO 202306302359]` (100 results,
+  oldest first). List in benchmark/papers.json. PDFs stay in the Git-ignored cache.
+- **Set A (200 rows = 100 sentences x 2, target reached):** only sentences
+  that cite exactly ONE work (and are under 400 characters), at most 20 per
+  paper, matched with an abstract. The "wrong" row uses the abstract of a
+  random OTHER cited paper from the pool (never the same paper; checked).
+  Labels marked "auto, not checked by a human". The sentences come from
+  published papers; we cannot prove that no author used an AI tool.
+- **Set B (60 rows, target reached):** a seed-43 random sample of all
+  citation records (also multi-citation sentences) that matched and got
+  passages; two empty label columns (two people) and a notes column; no
+  verdict, confidence or quote from the system.
+- **Set C (30 + 30, target reached):** retracted = the `update-to` targets
+  of type "retraction" in /works?filter=update-type:retraction&rows=100;
+  not retracted = /works?sample=100&filter=type:journal-article, keeping only
+  records without `updated-by` / `update-to`. **The retracted label comes
+  from the SAME Crossref data the checker uses**, so Set C shows that the
+  lookup works, not that the retraction data is complete. (`sample` together
+  with `filter` was not in the docs pages read; it worked in a real request.)
+- **Rate limits while building:** OpenAlex and Semantic Scholar each had 3
+  rate-limit give-ups in a row during Set A and were stopped for the rest of
+  run 3 (cached answers still used). Crossref and arXiv carried the rest.
+- File sizes: set_a_auto_pairs.csv about 330 KB (abstracts), to_label.csv
+  about 170 KB (passages); committed as small text data. No PDFs.

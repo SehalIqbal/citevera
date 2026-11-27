@@ -1,0 +1,61 @@
+doi,expected,label_source,found_through
+10.1109/icnc.2011.6021910,retracted,Crossref data (the same data the checker uses),api.crossref.org/works?filter=update-type:retraction&rows=100
+10.1088/1757-899x/1145/1/012031,retracted,Crossref data (the same data the checker uses),api.crossref.org/works?filter=update-type:retraction&rows=100
+10.1155/2022/6718592,retracted,Crossref data (the same data the checker uses),api.crossref.org/works?filter=update-type:retraction&rows=100
+10.1109/icbmei.2011.5920916,retracted,Crossref data (the same data the checker uses),api.crossref.org/works?filter=update-type:retraction&rows=100
+10.1080/09502386.2012.658076,retracted,Crossref data (the same data the checker uses),api.crossref.org/works?filter=update-type:retraction&rows=100
+10.1111/1753-0407.12554,retracted,Crossref data (the same data the checker uses),api.crossref.org/works?filter=update-type:retraction&rows=100
+10.1155/2021/5544375,retracted,Crossref data (the same data the checker uses),api.crossref.org/works?filter=update-type:retraction&rows=100
+10.1016/j.appet.2023.107047,retracted,Crossref data (the same data the checker uses),api.crossref.org/works?filter=update-type:retraction&rows=100
+10.1088/1757-899x/1145/1/012073,retracted,Crossref data (the same data the checker uses),api.crossref.org/works?filter=update-type:retraction&rows=100
+10.1080/10447318.2023.2209839,retracted,Crossref data (the same data the checker uses),api.crossref.org/works?filter=update-type:retraction&rows=100
+10.1109/icmss.2009.5301414,retracted,Crossref data (the same data the checker uses),api.crossref.org/works?filter=update-type:retraction&rows=100
+10.5402/2012/546027,retracted,Crossref data (the same data the checker uses),api.crossref.org/works?filter=update-type:retraction&rows=100
+10.1155/2022/9570900,retracted,Crossref data (the same data the checker uses),api.crossref.org/works?filter=update-type:retraction&rows=100
+10.1096/fasebj.13.12.1575,retracted,Crossref data (the same data the checker uses),api.crossref.org/works?filter=update-type:retraction&rows=100
+10.1088/1757-899x/299/1/012034,retracted,Crossref data (the same data the checker uses),api.crossref.org/works?filter=update-type:retraction&rows=100
+10.1109/iceit.2010.5608451,retracted,Crossref data (the same data the checker uses),api.crossref.org/works?filter=update-type:retraction&rows=100
+10.1109/icpim.2011.5983626,retracted,Crossref data (the same data the checker uses),api.crossref.org/works?filter=update-type:retraction&rows=100
+10.1109/paccs.2011.5990349,retracted,Crossref data (the same data the checker uses),api.crossref.org/works?filter=update-type:retraction&rows=100
+10.1016/j.biomaterials.2008.04.046,retracted,Crossref data (the same data the checker uses),api.crossref.org/works?filter=update-type:retraction&rows=100
+10.1155/2022/1465216,retracted,Crossref data (the same data the checker uses),api.crossref.org/works?filter=update-type:retraction&rows=100
+10.1109/icbbe.2011.5781156,retracted,Crossref data (the same data the checker uses),api.crossref.org/works?filter=update-type:retraction&rows=100
+10.1016/j.matpr.2023.03.724,retracted,Crossref data (the same data the checker uses),api.crossref.org/works?filter=update-type:retraction&rows=100
+10.1177/1758835919874651,retracted,Crossref data (the same data the checker uses),api.crossref.org/works?filter=update-type:retraction&rows=100
+10.1016/j.nbd.2012.05.020,retracted,Crossref data (the same data the checker uses),api.crossref.org/works?filter=update-type:retraction&rows=100
+10.1109/ssme.2009.29,retracted,Crossref data (the same data the checker uses),api.crossref.org/works?filter=update-type:retraction&rows=100
+10.1016/j.mexoft.2014.04.001,retracted,Crossref data (the same data the checker uses),api.crossref.org/works?filter=update-type:retraction&rows=100
+10.3390/toxics10050203,retracted,Crossref data (the same data the checker uses),api.crossref.org/works?filter=update-type:retraction&rows=100
+10.1007/s11558-011-9105-x,retracted,Crossref data (the same data the checker uses),api.crossref.org/works?filter=update-type:retraction&rows=100
+10.1002/cam4.1030,retracted,Crossref data (the same data the checker uses),api.crossref.org/works?filter=update-type:retraction&rows=100
+10.1007/s10661-019-7457-5,retracted,Crossref data (the same data the checker uses),api.crossref.org/works?filter=update-type:retraction&rows=100
+10.1007/s11424-009-9180-8,not retracted,Crossref data: no 'updated-by' or 'update-to' in the record,api.crossref.org/works?sample=100&filter=type:journal-article
+10.1039/tf9585400213,not retracted,Crossref data: no 'updated-by' or 'update-to' in the record,api.crossref.org/works?sample=100&filter=type:journal-article
+10.1007/bf00376240,not retracted,Crossref data: no 'updated-by' or 'update-to' in the record,api.crossref.org/works?sample=100&filter=type:journal-article
+10.6000/1927-7229.2015.04.01.6,not retracted,Crossref data: no 'updated-by' or 'update-to' in the record,api.crossref.org/works?sample=100&filter=type:journal-article
+10.1002/anie.197305081,not retracted,Crossref data: no 'updated-by' or 'update-to' in the record,api.crossref.org/works?sample=100&filter=type:journal-article
+10.1016/j.oceano.2020.08.002,not retracted,Crossref data: no 'updated-by' or 'update-to' in the record,api.crossref.org/works?sample=100&filter=type:journal-article
+10.1159/000298911,not retracted,Crossref data: no 'updated-by' or 'update-to' in the record,api.crossref.org/works?sample=100&filter=type:journal-article
+10.1016/j.camwa.2005.11.031,not retracted,Crossref data: no 'updated-by' or 'update-to' in the record,api.crossref.org/works?sample=100&filter=type:journal-article
+10.1089/ees.2021.0237,not retracted,Crossref data: no 'updated-by' or 'update-to' in the record,api.crossref.org/works?sample=100&filter=type:journal-article
+10.1016/j.bjp.2016.03.005,not retracted,Crossref data: no 'updated-by' or 'update-to' in the record,api.crossref.org/works?sample=100&filter=type:journal-article
+10.1055/a-0805-0934,not retracted,Crossref data: no 'updated-by' or 'update-to' in the record,api.crossref.org/works?sample=100&filter=type:journal-article
+10.1016/j.jmb.2017.10.004,not retracted,Crossref data: no 'updated-by' or 'update-to' in the record,api.crossref.org/works?sample=100&filter=type:journal-article
+10.1073/pnas.82.18.6167,not retracted,Crossref data: no 'updated-by' or 'update-to' in the record,api.crossref.org/works?sample=100&filter=type:journal-article
+10.1093/ofid/ofad500.100,not retracted,Crossref data: no 'updated-by' or 'update-to' in the record,api.crossref.org/works?sample=100&filter=type:journal-article
+10.1097/00005373-196906000-00013,not retracted,Crossref data: no 'updated-by' or 'update-to' in the record,api.crossref.org/works?sample=100&filter=type:journal-article
+10.1159/000288542,not retracted,Crossref data: no 'updated-by' or 'update-to' in the record,api.crossref.org/works?sample=100&filter=type:journal-article
+10.1029/rg017i004p00860,not retracted,Crossref data: no 'updated-by' or 'update-to' in the record,api.crossref.org/works?sample=100&filter=type:journal-article
+10.1016/0005-2760(69)90250-1,not retracted,Crossref data: no 'updated-by' or 'update-to' in the record,api.crossref.org/works?sample=100&filter=type:journal-article
+10.1007/s10955-014-1050-7,not retracted,Crossref data: no 'updated-by' or 'update-to' in the record,api.crossref.org/works?sample=100&filter=type:journal-article
+10.1097/00000542-196701000-00128,not retracted,Crossref data: no 'updated-by' or 'update-to' in the record,api.crossref.org/works?sample=100&filter=type:journal-article
+10.4028/www.scientific.net/msf.689.43,not retracted,Crossref data: no 'updated-by' or 'update-to' in the record,api.crossref.org/works?sample=100&filter=type:journal-article
+10.1016/j.quaint.2021.02.019,not retracted,Crossref data: no 'updated-by' or 'update-to' in the record,api.crossref.org/works?sample=100&filter=type:journal-article
+10.1111/j.1540-4609.2005.00062.x,not retracted,Crossref data: no 'updated-by' or 'update-to' in the record,api.crossref.org/works?sample=100&filter=type:journal-article
+10.5951/teacchilmath.19.5.0292,not retracted,Crossref data: no 'updated-by' or 'update-to' in the record,api.crossref.org/works?sample=100&filter=type:journal-article
+10.1007/s10661-026-15077-8,not retracted,Crossref data: no 'updated-by' or 'update-to' in the record,api.crossref.org/works?sample=100&filter=type:journal-article
+10.1002/cphc.200490059,not retracted,Crossref data: no 'updated-by' or 'update-to' in the record,api.crossref.org/works?sample=100&filter=type:journal-article
+10.1182/blood-2020-139034,not retracted,Crossref data: no 'updated-by' or 'update-to' in the record,api.crossref.org/works?sample=100&filter=type:journal-article
+10.1007/s10681-024-03388-1,not retracted,Crossref data: no 'updated-by' or 'update-to' in the record,api.crossref.org/works?sample=100&filter=type:journal-article
+10.1016/j.bbrc.2013.09.131,not retracted,Crossref data: no 'updated-by' or 'update-to' in the record,api.crossref.org/works?sample=100&filter=type:journal-article
+10.5860/choice.34-4924,not retracted,Crossref data: no 'updated-by' or 'update-to' in the record,api.crossref.org/works?sample=100&filter=type:journal-article
