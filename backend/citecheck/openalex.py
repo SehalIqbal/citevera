@@ -8,39 +8,22 @@ same question again makes no new request. Requests are counted in the budget
 """
 import hashlib
 import json
-import threading
-import time
 from pathlib import Path
 from urllib.parse import quote, urlencode
 
-import requests
-
-from citecheck import budget
+from citecheck import budget, webcache
 from citecheck.log import get_logger
 from citecheck.rate_limit import RateLimitGiveUp, call_with_retry
 
 API = "https://api.openalex.org"
 CACHE_DIR = Path(__file__).resolve().parents[1] / "data" / "cache" / "openalex"
 SERVICE = "openalex"
-# A polite, generic name for our program. It has no personal details.
-HEADERS = {"User-Agent": "citecheck-course-project/0.1 (student project)"}
-MIN_SECONDS_BETWEEN = 1.0
-TIMEOUT_SECONDS = 30
-# The fields we need from a work (smaller answers).
-FIELDS = "id,doi,display_name,publication_year,authorships,abstract_inverted_index"
+# The fields we need from a work (smaller answers). open_access gives a PDF link.
+FIELDS = ("id,doi,display_name,publication_year,authorships,abstract_inverted_index,"
+          "open_access")
 
 logger = get_logger("openalex")
-_lock = threading.Lock()
-_last_request = [0.0]
-
-
-class HttpStatusError(Exception):
-    """A reply with an error status. "status_code" lets rate_limit.py see 429."""
-
-    def __init__(self, response: requests.Response):
-        super().__init__(f"HTTP {response.status_code}")
-        self.status_code = response.status_code
-        self.response = response
+HttpStatusError = webcache.HttpStatusError   # the same error for every service
 
 
 def _cache_file(url: str) -> Path:
@@ -48,19 +31,9 @@ def _cache_file(url: str) -> Path:
 
 
 def _send(url: str) -> dict | None:
-    """One real request. Returns the JSON, or None for "404 not found"."""
-    budget.spend("external", SERVICE)  # counted before it is sent
-    with _lock:  # keep requests at least 1 second apart, also across threads
-        wait = _last_request[0] + MIN_SECONDS_BETWEEN - time.monotonic()
-        if wait > 0:
-            time.sleep(wait)
-        _last_request[0] = time.monotonic()
-    response = requests.get(url, headers=HEADERS, timeout=TIMEOUT_SECONDS)
-    if response.status_code == 404:
-        return None
-    if response.status_code != 200:
-        raise HttpStatusError(response)
-    return response.json()
+    """One real request (counted and paced by webcache). None for "404 not found"."""
+    response = webcache._send(SERVICE, url, None)
+    return None if response is None else response.json()
 
 
 def get_json(url: str) -> dict | None:

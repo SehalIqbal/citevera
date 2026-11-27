@@ -1,0 +1,183 @@
+"""
+The four paper indexes the Matcher asks, in this order:
+OpenAlex -> Crossref -> Semantic Scholar -> arXiv (see PROJECT_CONTEXT.md).
+
+Every source gives works in ONE shape (the OpenAlex shape, which the Matcher
+already scores):
+  {"source", "id", "display_name", "publication_year", "doi",
+   "authorships": [{"author": {"display_name": ...}}],
+   "abstract": plain text or "", "pdf_url": open PDF link or None, "arxiv_id"}
+Each source has "title" (search by title) and, if it can, "doi" (one work).
+"""
+import re
+import xml.etree.ElementTree as ET
+from urllib.parse import quote
+
+from citecheck import openalex, webcache
+
+ARXIV_ID = re.compile(r"(?:arxiv[:.]\s*|abs/|arxiv\.org/pdf/)(\d{4}\.\d{4,5})", re.IGNORECASE)
+
+
+def find_arxiv_id(text: str) -> str:
+    """An arXiv ID written in a text or DOI ("arXiv:1706.03762", "abs/...",
+    "10.48550/arxiv.1706.03762"). "" if none."""
+    match = ARXIV_ID.search(text or "")
+    return match.group(1) if match else ""
+
+
+def authorships(names: list[str]) -> list[dict]:
+    return [{"author": {"display_name": name}} for name in names if name]
+
+
+def clean_doi(doi: str | None) -> str | None:
+    if not doi:
+        return None
+    return re.sub(r"^https?://(dx\.)?doi\.org/", "", doi).lower()
+
+
+def strip_tags(text: str) -> str:
+    """Crossref abstracts are JATS XML ("<jats:p>...</jats:p>"): keep the words."""
+    text = re.sub(r"<[^>]+>", " ", text or "")
+    text = re.sub(r"^\s*abstract\s+", "", text, flags=re.IGNORECASE)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def query_text(title: str) -> str:
+    """Letters, digits and spaces only, so a search query cannot be broken."""
+    return re.sub(r"\s+", " ", re.sub(r"[^\w\s-]", " ", title)).strip()
+
+
+# ---------------------------------------------------------------------------
+# OpenAlex
+# ---------------------------------------------------------------------------
+
+def from_openalex(work: dict) -> dict:
+    doi = clean_doi(work.get("doi"))
+    oa_url = (work.get("open_access") or {}).get("oa_url") or ""
+    # Only links that look like a PDF file; landing pages would waste a request.
+    looks_like_pdf = oa_url.lower().endswith(".pdf") or "arxiv.org/pdf" in oa_url
+    return {**work, "source": "openalex",
+            "abstract": openalex.abstract_text(work),
+            "pdf_url": oa_url if looks_like_pdf else None,
+            "arxiv_id": find_arxiv_id(doi or "") or find_arxiv_id(oa_url)}
+
+
+def openalex_title(title: str) -> list[dict]:
+    return [from_openalex(w) for w in openalex.search_works(query_text(title))]
+
+
+def openalex_doi(doi: str) -> dict | None:
+    work = openalex.work_by_doi(doi)
+    return from_openalex(work) if work else None
+
+
+# ---------------------------------------------------------------------------
+# Crossref (docs: crossref.org/documentation/retrieve-metadata/rest-api/)
+# ---------------------------------------------------------------------------
+
+CROSSREF = "https://api.crossref.org/works"
+
+
+def crossref_extra() -> dict:
+    """The optional contact email for Crossref's "polite pool" (never in the cache key)."""
+    return {"mailto": webcache.CONTACT_EMAIL} if webcache.CONTACT_EMAIL else {}
+
+
+def from_crossref(item: dict) -> dict:
+    names = [" ".join(part for part in (a.get("given"), a.get("family")) if part) or a.get("name", "")
+             for a in item.get("author", [])]
+    parts = (item.get("issued") or {}).get("date-parts") or [[None]]
+    doi = clean_doi(item.get("DOI"))
+    return {"source": "crossref", "id": doi, "display_name": (item.get("title") or [""])[0],
+            "publication_year": parts[0][0] if parts and parts[0] else None, "doi": doi,
+            "authorships": authorships(names), "abstract": strip_tags(item.get("abstract", "")),
+            "pdf_url": None,   # Crossref links are often not open access: not used
+            "arxiv_id": find_arxiv_id(doi or "")}
+
+
+def crossref_title(title: str) -> list[dict]:
+    answer = webcache.get_json("crossref", CROSSREF,
+                               {"query.bibliographic": query_text(title), "rows": 5},
+                               extra=crossref_extra())
+    return [from_crossref(item) for item in ((answer or {}).get("message") or {}).get("items", [])]
+
+
+def crossref_doi(doi: str) -> dict | None:
+    answer = webcache.get_json("crossref", f"{CROSSREF}/{quote(doi, safe='/')}",
+                               extra=crossref_extra())
+    return from_crossref(answer["message"]) if answer else None
+
+
+# ---------------------------------------------------------------------------
+# Semantic Scholar (docs: semanticscholar.org/product/api/tutorial)
+# ---------------------------------------------------------------------------
+
+S2 = "https://api.semanticscholar.org/graph/v1/paper"
+S2_FIELDS = "title,authors,year,externalIds,abstract,openAccessPdf"
+
+
+def from_s2(paper: dict) -> dict:
+    ids = paper.get("externalIds") or {}
+    pdf = (paper.get("openAccessPdf") or {}).get("url") or None
+    return {"source": "semanticscholar", "id": paper.get("paperId"),
+            "display_name": paper.get("title") or "", "publication_year": paper.get("year"),
+            "doi": clean_doi(ids.get("DOI")),
+            "authorships": authorships([a.get("name", "") for a in paper.get("authors") or []]),
+            "abstract": paper.get("abstract") or "", "pdf_url": pdf,
+            "arxiv_id": ids.get("ArXiv") or ""}
+
+
+def s2_title(title: str) -> list[dict]:
+    answer = webcache.get_json("semanticscholar", f"{S2}/search",
+                               {"query": query_text(title), "limit": 5, "fields": S2_FIELDS})
+    return [from_s2(p) for p in (answer or {}).get("data") or []]
+
+
+def s2_doi(doi: str) -> dict | None:
+    answer = webcache.get_json("semanticscholar", f"{S2}/DOI:{quote(doi, safe='/')}",
+                               {"fields": S2_FIELDS})
+    return from_s2(answer) if answer else None
+
+
+# ---------------------------------------------------------------------------
+# arXiv (docs: info.arxiv.org/help/api/user-manual.html; one request per 3 s)
+# ---------------------------------------------------------------------------
+
+ARXIV = "http://export.arxiv.org/api/query"
+ATOM = {"a": "http://www.w3.org/2005/Atom", "arxiv": "http://arxiv.org/schemas/atom"}
+
+
+def from_arxiv(entry: ET.Element) -> dict:
+    def text(path):
+        found = entry.find(path, ATOM)
+        return re.sub(r"\s+", " ", found.text).strip() if found is not None and found.text else ""
+    arxiv_id = re.sub(r"v\d+$", "", text("a:id").rsplit("/abs/", 1)[-1])
+    published = text("a:published")
+    return {"source": "arxiv", "id": arxiv_id, "display_name": text("a:title"),
+            "publication_year": int(published[:4]) if published[:4].isdigit() else None,
+            "doi": clean_doi(text("arxiv:doi")) or None,
+            "authorships": authorships([text_of(a) for a in entry.findall("a:author", ATOM)]),
+            "abstract": text("a:summary"), "pdf_url": f"https://arxiv.org/pdf/{arxiv_id}",
+            "arxiv_id": arxiv_id}
+
+
+def text_of(author: ET.Element) -> str:
+    name = author.find("a:name", ATOM)
+    return name.text.strip() if name is not None and name.text else ""
+
+
+def arxiv_title(title: str) -> list[dict]:
+    xml = webcache.get_text("arxiv", ARXIV, {"search_query": f'ti:"{query_text(title)}"',
+                                              "max_results": 5})
+    if not xml:
+        return []
+    return [from_arxiv(e) for e in ET.fromstring(xml).findall("a:entry", ATOM)]
+
+
+# The cascade, in order. arXiv has no DOI lookup.
+CASCADE = [
+    ("openalex", {"title": openalex_title, "doi": openalex_doi}),
+    ("crossref", {"title": crossref_title, "doi": crossref_doi}),
+    ("semanticscholar", {"title": s2_title, "doi": s2_doi}),
+    ("arxiv", {"title": arxiv_title}),
+]

@@ -44,8 +44,9 @@ def spend(kind: str, service: str) -> None:
         data = _read()
         if service in data["stopped"]:
             raise ServiceStopped(f"{service} was stopped after repeated rate limits")
-        if data[kind] >= LIMITS[kind]:
-            raise BudgetUsedUp(f"the {kind} budget of {LIMITS[kind]} requests is used up")
+        limit = data.get("limits", LIMITS)[kind]   # a run can set its own limits in the file
+        if data[kind] >= limit:
+            raise BudgetUsedUp(f"the {kind} budget of {limit} requests is used up")
         data[kind] += 1
         data["by_service"][service] = data["by_service"].get(service, 0) + 1
         _write(data)

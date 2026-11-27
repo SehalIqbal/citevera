@@ -3,7 +3,8 @@ Matcher (build step 5): find the real paper behind a reference entry.
 
 Steps for one record:
   1. Guess the title, first author and year from the reference text.
-  2. Ask OpenAlex: by DOI if the entry has one, else by title.
+  2. Ask the sources in order (OpenAlex, Crossref, Semantic Scholar, arXiv):
+     first by the DOI written in the entry, then by title; stop at the first match.
   3. Score each candidate (0 to 1):
        0.6 x title similarity + 0.25 x first author found + 0.15 x year fits
   4. Accept the best one only if score >= 0.80 AND title similarity >= 0.80.
@@ -134,15 +135,21 @@ def same_paper(a: dict, b: dict) -> bool:
     return title_similarity(title_a, title_b) >= 0.95 and a["author"] and b["author"]
 
 
-def to_paper(work: dict) -> MatchedPaper:
+def to_paper(work: dict, source: str) -> MatchedPaper:
     doi = (work.get("doi") or "").replace("https://doi.org/", "") or None
+    work_id = work.get("id") or None
     return MatchedPaper(
         title=work.get("display_name") or "",
         authors=[a.get("author", {}).get("display_name") or ""
                  for a in work.get("authorships", [])],
         year=work.get("publication_year"),
         doi=doi,
-        openalex_id=work.get("id"))
+        openalex_id=work_id if str(work_id).startswith("https://openalex.org/") else None,
+        source=source,
+        source_id=work_id,
+        arxiv_id=work.get("arxiv_id") or None,
+        pdf_url=work.get("pdf_url") or None,
+        abstract=work.get("abstract") or openalex.abstract_text(work))
 
 
 # ---------------------------------------------------------------------------
@@ -155,54 +162,15 @@ def could_not_verify(record: CitationRecord, why: str) -> CitationRecord:
     return record
 
 
-def find_candidates(entry: str, title: str, search) -> list[dict]:
-    """Ask OpenAlex. A DOI written in the entry is tried first."""
-    doi = find_doi(entry)
-    if doi:
-        work = search["doi"](doi)
-        if work:
-            return [work]
-    return search["title"](title) if title else []
-
-
-DEFAULT_SEARCH = {"doi": openalex.work_by_doi, "title": openalex.search_works}
-
-
-def match_record(record: CitationRecord, search: dict | None = None) -> CitationRecord:
-    """Fill record.matched_paper and match_score, or set "could not verify".
-    "search" can be replaced by fake functions in tests (no network)."""
-    search = search or DEFAULT_SEARCH
-    entry = record.reference_text
-    if not entry:
-        return could_not_verify(record, "no reference entry to look up")
-    title = guess_title(entry)
-    if not title and not find_doi(entry):
-        return could_not_verify(record, "could not find a title in the reference entry")
-
-    try:
-        works = find_candidates(entry, title, search)
-    except (budget.BudgetUsedUp, budget.ServiceStopped) as error:
-        record.status = "error"
-        record.notes.append(f"matcher NOT RUN: {error}")
-        return record
-    except RateLimitGiveUp:
-        record.status = "error"
-        record.notes.append("matcher failed: OpenAlex rate limit, gave up after retries")
-        return record
-    except (requests.RequestException, openalex.HttpStatusError, ValueError) as error:
-        record.status = "error"
-        record.notes.append(f"matcher failed: network or server error ({type(error).__name__})")
-        return record
-
+def choose(entry: str, title: str, works: list[dict]) -> dict:
+    """Pick the best work of ONE source. Returns {"kind": "match" | "ambiguous" |
+    "none", ...}. The rules are the same for every source."""
     # With a DOI hit but no guessed title, compare with the work's own title.
     candidates = [score(entry, title or w.get("display_name") or "", w) for w in works]
     candidates.sort(key=lambda c: c["score"], reverse=True)
     good = [c for c in candidates if accepted(c)]
     if not good:
-        best = candidates[0]["score"] if candidates else 0
-        return could_not_verify(
-            record, f"no paper in OpenAlex matches well enough (best score {best}, "
-                    f"needed {MIN_SCORE}; searched for: {title[:80]!r})")
+        return {"kind": "none", "best": candidates[0]["score"] if candidates else 0}
 
     best, others = good[0], good[1:]
     versions = [c for c in others if same_paper(best, c)]
@@ -210,22 +178,119 @@ def match_record(record: CitationRecord, search: dict | None = None) -> Citation
               and best["score"] - c["score"] < AMBIGUOUS_GAP]
     if rivals:
         names = " | ".join(c["work"].get("display_name", "")[:60] for c in [best] + rivals)
-        return could_not_verify(record, f"ambiguous: {len(rivals) + 1} different papers "
-                                        f"match about equally well: {names}")
+        return {"kind": "ambiguous", "note": f"ambiguous: {len(rivals) + 1} different papers "
+                                             f"match about equally well: {names}"}
+    notes = []
     if versions:
         # Prefer the version whose year is the reference's year, then one with an abstract.
         year = entry_year(entry)
         group = [best] + versions
         group.sort(key=lambda c: (c["work"].get("publication_year") == year,
-                                  bool(c["work"].get("abstract_inverted_index")),
+                                  bool(c["work"].get("abstract") or
+                                       c["work"].get("abstract_inverted_index")),
                                   c["score"]), reverse=True)
         best = group[0]
-        record.notes.append(f"OpenAlex has {len(group)} versions of this paper; "
-                            "used the one that fits the reference best")
+        notes.append(f"{{source}} has {len(group)} versions of this paper; "
+                     "used the one that fits the reference best")
+    return {"kind": "match", "best": best, "notes": notes}
 
-    if search is DEFAULT_SEARCH:  # real run: keep the work for the Retriever
-        openalex.save_work(best["work"])
-    record.matched_paper = to_paper(best["work"])
+
+def ask_source(search: dict, kind: str, value: str):
+    """One question to one source. Returns (answer, problem): problem is "" when
+    the source answered, else a short reason. Never raises for network trouble."""
+    try:
+        return search[kind](value), ""
+    except (budget.BudgetUsedUp, budget.ServiceStopped) as error:
+        return None, f"NOT RUN ({error})"
+    except RateLimitGiveUp:
+        return None, "rate limit, gave up after retries"
+    except (requests.RequestException, openalex.HttpStatusError, ValueError, KeyError) as error:
+        return None, f"network or server error ({type(error).__name__})"
+
+
+def default_sources() -> list:
+    """The cascade (OpenAlex -> Crossref -> Semantic Scholar -> arXiv), see sources.py.
+    Imported here, on first use, so offline checks never load network code."""
+    from citecheck import sources
+    return sources.CASCADE
+
+
+def match_record(record: CitationRecord, search: dict | None = None,
+                 sources: list | None = None) -> CitationRecord:
+    """Fill record.matched_paper and match_score, or set "could not verify".
+    "search" (one source) or "sources" (a cascade) can be fakes in tests."""
+    real = search is None and sources is None
+    if sources is None:
+        sources = [("openalex", search)] if search else default_sources()
+    entry = record.reference_text
+    if not entry:
+        return could_not_verify(record, "no reference entry to look up")
+    title = guess_title(entry)
+    doi = find_doi(entry)
+    if not title and not doi:
+        return could_not_verify(record, "could not find a title in the reference entry")
+
+    problems, answered, best_score = [], [], 0.0
+    doi_hit = None   # (source, work) found through the DOI written in the entry
+
+    # 1. The DOI written in the entry, in the first source that knows it.
+    if doi:
+        for name, search_one in sources:
+            if "doi" not in search_one:
+                continue
+            work, problem = ask_source(search_one, "doi", doi)
+            if problem:
+                problems.append(f"{name}: {problem}")
+                continue
+            answered.append(name)
+            if work:
+                doi_hit = (name, work)
+                break
+    if doi_hit:
+        result = choose(entry, title, [doi_hit[1]])
+        if result["kind"] == "match":
+            return accept(record, result, doi_hit[0], real)
+        record.notes.append(f"the DOI in the entry points to a paper that does not match "
+                            f"the reference well ({doi_hit[0]}, score {result.get('best')})")
+
+    # 2. Title search, source by source; stop at the first match.
+    if title:
+        for name, search_one in sources:
+            works, problem = ask_source(search_one, "title", title)
+            if problem:
+                problems.append(f"{name}: {problem}")
+                continue
+            answered.append(name)
+            result = choose(entry, title, works or [])
+            if result["kind"] == "ambiguous":
+                return could_not_verify(record, f"{result['note']} ({name})")
+            if result["kind"] == "match":
+                found_doi = (result["best"]["work"].get("doi") or "").lower()
+                if doi_hit and (doi_hit[1].get("doi") or "").lower() != found_doi:
+                    return could_not_verify(
+                        record, f"sources disagree: the DOI points to one paper ({doi_hit[0]}), "
+                                f"the title search finds another ({name}); none was taken")
+                return accept(record, result, name, real)
+            best_score = max(best_score, result["best"])
+
+    for problem in problems:
+        record.notes.append(f"matcher: {problem}")
+    if not answered:
+        record.status = "error"
+        record.notes.append("matcher failed: no source could be asked")
+        return record
+    searched = ", ".join(dict.fromkeys(answered))
+    return could_not_verify(
+        record, f"no paper in {searched} matches well enough (best score {best_score}, "
+                f"needed {MIN_SCORE}; searched for: {title[:80]!r})")
+
+
+def accept(record: CitationRecord, result: dict, source: str, real: bool) -> CitationRecord:
+    best = result["best"]
+    record.notes.extend(note.replace("{source}", source) for note in result["notes"])
+    if real and source == "openalex" and best["work"].get("id"):
+        openalex.save_work(best["work"])   # keep the work for the Retriever
+    record.matched_paper = to_paper(best["work"], source)
     record.match_score = best["score"]
     record.status = "matched"
     if not best["author"]:

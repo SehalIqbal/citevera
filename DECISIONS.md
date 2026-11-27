@@ -162,3 +162,76 @@ ChatGroq also sets the inner Groq client to 0 retries (check_judge tests this).
 - Known gap: two parallel branches citing the SAME reference can both miss
   the cache and make the same request twice.
 - Services (Matcher, Retriever, Judge) are passed in, so checks can use fakes.
+
+---------------------------------------------------------------------------
+# LONG RUN 2 (2026-11-27)
+
+## CONFLICTS (run 2)
+
+7. **Matcher: "stop at the first match" vs. "two sources return different
+   papers = sources disagree".** Both cannot fully hold: if the cascade stops
+   at the first match, a second source is never asked. Resolution (fewer
+   requests, still honest): the cascade stops at the first title match, and
+   "sources disagree" is detected when the DOI written in the entry points to
+   one paper and the title search finds a different one. Ids from other
+   sources are NOT collected for a matched paper (that would need extra
+   requests); only the matching source's ids are saved.
+8. **API file upload.** Claude.md says "no new libraries without asking";
+   FastAPI file uploads (multipart) need the extra package python-multipart.
+   The run only allowed python-docx. Safer option: files are sent as base64
+   text inside JSON, so python-multipart is NOT installed.
+9. **Earlier report said "OpenAlex only" was safer** (run 1, CONFLICTS 2).
+   Run 2 follows PROJECT_CONTEXT.md and builds the four-source cascade.
+
+## Part 0: preflight
+
+- all-mpnet-base-v2 was already in the local Hugging Face cache; it loads
+  with HF_HUB_OFFLINE=1 (no download; about 56 s the first time, mostly
+  imports). sentence-transformers 6.3.0 and rank-bm25 were already installed.
+- The run's own budget is written into run_budget.json ("limits": Groq 114 =
+  34 + 80, external 627 = 27 + 600; "run2_start" keeps the starting counts).
+- CITECHECK_CONTACT_EMAIL is NOT set, so no email is sent to Crossref (it
+  is optional there; the docs "strongly recommend" it). Set it to join
+  Crossref's polite pool; it is never written in the cache key or code.
+
+## Part 1: Matcher cascade
+
+**Verified in official docs (read through a web-fetch helper):**
+- Crossref (crossref.org/documentation/retrieve-metadata/rest-api/...): no
+  key; public pool 1 request/second and 1 at a time for searches, 5/s for DOI
+  lookups; polite pool (mailto) 3/s and 10/s; HTTP 429 when over. `rows` up
+  to 1000. One work: /works/{doi}. `query.bibliographic` is named as a query
+  parameter, but its meaning is not explained on the pages read.
+- Semantic Scholar (semanticscholar.org/product/api and /tutorial): no key
+  needed; keyless users share "1000 requests per second ... among all
+  unauthenticated users" and "may be further throttled"; a free key gives
+  1 request/second. Search: /graph/v1/paper/search?query=...&limit=...&fields=...
+- arXiv (info.arxiv.org/help/api/tou.html, user-manual.html): "no more than
+  one request every three seconds", one connection at a time; base URL
+  export.arxiv.org/api/query; title search `ti:"..."`; Atom XML answer;
+  "Please cache your results."
+**NOT verified in docs (the API reference pages were not readable):**
+Semantic Scholar's `DOI:` lookup form and the `externalIds` field; Crossref's
+`select` field list and the abstract format (seen as JATS XML in real answers).
+**Seen in real answers:** Crossref title search returns unrelated papers first
+for MS MARCO and ResNet; the score rules reject them.
+
+**Choices:**
+- Order OpenAlex -> Crossref -> Semantic Scholar -> arXiv, as in
+  PROJECT_CONTEXT.md. A DOI in the entry is looked up first (OpenAlex, then
+  Crossref, then Semantic Scholar; arXiv has no DOI lookup).
+- Same score and thresholds as before (>= 0.80 and title >= 0.80), applied
+  to every source in the same way. A source that fails (network, rate limit,
+  budget, stopped) is skipped with a note; if no source could be asked at
+  all, status is "error" (not "could not verify").
+- Pauses between requests: OpenAlex 1.0 s, Crossref 1.1 s (public pool 1/s),
+  Semantic Scholar 1.1 s, arXiv 3.1 s (docs: 3 s), other PDF hosts 1.0 s.
+- New optional MatchedPaper fields: source, source_id, arxiv_id, pdf_url,
+  abstract (so the Retriever can use the abstract of whichever source matched).
+- **Semantic Scholar was stopped in this run** after 3 rate-limit give-ups in
+  a row (the shared keyless pool; we sent about one request per second). Its
+  live checks and a real saved sample are "NOT RUN (rate limited)". A free key
+  (1 request/second, own quota) would likely fix this; not requested.
+- The OpenAlex field list now includes `open_access` (for PDF links). This
+  changed the cached URLs, so the earlier OpenAlex answers were asked again
+  once (about 40 extra requests).

@@ -6,6 +6,7 @@ Run from backend/:
                                              (at most 25 reference entries, cached)
 """
 import json
+from collections import Counter
 import logging
 import sys
 from pathlib import Path
@@ -135,6 +136,72 @@ def check_saved_real_answers() -> None:
         assert got == sample["expected"], (path.name, got)
 
 
+# ------------------------------ the cascade ---------------------------------
+
+GOOD = work("A TEST method for checking citations", ["Anna Example"], 2020, wid="W1")
+OTHER = work("A TEST method for checking citations", ["Anna Example"], 2020,
+             doi="10.0000/other", wid="W9")
+
+
+def source(results=None, doi_result=None, error=None):
+    return fake_search(results, doi_result, error)
+
+
+def check_cascade_order() -> None:
+    cascade = [("openalex", source([])), ("crossref", source([GOOD])),
+               ("semanticscholar", source(error=AssertionError("must not be asked")))]
+    result = matcher.match_record(record(ENTRY), sources=cascade)
+    assert result.status == "matched" and result.matched_paper.source == "crossref"
+    assert result.matched_paper.source_id == "https://openalex.org/W1"
+
+
+def check_cascade_skips_failing_sources() -> None:
+    cascade = [("openalex", source(error=requests.ConnectionError("TEST"))),
+               ("crossref", source(error=RateLimitGiveUp("TEST"))),
+               ("semanticscholar", source(error=budget.ServiceStopped("TEST"))),
+               ("arxiv", {"title": lambda title: [GOOD]})]
+    result = matcher.match_record(record(ENTRY), sources=cascade)
+    assert result.status == "matched" and result.matched_paper.source == "arxiv"
+    assert len([n for n in result.notes if n.startswith("matcher:")]) == 0   # matched: no noise
+
+
+def check_cascade_nothing_found() -> None:
+    cascade = [("openalex", source([])), ("crossref", source(error=requests.Timeout("TEST")))]
+    result = matcher.match_record(record(ENTRY), sources=cascade)
+    assert result.verdict == "could not verify" and result.status == "found"
+    assert any("crossref: network" in n for n in result.notes), result.notes
+    cascade = [("openalex", source(error=requests.Timeout("TEST")))]
+    assert matcher.match_record(record(ENTRY), sources=cascade).status == "error"
+
+
+def check_sources_disagree() -> None:
+    entry = ENTRY + " doi: 10.0000/test."
+    wrong_doi_paper = work("A cooking book about TEST soups", ["Zed Other"], 1999,
+                           doi="10.0000/test")
+    cascade = [("openalex", source(results=[], doi_result=wrong_doi_paper)),
+               ("crossref", source([OTHER]))]
+    result = matcher.match_record(record(entry), sources=cascade)
+    assert result.verdict == "could not verify" and "sources disagree" in result.notes[-1]
+
+
+def check_saved_answers_per_source() -> None:
+    """REAL answers of Crossref, Semantic Scholar and arXiv saved from the live check."""
+    from citecheck import sources
+    readers = {"crossref": lambda a: [sources.from_crossref(i) for i in a["message"]["items"]],
+               "semanticscholar": lambda a: [sources.from_s2(p) for p in a.get("data") or []],
+               "arxiv": lambda a: [sources.from_arxiv(e) for e in
+                                   sources.ET.fromstring(a).findall("a:entry", sources.ATOM)]}
+    files = sorted(SAMPLES.glob("source_*.json"))
+    assert files, "no saved source samples"
+    for path in files:
+        sample = json.loads(path.read_text(encoding="utf-8"))
+        works = readers[sample["source"]](sample["answer"])
+        cascade = [(sample["source"], {"title": lambda title, w=works: w})]
+        result = matcher.match_record(record(sample["entry"]), sources=cascade)
+        got = result.matched_paper.title if result.matched_paper else result.verdict
+        assert got == sample["expected"], (path.name, got)
+
+
 CHECKS = [
     ("title, author and year are read from entries", check_guess_title),
     ("good match is accepted", check_good_match),
@@ -145,6 +212,11 @@ CHECKS = [
     ("network error, rate limit and budget do not crash", check_network_error),
     ("a DOI in the entry is used first", check_doi_first),
     ("saved real OpenAlex answers give the same result", check_saved_real_answers),
+    ("cascade: the second source matches, the third is not asked", check_cascade_order),
+    ("cascade: failing sources are skipped", check_cascade_skips_failing_sources),
+    ("cascade: nothing found / every source failed", check_cascade_nothing_found),
+    ("cascade: DOI and title point to different papers", check_sources_disagree),
+    ("saved real answers of each other source", check_saved_answers_per_source),
 ]
 
 
@@ -165,38 +237,48 @@ def run_checks() -> int:
     return failed
 
 
-def live_check() -> None:
-    """Match up to 25 reference entries of one cached paper against OpenAlex."""
+LIVE_PAPERS = [(LIVE_PAPER, LIVE_LIMIT), ("1409.1556", 15)]
+
+
+def entries_of(paper: str, limit: int) -> list[CitationRecord]:
+    """One record per distinct reference entry the Finder found in a cached paper."""
     from citecheck.check_finder import read_pdf  # reads the PDF; the Matcher takes text
-    logging.getLogger("pypdf").setLevel(logging.ERROR)
-    path = CACHE_DIR / f"{LIVE_PAPER}.pdf"
-    if not path.exists():
-        print("live check NOT RUN: the PDF is not in pilot/cache")
-        return
-    if "openalex" in budget.summary()["stopped"]:
-        print("live check NOT RUN (rate limited)")
-        return
     records, seen = [], set()
-    for found in finder.find_citations(read_pdf(path)):
+    for found in finder.find_citations(read_pdf(CACHE_DIR / f"{paper}.pdf")):
         if found.reference_text and found.reference_text not in seen:
             seen.add(found.reference_text)
+            found.notes = []   # Finder notes are not about matching
             records.append(found)
-    records = records[:LIVE_LIMIT]
-    print(f"\n=== live check: {len(records)} reference entries of {LIVE_PAPER}")
-    for item in records:
-        matcher.match_record(item)
-    matched = [r for r in records if r.status == "matched"]
-    unverified = [r for r in records if r.verdict == "could not verify"]
-    errors = [r for r in records if r.status == "error"]
-    print(f"matched: {len(matched)}, could not verify: {len(unverified)}, errors: {len(errors)}")
-    print("(matches are NOT checked by a human)\n")
-    for item in records:
-        found = item.matched_paper.title if item.matched_paper else f"-- {item.verdict or item.status}"
-        print(f"- {item.reference_text[:110]}")
-        print(f"    -> {found}  (score {item.match_score})")
-        for note in item.notes:
-            print(f"       note: {note[:160]}")
-    print(f"\nbudget so far: {budget.summary()}")
+    return records[:limit]
+
+
+def live_check() -> None:
+    """Match reference entries of two cached papers through the cascade."""
+    logging.getLogger("pypdf").setLevel(logging.ERROR)
+    logging.getLogger("citecheck").setLevel("WARNING")
+    before = budget.summary()["external"]
+    for paper, limit in LIVE_PAPERS:
+        if not (CACHE_DIR / f"{paper}.pdf").exists():
+            print(f"live check for {paper} NOT RUN: the PDF is not in pilot/cache")
+            continue
+        records = entries_of(paper, limit)
+        for item in records:
+            matcher.match_record(item)
+        by_source = Counter(r.matched_paper.source for r in records if r.matched_paper)
+        unverified = [r for r in records if r.verdict == "could not verify"]
+        errors = [r for r in records if r.status == "error"]
+        print(f"\n=== live check: {len(records)} reference entries of {paper}")
+        print(f"matched per source: {dict(by_source)}, could not verify: {len(unverified)}, "
+              f"errors: {len(errors)}   (NOT checked by a human)")
+        for item in records:
+            paper_found = item.matched_paper
+            found = (f"{paper_found.title}  [{paper_found.source}, score {item.match_score}]"
+                     if paper_found else f"-- {item.verdict or item.status}")
+            print(f"- {item.reference_text[:100]}\n    -> {found}")
+            for note in item.notes:
+                print(f"       note: {note[:170]}")
+    print(f"\nexternal requests in this check: {budget.summary()['external'] - before}")
+    print(f"budget so far: {budget.summary()}")
 
 
 def main() -> int:

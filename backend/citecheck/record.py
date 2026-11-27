@@ -21,6 +21,11 @@ class MatchedPaper(BaseModel):
     year: int | None = None                            # publication year, empty if unknown
     doi: str | None = None                             # DOI (permanent paper ID), if it has one
     openalex_id: str | None = None                     # the paper's ID in OpenAlex, if found there
+    source: str | None = None                          # which index matched it (openalex, crossref, ...)
+    source_id: str | None = None                       # the paper's ID in that index
+    arxiv_id: str | None = None                        # arXiv ID, if known (for the open PDF)
+    pdf_url: str | None = None                         # an open-access PDF link, if the index gave one
+    abstract: str = ""                                 # the abstract from that index, "" if none
 
 
 class CitationRecord(BaseModel):
@@ -41,6 +46,10 @@ class CitationRecord(BaseModel):
     evidence_quote: str = ""
     # Short pieces of the paper's text that were looked at as evidence.
     passages: list[str] = Field(default_factory=list)
+    # The next-best passages, kept for a second round (Critic).
+    extra_passages: list[str] = Field(default_factory=list)
+    # How many Judge rounds were used (0 = not judged, 2 = the Critic asked again).
+    rounds: int = Field(default=0, ge=0, le=2)
     # How sure the system is about the verdict, empty until judged.
     confidence: Literal["low", "medium", "high"] | None = None
     # True = retracted, False = checked and not found, empty = not checked.
