@@ -12,7 +12,7 @@ from pathlib import Path
 
 import requests
 
-from citecheck import budget, finder, matcher, openalex, retriever
+from citecheck import budget, finder, matcher, openalex, retriever, webcache
 from citecheck.record import CitationRecord, MatchedPaper
 
 SAMPLES = Path(__file__).resolve().parent / "samples"
@@ -84,6 +84,120 @@ def check_errors_handled() -> None:
         assert record.status == "error" and record.notes, error
 
 
+# --------------------------- hybrid and full text ----------------------------
+
+# Made-up TEST passages: only one of them is about the claim.
+FILLER = ["The TEST weather was sunny and warm all week.",
+          "A TEST recipe needs flour, sugar and two eggs.",
+          "The TEST train leaves the station at nine.",
+          "Our TEST garden has roses and tulips in spring.",
+          "The TEST museum opens a new hall next month.",
+          "A TEST football match ended in a draw.",
+          "The TEST library lends books for three weeks."]
+
+
+def flat_embedder(texts):
+    """A fake meaning model that sees no difference between texts."""
+    return [[1.0, 0.0] for _ in texts]
+
+
+def check_keyword_finds_planted() -> None:
+    planted = "Transformers rely on self-attention instead of recurrence."
+    pool = FILLER[:3] + [planted] + FILLER[3:]
+    order, note = retriever.rank_passages("self-attention replaces recurrence in Transformers",
+                                          pool, embedder=flat_embedder)
+    assert pool[order[0]] == planted and note == ""
+
+
+def check_meaning_finds_planted() -> None:
+    # No shared topic word with the query: keyword search alone cannot find it.
+    planted = "Kittens nap for most of the day."
+    pool = FILLER[:4] + [planted] + FILLER[4:]
+    query = "Young cats sleep a lot."
+    assert not (retriever.topic_words(query) & retriever.topic_words(planted))
+    order, _ = retriever.rank_passages(query, pool)   # the REAL local model
+    assert pool[order[0]] == planted, [pool[i] for i in order[:3]]
+
+
+def check_fusion() -> None:
+    # Item 2 is 2nd and 1st; item 0 is 1st and 3rd; item 1 is 3rd and 2nd.
+    order = retriever.fuse([3.0, 1.0, 2.0], [0.0, 1.0, 2.0])
+    assert order == [2, 0, 1], order
+    assert retriever.ranks([5.0, 5.0, 1.0]) == [0, 0, 2]   # ties share a place
+    assert retriever.fuse([1.0, 2.0]) == [1, 0]
+
+
+def check_best_abstract_kept() -> None:
+    abstract = ["An abstract about TEST soil and farming."]
+    full = [f"Self-attention TEST passage number {n} about Transformers." for n in range(8)]
+    chosen, rest, _ = retriever.choose_passages("self-attention in Transformers", abstract, full,
+                                                embedder=flat_embedder)
+    assert len(chosen) == retriever.TOP_PASSAGES and abstract[0] in chosen
+    assert rest and not set(rest) & set(chosen)
+
+
+def check_abstract_copy_dropped() -> None:
+    abstract = ["We present a TEST model that reads long documents quickly."]
+    full = ["We present a TEST model that reads long documents very quickly.",
+            "A different TEST paragraph about the experiments."]
+    chosen, rest, _ = retriever.choose_passages("TEST model", abstract, full,
+                                                embedder=flat_embedder)
+    assert len(chosen + rest) == 2 and full[0] not in chosen + rest
+
+
+def check_token_limit() -> None:
+    long_parts = [" ".join(["word"] * 70) + f" {n}" for n in range(5)]
+    chosen, _, _ = retriever.choose_passages("a claim", long_parts, [], embedder=flat_embedder)
+    assert retriever.estimated_tokens("a claim", chosen) <= retriever.MAX_PROMPT_TOKENS
+    assert all(len(p.split()) <= retriever.MAX_PASSAGE_WORDS for p in chosen)
+
+
+def paper_with(abstract="", arxiv_id=None, pdf_url=None):
+    return MatchedPaper(title="TEST paper", abstract=abstract, arxiv_id=arxiv_id, pdf_url=pdf_url)
+
+
+def check_full_text_used() -> None:
+    item = CitationRecord(sentence="Self-attention replaces recurrence [1].", reference_text="[1] T.",
+                          matched_paper=paper_with("A TEST abstract about models."), status="matched")
+    full = ["Self-attention replaces recurrence in our TEST model."] + FILLER
+    item = retriever.retrieve(item, get_full_text=lambda p: (full, ""), embedder=flat_embedder)
+    assert full[0] in item.passages and "A TEST abstract about models." in item.passages
+    assert item.extra_passages
+
+
+def check_pdf_failure_and_size_limit() -> None:
+    def too_large(service, url):
+        raise webcache.TooLarge(url)
+
+    def broken(service, url):
+        raise requests.ConnectionError("TEST")
+    old = webcache.get_pdf
+    try:
+        for fake, words in ((too_large, "larger than"), (broken, "could not be downloaded"),
+                            (lambda s, u: None, "gave no PDF")):
+            webcache.get_pdf = fake
+            parts, note = retriever.full_text_passages(paper_with(pdf_url="https://example.invalid/x.pdf"))
+            assert parts == [] and words in note, note
+    finally:
+        webcache.get_pdf = old
+    # The record keeps working with the abstract only.
+    item = CitationRecord(sentence="TEST claim [1].", reference_text="[1] T.", status="matched",
+                          matched_paper=paper_with("A TEST abstract."))
+    item = retriever.retrieve(item, get_full_text=lambda p: ([], "full text could not be read"),
+                              embedder=flat_embedder)
+    assert item.passages == ["A TEST abstract."] and item.status == "matched"
+    assert retriever.pdf_source(paper_with()) == ("", "")
+    assert retriever.pdf_source(paper_with(arxiv_id="1706.03762"))[0] == "arxiv"
+    assert not retriever.readable("short")
+
+
+def check_no_evidence() -> None:
+    item = CitationRecord(sentence="TEST claim [1].", reference_text="[1] T.", status="matched",
+                          matched_paper=paper_with(""))
+    item = retriever.retrieve(item, get_full_text=lambda p: ([], ""))
+    assert item.passages == [] and item.notes == [retriever.NO_ABSTRACT_NOTE]
+
+
 CHECKS = [
     ("abstract is rebuilt from the inverted index", check_abstract_rebuilt),
     ("passages are short and lose nothing", check_cut_passages),
@@ -92,6 +206,15 @@ CHECKS = [
     ("missing abstract gives the 'cannot tell' note", check_missing_abstract),
     ("no matched paper: retriever is skipped", check_no_matched_paper),
     ("network error and budget do not crash", check_errors_handled),
+    ("keyword ranking puts a planted passage first", check_keyword_finds_planted),
+    ("meaning ranking finds a planted passage with no shared word", check_meaning_finds_planted),
+    ("reciprocal rank fusion", check_fusion),
+    ("the best abstract passage is always kept", check_best_abstract_kept),
+    ("passages stay short and the prompt under 1,200 tokens", check_token_limit),
+    ("full-text copies of the abstract are dropped", check_abstract_copy_dropped),
+    ("full-text passages are used next to the abstract", check_full_text_used),
+    ("PDF failure and size limit fall back to the abstract", check_pdf_failure_and_size_limit),
+    ("no abstract and no full text: the cannot-tell note", check_no_evidence),
 ]
 
 
@@ -129,22 +252,29 @@ def live_check() -> None:
             records.append(found)
     matched = [matcher.match_record(r) for r in records[:MATCH_LIMIT]]
     matched = [r for r in matched if r.status == "matched"][:LIVE_LIMIT]
+    full_counts = {}
     for record in matched:
+        full_counts[id(record)] = len(retriever.full_text_passages(record.matched_paper)[0])
         retriever.retrieve(record)
-    with_abstract = [r for r in matched if r.passages]
+    has_abstract = [r for r in matched if r.matched_paper.abstract]
+    has_full = [r for r in matched if full_counts[id(r)]]
+    neither = [r for r in matched if not r.passages]
     print(f"\n=== live check: {len(matched)} matched papers of {LIVE_PAPER}")
-    print(f"with an abstract: {len(with_abstract)}, without: {len(matched) - len(with_abstract)}")
-    words = [sum(len(p.split()) for p in r.passages) for r in with_abstract]
-    if words:
-        print(f"words of evidence per citation: min {min(words)}, max {max(words)}")
+    print(f"with an abstract: {len(has_abstract)}, with full text: {len(has_full)}, "
+          f"with neither: {len(neither)}")
+    tokens = [retriever.estimated_tokens(r.sentence, r.passages) for r in matched if r.passages]
+    if tokens:
+        print(f"estimated Judge prompt tokens: min {min(tokens)}, max {max(tokens)}")
     for record in matched:
-        print(f"- {record.matched_paper.title[:80]}: {len(record.passages)} passages")
+        print(f"- {record.matched_paper.title[:70]} [{record.matched_paper.source}]: "
+              f"{len(record.passages)} passages, {full_counts[id(record)]} full-text passages in pool")
         for note in record.notes:
-            if "Judge should" not in note:
+            if "Judge should" not in note and "table or figure" not in note:
                 print(f"    note: {note}")
-    if with_abstract:
-        print(f"\nexample passages for: {with_abstract[0].matched_paper.title}")
-        for passage in with_abstract[0].passages:
+    for record in [r for r in matched if r.passages][:5]:
+        print(f"\nsentence: {record.sentence[:200]}")
+        print(f"paper:    {record.matched_paper.title}")
+        for passage in record.passages:
             print(f"  | {passage}")
     print(f"\nnew external requests in this check: {budget.summary()['external'] - before}")
 

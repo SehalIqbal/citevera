@@ -235,3 +235,35 @@ for MS MARCO and ResNet; the score rules reject them.
 - The OpenAlex field list now includes `open_access` (for PDF links). This
   changed the cached URLs, so the earlier OpenAlex answers were asked again
   once (about 40 extra requests).
+
+## Part 2: Retriever, hybrid and full text
+
+**Verified:** arXiv terms allow retrieving and storing e-prints "for your own
+personal use, or for research purposes" and ask for 3 s between requests
+(info.arxiv.org/help/api/tou.html). The arXiv PDF URL form
+https://arxiv.org/pdf/<id> was seen working in real downloads (13 of 13).
+**Not verified:** licence terms of other open-access PDF hosts (we only read
+them, we do not share them); that pypdf reads every PDF correctly.
+
+**Choices:**
+- Full text only from an arXiv PDF (arXiv ID from the source or the DOI
+  10.48550/arxiv.*) or a link that looks like a PDF from OpenAlex
+  (`open_access.oa_url`) or Semantic Scholar (`openAccessPdf.url`). Crossref
+  links are not used (often publisher pages, not open access).
+- Size limit 20 MB; a file that is not a PDF, too large, or gives less than
+  1,500 characters (or under 60% letters) is skipped with a note. The text
+  before the reference list is used (the Finder's split_draft); at most 300
+  passages of 60 words per paper.
+- Full-text passages that share 80% or more words with an abstract passage
+  are dropped (the full text usually repeats the abstract; seen live).
+- Ranking: BM25 (rank-bm25, already installed) on topic words + cosine
+  similarity of all-mpnet-base-v2 vectors, fused by reciprocal rank fusion
+  (k = 60). Ties share a rank, so a ranking that sees no difference does not
+  push the first passage up (a bug found by the checks and fixed).
+- Top 5 passages, each cut to 70 words; the best abstract passage is always
+  kept; passages are dropped from the end while the estimated prompt is over
+  1,200 tokens (1.35 tokens per word + 330 for the instructions, a rough
+  estimate, not measured with Groq's tokenizer). The next 10 passages are
+  kept as `extra_passages` for the Critic.
+- The query is the clause around this citation (judge.claim_for).
+- Row 23 / pilot rows were NOT used to design or test this.
