@@ -294,3 +294,29 @@ them, we do not share them); that pypdf reads every PDF correctly.
   "..." in its quote, so the quote check rejected the quote. Accepting
   "..."-joined quotes (each piece must be in the passages) is a sensible
   change, but it was found on the pilot rows, so it is left for the team.
+
+## Part 5: Retraction Checker (step 9)
+
+**Verified in Crossref docs** (crossref.org/documentation/retrieve-metadata/
+retraction-watch/ and rest-api-filters/): "Retractions are included in the
+`update-to` field"; a `source` field is "publisher" or "retraction-watch";
+filters `update-type:retraction` and `updates:{doi}` ("is an update to the
+given DOI") exist; free and keyless.
+**Verified with real answers (not in the docs pages read):** a retracted work
+also carries an `updated-by` list on its own record (type "retraction",
+sources retraction-watch and publisher); the type string is "retraction".
+**Not verified:** the exact type strings for corrections and expressions of
+concern (the code uses whatever string Crossref sends and writes it in a note).
+
+**Method:** GET /works/{doi} (is the DOI in Crossref?), then
+GET /works?filter=updates:{doi}&rows=20; retracted = any update-to for this
+DOI with type "retraction". The real retracted example was found with
+/works?filter=update-type:retraction&rows=5 (notice 10.1177/17588359211061903
+retracts 10.1177/1758835919874651), not invented.
+**Choices:** None (not checked) with a note for: no DOI, DOI not in Crossref
+(arXiv DOIs are DataCite DOIs), or a failed lookup. False only when Crossref
+knows the DOI and lists no retraction. A retracted record keeps its verdict.
+The check runs right after matching in each citation's branch.
+**Limit found live:** 13 of 19 papers were "not checked", mostly because the
+Matcher picked the arXiv version (arXiv DOI). Preferring a publisher DOI when
+both versions exist would help; not done.
