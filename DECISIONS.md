@@ -406,3 +406,34 @@ both versions exist would help; not done.
   CORS: only http://localhost:5173 and http://127.0.0.1:5173 (now tested).
 - pytest 9.2.0 installed for Part 4 (docs read: install, test_*.py discovery,
   -q, parametrize); listed in backend/requirements-dev.txt.
+
+## CONFLICTS (run 3)
+
+10. **`npm run lint` must pass vs. "touch old files only for the route and
+    the navigation link".** The OLD frontend already had 2 lint errors
+    (CritiquePanel.jsx: a useless escape; HistoryPage.jsx: a function used
+    before it is declared). Safer option: old files NOT fixed; all NEW and
+    changed frontend files lint clean (`npx eslint` on them); the full
+    `npm run lint` still reports exactly those 2 old errors. Fixing them is
+    two small edits, left for the team.
+11. **Sidebar brand text.** The old Layout.jsx still shows the old project
+    name. Changing it is outside "route and navigation link only"; listed in
+    RUN_REPORT_3.md.
+
+## Part 1: dashboard (step 12)
+
+- New files only: pages/CheckPage.jsx(+css), components/citecheck/
+  (ResultCard, SummaryPanel, verdicts.js), services/citecheck.js; old files
+  changed: App.jsx (route /check) and Layout.jsx (nav link). No new library.
+- API address from VITE_CITECHECK_API, default http://localhost:8001.
+- Progress by polling every 1.5 s (no WebSocket, see run 2 decisions).
+- Verdict = coloured left border + coloured badge WITH a text label.
+- Long lists: 20 cards first, "Show more" adds 20.
+- Errors: only the server's short "detail" message, or a "server not
+  running, start it with ..." message; no tracebacks.
+- Reporter items now also give `links` (DOI, OpenAlex, arXiv when known)
+  and `retraction_notice` (the notice DOI read from the Retraction note).
+- Test mode: CITECHECK_FAKE_SERVICES=1 makes citecheck_app use the made-up
+  services in backend/citecheck/fakes.py; the report then has
+  test_mode=true and the page shows a "FAKE services" banner.
+- No browser tool was available in this session: NO screenshot was taken.

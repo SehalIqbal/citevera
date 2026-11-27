@@ -30,6 +30,7 @@ MAX_TEXT_CHARS = 200_000          # about 30,000 words
 MAX_FILE_BYTES = 2 * 1024 * 1024  # 2 MB
 MAX_JOBS = 50                     # older finished jobs are forgotten
 SERVICES = None                   # None = the real services; tests put fakes here
+TEST_MODE = False                 # True when the app runs with FAKE services
 
 _jobs: dict[str, dict] = {}
 _jobs_lock = threading.Lock()
@@ -100,6 +101,7 @@ def run_job(job_id: str, text: str) -> None:
             used = {"groq": after["groq"] - before["groq"],
                     "external": after["external"] - before["external"]}
             job["report"] = reporter.make_report(records, used)
+            job["report"]["test_mode"] = TEST_MODE   # fake results must be shown as fake
             job["status"] = "done"
         except Exception as error:
             logger.warning("job %s failed: %s", job_id, type(error).__name__)

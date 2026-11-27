@@ -8,6 +8,8 @@ Reporter (build step 11): turn the records of one draft into a report.
   retracted, contradicted, could not verify, error, low confidence.
 The results are flags for a human to review, never an accusation.
 """
+import re
+
 from citecheck.record import CitationRecord
 
 NOTICE = ("These results are automatic flags for a human to review. They are not a "
@@ -40,6 +42,27 @@ def stopped_by_limits(record: CitationRecord) -> bool:
     return "not run" in text or "gave up" in text
 
 
+def links(paper) -> dict:
+    """Web links for the matched paper (only the ones that exist)."""
+    found = {}
+    if paper.doi:
+        found["doi"] = f"https://doi.org/{paper.doi}"
+    if paper.openalex_id:
+        found["openalex"] = paper.openalex_id
+    if paper.arxiv_id:
+        found["arxiv"] = f"https://arxiv.org/abs/{paper.arxiv_id}"
+    return found
+
+
+def retraction_notice(record: CitationRecord) -> str:
+    """The DOI of the retraction notice, read from the Retraction Checker's note."""
+    for note in record.notes:
+        match = re.match(r"RETRACTED: retraction notice (\S+?)[ ,(]", note)
+        if match:
+            return match.group(1)
+    return ""
+
+
 def item(index: int, record: CitationRecord) -> dict:
     order, reason = review_reason(record)
     paper = record.matched_paper
@@ -52,13 +75,15 @@ def item(index: int, record: CitationRecord) -> dict:
         "matched_paper": None if paper is None else {
             "title": paper.title, "authors": paper.authors, "year": paper.year,
             "doi": paper.doi, "source": paper.source,
-            "link": f"https://doi.org/{paper.doi}" if paper.doi else None},
+            "link": f"https://doi.org/{paper.doi}" if paper.doi else None,
+            "links": links(paper)},
         "match_score": record.match_score,
         "verdict": record.verdict,
         "confidence": record.confidence,
         "evidence_quote": record.evidence_quote,
         "passages": record.passages,
         "retracted": record.retracted,
+        "retraction_notice": retraction_notice(record),
         "status": record.status,
         "rounds": record.rounds,
         "notes": record.notes,

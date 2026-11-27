@@ -40,6 +40,12 @@ export default function Layout({ children }) {
             </span>
             <span>Evaluation</span>
           </NavLink>
+          <NavLink to="/check" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+            <span className="nav-icon">
+              <svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-4M7 3h10a2 2 0 012 2v14a2 2 0 01-2 2H7a2 2 0 01-2-2V5a2 2 0 012-2z" /></svg>
+            </span>
+            <span>Check citations</span>
+          </NavLink>
         </nav>
 
         <div className="sidebar-footer">
