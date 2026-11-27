@@ -317,10 +317,28 @@ def add_match_notes(record: CitationRecord, citation, written: str) -> None:
                             "matched by first author and year only")
 
 
-def build_author_year_records(sentences: list[str],
-                              entries: list[author_year.Entry]) -> list[CitationRecord]:
+def use_backup(citation, entries: list, backup):
+    """Ask the LLM backup to read a citation the rules could not read.
+    Returns (matches, note). The backup's answer was already checked against
+    the citation text, so it cannot invent a name or a year."""
+    authors, year, reason = backup(citation.raw)
+    if not authors:
+        return [], f"the LLM backup could not help: {reason}"
+    reading = author_year.Citation(", ".join(authors), year)
+    matches = author_year.match_entries(reading, entries)
+    written = f"{reading.authors}, {year}"
+    if len(matches) != 1:
+        found = "no" if not matches else f"{len(matches)}"
+        return [], f"the LLM backup read it as ({written}), but {found} reference entries match"
+    return matches, (f"the rules could not read ({citation.raw}); the LLM backup read it as "
+                     f"({written}), checked against the citation text")
+
+
+def build_author_year_records(sentences: list[str], entries: list[author_year.Entry],
+                              backup=None) -> list[CitationRecord]:
     """One record per (citing sentence, cited work). If no entry or several
-    entries match, the record has no reference text, only a note."""
+    entries match, the record has no reference text, only a note.
+    "backup" (optional) is the LLM backup for citations the rules cannot read."""
     records = []
     for sentence in sentences:
         skipped = []
@@ -336,7 +354,14 @@ def build_author_year_records(sentences: list[str],
                 reference_text=matches[0].text if len(matches) == 1 else "",
                 status="found")
             written = f"{citation.authors}, {citation.year}"
-            if citation.problem:
+            if citation.problem and citation.raw and backup:
+                matches, note = use_backup(citation, entries, backup)
+                if matches:
+                    record.reference_text = matches[0].text
+                else:
+                    record.notes.append(citation.problem)
+                record.notes.append(note)
+            elif citation.problem:
                 record.notes.append(citation.problem)
             elif not matches:
                 record.notes.append(f"no reference entry matches ({written})")
@@ -347,7 +372,7 @@ def build_author_year_records(sentences: list[str],
             elif len(record.reference_text) > MAX_LAST_ENTRY:
                 record.notes.append(f"the entry for ({written}) is very long and may "
                                     "contain other text")
-            if len(matches) == 1:
+            if len(matches) == 1 and not citation.problem:
                 add_match_notes(record, citation, written)
             if citation.remark:
                 record.notes.append(f"({written}): {citation.remark}")
@@ -381,7 +406,7 @@ def records_from_body(body: str, headings: list[re.Match], build) -> tuple[list,
 
 
 def find_author_year(body: str, reference_part: str,
-                     headings: list[re.Match]) -> list[CitationRecord]:
+                     headings: list[re.Match], backup=None) -> list[CitationRecord]:
     """The author-year steps: read the entries, split sentences, build records."""
     entries = author_year.parse_entries(clean_lines(reference_part))
     logger.info("reference entries found: %d, without a year: %d",
@@ -390,7 +415,7 @@ def find_author_year(body: str, reference_part: str,
         logger.warning("no entries found: every record will have a note")
 
     records, sentences = records_from_body(
-        body, headings, lambda found: build_author_year_records(found, entries))
+        body, headings, lambda found: build_author_year_records(found, entries, backup))
 
     logger.info("sentences: %d, with a citation: %d",
                 len(sentences), len({record.sentence for record in records}))
@@ -399,9 +424,10 @@ def find_author_year(body: str, reference_part: str,
     return records
 
 
-def find_citations(text: str) -> list[CitationRecord]:
+def find_citations(text: str, backup=None) -> list[CitationRecord]:
     """Find all citations in a draft. Returns an empty list (with a log message)
-    when there is nothing that can be checked."""
+    when there is nothing that can be checked. "backup" (optional, see
+    finder_backup.py) asks the LLM about citations the rules cannot read."""
     text = text.replace("\r\n", "\n")  # Windows line ends -> plain line ends
     if not text.strip():
         logger.warning("the draft is empty: returning an empty list")
@@ -426,7 +452,7 @@ def find_citations(text: str) -> list[CitationRecord]:
                        "returning an empty list")
         return []
     if style == "author-year":
-        return find_author_year(body, reference_part, headings)
+        return find_author_year(body, reference_part, headings, backup)
 
     entries = parse_references(reference_part)
     logger.info("reference entries found: %d", len(entries))

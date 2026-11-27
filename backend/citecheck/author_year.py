@@ -18,6 +18,7 @@ class Citation(NamedTuple):
     year: str      # for example "2020" or "2020a"; "" if none was written
     problem: str = ""  # why it must not be matched; used as the record's note
     remark: str = ""   # a note that does not stop matching
+    raw: str = ""      # the text of a citation the rules could not read (for the LLM backup)
 
     @property
     def surname(self) -> str:
@@ -133,7 +134,8 @@ def no_year(authors: str, written: str) -> Citation:
 def unclear(written: str) -> Citation:
     years = re.findall(YEAR, written)
     return Citation("", years[0] if years else "",
-                    f"could not read this citation clearly ({written}): not matched")
+                    f"could not read this citation clearly ({written}): not matched",
+                    raw=written)
 
 
 def has_named_year(part: str) -> bool:

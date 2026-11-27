@@ -17,7 +17,7 @@ from typing import Annotated, TypedDict
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Send
 
-from citecheck import finder, judge, matcher, retriever
+from citecheck import finder, finder_backup, judge, matcher, retriever
 from citecheck.log import get_logger
 from citecheck.record import CitationRecord
 
@@ -28,7 +28,8 @@ MAX_PARALLEL = 3
 # The three steps for one citation. Tests replace them with fakes.
 DEFAULT_SERVICES = {"match": matcher.match_record,
                     "retrieve": retriever.retrieve,
-                    "judge": judge.judge_record}
+                    "judge": judge.judge_record,
+                    "backup": finder_backup.ask}
 
 
 class PipelineState(TypedDict):
@@ -40,7 +41,8 @@ class PipelineState(TypedDict):
 
 
 def find_node(state: PipelineState) -> dict:
-    records = finder.find_citations(state["draft"])
+    # The LLM backup reads only citations the rules cannot read (fakes leave it out).
+    records = finder.find_citations(state["draft"], backup=state["services"].get("backup"))
     logger.info("found %d citations to check", len(records))
     return {"records": records}
 

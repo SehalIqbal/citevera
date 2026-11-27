@@ -267,3 +267,18 @@ them, we do not share them); that pypdf reads every PDF correctly.
   kept as `extra_passages` for the Critic.
 - The query is the clause around this citation (judge.claim_for).
 - Row 23 / pilot rows were NOT used to design or test this.
+
+## Part 3: Finder LLM backup
+
+- Used ONLY for citations noted "could not read this citation clearly" (they
+  have a name next to a year but in a form the rules do not read). Other
+  unmatched forms (no year, no reference entry) are not sent: the rules read
+  them correctly, so an LLM cannot add anything safe.
+- The answer is accepted only if every returned surname appears in the
+  citation text as a whole word (case-sensitive) and the year appears there
+  too. Then the normal first-author-and-year matching runs. The backup never
+  adds a citation or a reference.
+- Strict JSON-schema output first, plain-text JSON as fallback; same pause,
+  budget and rate-limit rules as the Judge (shared code).
+- The backup is optional in find_citations(text, backup=...); the graph
+  passes it, offline checks pass a fake or nothing.
