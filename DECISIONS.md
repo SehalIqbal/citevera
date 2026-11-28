@@ -537,3 +537,33 @@ both versions exist would help; not done.
   kept, for example A0093, A0139, A0161) are listed in the step report, not fixed.
 - evaluate.py: --set a_claims (results go to results/set_a_claims*.md/.csv).
   Check: python -m citecheck.check_filter_set_a (fake sentences).
+
+## Model-based claim filter for Set A (2026-11-28)
+
+- Decision of the team: the MODEL's sentence-type classification is now the
+  filter for Set A (no human step). The old rule filter (filter_set_a.py,
+  set_a_claims.csv) is kept ONLY for comparison.
+- benchmark/classify_set_a.py sends ONLY the sentence text of the 100 Set A
+  sentences to the Groq model (GROQ_MODEL), 10 per call, strict JSON schema:
+  type = method_use / own_results / claim_about_cited_work /
+  background_claim / other, plus a reason (cut to 12 words). Kept only if
+  claim_about_cited_work or background_claim. No abstracts, labels or
+  verdicts are sent. A batch that cannot be read is retried once, then
+  "model failed" and left out (none failed in the real run).
+- Cache: backend/data/cache/classify/ (Git-ignored), keyed by prompt version,
+  model name and the 10 sentences; a re-run cost 0 calls (checked).
+- NOTE ON BIAS: the same model family that will later judge the citations
+  decides which sentences are in this test set. It never sees abstracts or
+  verdicts, but its idea of "a claim" may match the Judge's, which can make
+  the test easier for it. Report this next to any Set A result.
+- Output benchmark/set_a_claims_v2.csv: set_a_claims.csv columns plus
+  model_type, model_reason, rule_decision (old rules), agree, in_gate2_pilot.
+  Both rows of a pair stay together. Labels still AUTOMATIC, unchecked.
+- in_gate2_pilot: sentence text matched against pilot/pilot_data.csv (the 31
+  pilot rows) after lower-casing and keeping only letters and digits; a match
+  is equal text or one text containing the other. 6 of the 100 sentences
+  match, all 6 are kept.
+- Result: model keeps 49 of 100 (98 rows), rules kept 47, both 37, they
+  disagree on 22. 12 Groq requests (10 batches + 2 rate-limit retries).
+- FROZEN NOW: prompt (PROMPT_VERSION 1), model answers and keep rule will not
+  be changed after seeing any verdicts.
