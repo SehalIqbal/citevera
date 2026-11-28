@@ -24,7 +24,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from citecheck import author_year, budget, finder
+from citecheck import author_year, budget, finder, groq_keys
 from citecheck.log import get_logger
 from citecheck.rate_limit import RateLimitGiveUp, call_with_retry
 from citecheck.record import CitationRecord
@@ -142,7 +142,11 @@ class Verdict(BaseModel):
 
 
 def make_llm():
-    """The Groq model from GROQ_MODEL, temperature 0, library retries OFF."""
+    """The Groq model from GROQ_MODEL, temperature 0, library retries OFF.
+    Evaluation runs with EVAL_MULTI_KEY=1 get the same model over several
+    keys in turn (groq_keys.py); everything else uses GROQ_API_KEY only."""
+    if groq_keys.multi_key_on():
+        return groq_keys.make_rotating_llm()
     from langchain_groq import ChatGroq
     from core.config import settings
     base = settings.get_llm(temperature=0)   # checks that model and key are set

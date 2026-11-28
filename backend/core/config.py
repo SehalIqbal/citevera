@@ -21,6 +21,9 @@ class Settings(BaseSettings):
 
     # Groq LLM
     GROQ_API_KEY: str = ""
+    # Extra keys, used only by evaluation runs with several keys (citecheck/groq_keys.py)
+    GROQ_API_KEY_2: str = ""
+    GROQ_API_KEY_3: str = ""
     GROQ_MODEL: str = ""  # no default on purpose: set it in backend/.env
 
     # Log detail for the new code in citecheck/ (INFO, or DEBUG for more)
@@ -88,6 +91,16 @@ def real_value(value: str, email: bool = False) -> str:
     if email and "@" not in value:
         return ""
     return value
+
+
+def groq_key_list(settings_object=None) -> list[tuple[int, str]]:
+    """The real Groq keys as (number, key) pairs, for example [(1, ...), (3, ...)].
+    Empty and placeholder values are left out (real_value), but the numbers stay
+    the slot numbers 1, 2, 3, so logs can say "key 3" and never the key itself."""
+    s = settings_object or settings
+    slots = [s.GROQ_API_KEY, s.GROQ_API_KEY_2, s.GROQ_API_KEY_3]
+    return [(number, real_value(key)) for number, key in enumerate(slots, start=1)
+            if real_value(key)]
 
 
 @lru_cache()

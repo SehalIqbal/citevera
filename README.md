@@ -61,6 +61,7 @@ npm install
 | Variable | Needed? | What it is |
 |---|---|---|
 | `GROQ_API_KEY` | yes | your Groq API key |
+| `GROQ_API_KEY_2`, `GROQ_API_KEY_3` | no | extra Groq keys, used only by `benchmark\evaluate.py --multi-key` (the app always uses `GROQ_API_KEY`) |
 | `GROQ_MODEL` | yes | the Groq model name (there is no default on purpose) |
 | `SEMANTIC_SCHOLAR_API_KEY` | no | a free Semantic Scholar key; without one, Semantic Scholar is asked last |
 | `CITECHECK_CONTACT_EMAIL` | no | a contact email for Crossref's "polite pool" |

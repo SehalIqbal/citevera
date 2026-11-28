@@ -3,6 +3,8 @@ A hard budget for paid or rate-limited calls, kept in backend/data/run_budget.js
 (data/ is ignored by Git). Every Groq request and every external request
 (OpenAlex) is counted BEFORE it is sent, so the limit can never be passed.
 
+Multi-key evaluation runs also keep a count per key ("key 1", "key 2", ...).
+
 Also remembers rate-limit give-ups: after 3 in a row for one service, that
 service is stopped for the rest of the run.
 """
@@ -49,6 +51,20 @@ def spend(kind: str, service: str) -> None:
             raise BudgetUsedUp(f"the {kind} budget of {limit} requests is used up")
         data[kind] += 1
         data["by_service"][service] = data["by_service"].get(service, 0) + 1
+        _write(data)
+
+
+def note_key(number: int, calls: int = 0, tokens: int = 0) -> None:
+    """Multi-key evaluation runs: add calls and tokens to ONE key's own count,
+    stored as "by_key": {"key 1": {"calls": .., "tokens": ..}}. Only the key's
+    NUMBER is written, never the key. Old files without "by_key" still work.
+    (The overall "groq" count and its limit are kept by spend(), as before.)"""
+    with _lock:
+        data = _read()
+        counts = data.setdefault("by_key", {}).setdefault(f"key {number}",
+                                                          {"calls": 0, "tokens": 0})
+        counts["calls"] += calls
+        counts["tokens"] += tokens
         _write(data)
 
 
