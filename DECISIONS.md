@@ -567,3 +567,20 @@ both versions exist would help; not done.
   disagree on 22. 12 Groq requests (10 batches + 2 rate-limit retries).
 - FROZEN NOW: prompt (PROMPT_VERSION 1), model answers and keep rule will not
   be changed after seeing any verdicts.
+
+## Primary Set A subset: "both agree" (2026-11-28)
+
+- PRIMARY Set A subset = sentences kept by BOTH the model filter and the old
+  rule filter: agree = yes in set_a_claims_v2.csv, 37 sentences = 74 rows
+  (64 rows without the 5 Gate 2 pilot sentences). The 49-sentence model set
+  (98 rows) is the EXTENDED set.
+- Chosen BEFORE any verdicts (no evaluation has been run on any subset),
+  because neither filter alone was clean: the model kept some own-work
+  sentences (for example A0031, A0087, A0127, A0129, A0155, A0171) and
+  dropped some survey descriptions (for example A0189); the rules missed
+  method-use sentences (A0093, A0139, A0161 and others).
+- evaluate.py: --set a_claims_both (primary), --set a_claims_v2 (extended),
+  --no-pilot leaves out rows with in_gate2_pilot = yes. Results go to
+  separate files: results/set_a_claims_both[_no_pilot][_smoke].md/.csv and
+  results/set_a_claims_v2[...]. Report with and without the pilot rows.
+- No filter output or label was changed. Labels still automatic, unchecked.

@@ -11,7 +11,8 @@ Systems (the real components, with switches; no copies):
   keyword_only  like no_critic, but the Retriever ranks by keywords only
 Run from the project root with the backend venv, for example:
   python benchmark\\evaluate.py --set a --systems abstract_only,no_critic,full --limit 3 --max-calls 25
-  python benchmark\\evaluate.py --set a_claims --limit 3   (the claim-only Set A)
+  python benchmark\\evaluate.py --set a_claims_both --limit 3   (PRIMARY Set A subset)
+  python benchmark\\evaluate.py --set a_claims_v2 --no-pilot    (extended set, pilot rows left out)
   python benchmark\\evaluate.py --set c           (the retraction test; no model calls)
 Every result is cached per (system, example id) in backend/data/cache/eval/,
 so a run can stop and go on later. A partial run says so on its first line.
@@ -305,11 +306,38 @@ def evaluate_retraction(path: Path = HERE / "set_c_retraction.csv", check=None) 
     return text
 
 
+# The Set A versions (all labels still automatic, not checked by a human):
+#   a               all 200 rows (set_a_auto_pairs.csv)
+#   a_claims        old rule filter, comparison only (set_a_claims.csv)
+#   a_claims_v2     extended set: every sentence the model kept (set_a_claims_v2.csv)
+#   a_claims_both   PRIMARY set: model AND old rules keep (agree = yes in set_a_claims_v2.csv)
+SET_FILES = {"a": "set_a_auto_pairs.csv", "a_claims": "set_a_claims.csv",
+             "a_claims_v2": "set_a_claims_v2.csv", "a_claims_both": "set_a_claims_v2.csv"}
+
+
+def select_rows(set_name: str, no_pilot: bool = False, folder: Path = HERE) -> tuple[list[dict], str]:
+    """Return (rows, name for the results files) for one Set A version.
+    no_pilot leaves out the rows that are also Gate 2 pilot sentences."""
+    rows = read_set_a(folder / SET_FILES[set_name])
+    out_name = "set_" + set_name
+    if set_name == "a_claims_both":
+        # Every row in the v2 file is kept by the model; agree = yes means
+        # the old rules kept it too.
+        rows = [r for r in rows if r["agree"] == "yes"]
+    if no_pilot:
+        if rows and "in_gate2_pilot" not in rows[0]:
+            sys.exit("--no-pilot needs the in_gate2_pilot column (only a_claims_v2 / a_claims_both)")
+        rows = [r for r in rows if r["in_gate2_pilot"] != "yes"]
+        out_name += "_no_pilot"
+    return rows, out_name
+
+
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="Evaluate the systems on the benchmark.")
-    # a_claims = the claim-only Set A made by filter_set_a.py (labels still automatic)
-    parser.add_argument("--set", choices=["a", "a_claims", "c"], default="a")
+    parser.add_argument("--set", choices=list(SET_FILES) + ["c"], default="a")
+    parser.add_argument("--no-pilot", action="store_true",
+                        help="leave out rows with in_gate2_pilot = yes")
     parser.add_argument("--systems", default=",".join(SYSTEMS))
     parser.add_argument("--limit", type=int, default=0, help="only the first N examples")
     parser.add_argument("--max-calls", type=int, default=25, help="Groq calls allowed in this run")
@@ -317,12 +345,7 @@ def main() -> int:
     if args.set == "c":
         print(evaluate_retraction())
         return 0
-    if args.set == "a_claims":
-        rows = read_set_a(HERE / "set_a_claims.csv")
-        out_name = "set_a_claims"
-    else:
-        rows = read_set_a()
-        out_name = "set_a"
+    rows, out_name = select_rows(args.set, args.no_pilot)
     if args.limit:
         rows = rows[:args.limit]
         out_name += "_smoke"

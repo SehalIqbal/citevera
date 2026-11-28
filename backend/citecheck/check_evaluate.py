@@ -142,8 +142,39 @@ def check_switches_turn_parts_off() -> None:
     assert order[0] == 1, order
 
 
+def check_set_a_subsets() -> None:
+    """--set a_claims_v2 / a_claims_both and --no-pilot pick the right rows
+    (made-up TEST file in a temporary folder; no model calls)."""
+    import csv
+    folder = Path(tempfile.mkdtemp())
+    test_rows = rows()   # T1/T2 = sentence 1, T3/T4 = sentence 3
+    for r in test_rows:
+        r["agree"] = "yes" if r["id"] in ("T1", "T2") else "no"
+        r["in_gate2_pilot"] = "yes" if r["id"] in ("T1", "T2") else "no"
+    with open(folder / "set_a_claims_v2.csv", "w", encoding="utf-8", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=list(test_rows[0]))
+        writer.writeheader()
+        writer.writerows(test_rows)
+    ids = lambda chosen: [r["id"] for r in chosen]   # noqa: E731
+    extended, name = evaluate.select_rows("a_claims_v2", folder=folder)
+    assert ids(extended) == ["T1", "T2", "T3", "T4"] and name == "set_a_claims_v2"
+    both, name = evaluate.select_rows("a_claims_both", folder=folder)
+    assert ids(both) == ["T1", "T2"] and name == "set_a_claims_both"
+    no_pilot, name = evaluate.select_rows("a_claims_v2", no_pilot=True, folder=folder)
+    assert ids(no_pilot) == ["T3", "T4"] and name == "set_a_claims_v2_no_pilot"
+    both_no_pilot, name = evaluate.select_rows("a_claims_both", no_pilot=True, folder=folder)
+    assert both_no_pilot == [] and name == "set_a_claims_both_no_pilot"
+    # The real file, if built: the primary subset is complete pairs with agree = yes.
+    real = evaluate.HERE / "set_a_claims_v2.csv"
+    if real.exists():
+        primary, _ = evaluate.select_rows("a_claims_both")
+        assert primary and all(r["agree"] == "yes" for r in primary)
+        assert len(primary) % 2 == 0
+
+
 CHECKS = [
     ("metrics on a tiny table with known answers (and zero division)", check_metrics_known_answers),
+    ("Set A subsets: a_claims_v2, a_claims_both, --no-pilot", check_set_a_subsets),
     ("'cannot tell' is counted both ways", check_cannot_tell_both_ways),
     ("resume from the cache, and the partial-run line", check_resume_and_partial_line),
     ("price not set / price from prices.json", check_price_not_set),

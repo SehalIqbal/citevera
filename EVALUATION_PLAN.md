@@ -32,6 +32,14 @@ tokens, and at most about 560 Groq calls (Critic on every example). With the
 unverified free-tier numbers below, that is about 3 days instead of about 5.
 Its labels are still automatic and not checked by a human.
 
+**PRIMARY Set A subset "both agree"** (`--set a_claims_both`, 2026-11-28;
+37 sentences = 74 rows; 64 rows with `--no-pilot`). ESTIMATE from the same
+smoke numbers: about 74 x 6,100 = about 0.45 million tokens and at most about
+440 Groq calls (Critic on every example); without the pilot rows about 0.39
+million tokens. With the unverified free-tier numbers below, about 2 to 3
+days. The extended set (`--set a_claims_v2`, 98 rows) is about 0.6 million
+tokens. Labels still automatic and not checked by a human.
+
 Set A and Set B results must be reported **separately** (Set A labels are
 automatic; Set B labels are human). The retraction set (Set C) needs no model calls.
 
