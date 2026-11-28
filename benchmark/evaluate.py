@@ -11,7 +11,8 @@ Systems (the real components, with switches; no copies):
   keyword_only  like no_critic, but the Retriever ranks by keywords only
 Run from the project root with the backend venv, for example:
   python benchmark\\evaluate.py --set a --systems abstract_only,no_critic,full --limit 3 --max-calls 25
-  python benchmark\\evaluate.py --set c            (the retraction test; no model calls)
+  python benchmark\\evaluate.py --set a_claims --limit 3   (the claim-only Set A)
+  python benchmark\\evaluate.py --set c           (the retraction test; no model calls)
 Every result is cached per (system, example id) in backend/data/cache/eval/,
 so a run can stop and go on later. A partial run says so on its first line.
 """
@@ -307,7 +308,8 @@ def evaluate_retraction(path: Path = HERE / "set_c_retraction.csv", check=None) 
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="Evaluate the systems on the benchmark.")
-    parser.add_argument("--set", choices=["a", "c"], default="a")
+    # a_claims = the claim-only Set A made by filter_set_a.py (labels still automatic)
+    parser.add_argument("--set", choices=["a", "a_claims", "c"], default="a")
     parser.add_argument("--systems", default=",".join(SYSTEMS))
     parser.add_argument("--limit", type=int, default=0, help="only the first N examples")
     parser.add_argument("--max-calls", type=int, default=25, help="Groq calls allowed in this run")
@@ -315,15 +317,21 @@ def main() -> int:
     if args.set == "c":
         print(evaluate_retraction())
         return 0
-    rows = read_set_a()
+    if args.set == "a_claims":
+        rows = read_set_a(HERE / "set_a_claims.csv")
+        out_name = "set_a_claims"
+    else:
+        rows = read_set_a()
+        out_name = "set_a"
     if args.limit:
         rows = rows[:args.limit]
+        out_name += "_smoke"
     systems = [s for s in args.systems.split(",") if s]
     unknown = set(systems) - set(SYSTEMS)
     if unknown:
         sys.exit(f"unknown systems: {sorted(unknown)}")
     run = evaluate(rows, systems, REAL_SERVICES, args.max_calls)
-    print(report(rows, run, "set_a_smoke" if args.limit else "set_a"))
+    print(report(rows, run, out_name))
     print(f"Groq requests in this run: {run['groq_used']}")
     return 0
 

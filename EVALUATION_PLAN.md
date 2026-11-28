@@ -25,6 +25,13 @@ example needs one more call.
 | Groq calls (5 model systems, Critic on every example in the worst case) | about 1,000 | about 300 |
 | tokens | about 1.0 million | about 0.3 million |
 
+**Claim-only Set A** (`--set a_claims`, 2026-11-28; 47 sentences = 94 rows,
+made by `benchmark/filter_set_a.py`). ESTIMATE from the same smoke numbers:
+about 6,100 tokens per example over the 5 model systems, so about 0.57 million
+tokens, and at most about 560 Groq calls (Critic on every example). With the
+unverified free-tier numbers below, that is about 3 days instead of about 5.
+Its labels are still automatic and not checked by a human.
+
 Set A and Set B results must be reported **separately** (Set A labels are
 automatic; Set B labels are human). The retraction set (Set C) needs no model calls.
 
@@ -57,5 +64,6 @@ about 2 more days for Set B.
 - Look at Set A: many single-citation sentences describe the citing authors'
   OWN use of a method ("We used beam search ... [38]"). For those, "cannot tell"
   is a fair answer, so the automatic "supported (assumed)" label is often too
-  strong. Consider filtering or re-labelling such sentences first.
+  strong. Done for a claim-only version (see above and DECISIONS.md,
+  "Claim-only Set A"); the full 200-row Set A is kept unchanged.
 - Decide how "cannot tell" is counted; the script prints both versions.

@@ -510,3 +510,30 @@ both versions exist would help; not done.
 - requirements.txt: python-docx, python-multipart, httpx (used directly) listed;
   requirements-dev.txt: pytest. `pip check` clean. env.example: optional values empty.
 - No old file deleted; see RUN_REPORT_3.md for the list and suggestions.
+
+## Claim-only Set A (2026-11-28)
+
+- Why: many Set A sentences describe the citing authors' OWN use of a method
+  ("We used beam search ... [38]"); the cited abstract need not say anything
+  about that, so "supported (assumed)" is too strong for them.
+- benchmark/filter_set_a.py keeps a sentence if it makes a factual or
+  background claim and is NOT method use. It drops: first-person method use
+  (we/our/us + use/adopt/follow/set/train/evaluate/compare ...), passive use
+  ("is used", "was adopted", "were trained with"), "as in [x]" / "following
+  [x]" / "similar to [x]" / "is based on [x]", citation-only fragments
+  ("See [28]."), sentences under 8 words, mostly-formula sentences, and other
+  first-person sentences unless the cited work is their subject.
+- New column about_cited_work (yes/no) = the strict rule: the cited work is
+  the subject of a claim or description verb ("Self-RAG [25] introduces ...").
+  A citation right after "in/by/of/described ..." is not the subject (the
+  A0121 case: "the network described in (Szegedy et al., 2014) is ...").
+- Both rows of a pair are kept or dropped together. The labels are still
+  AUTOMATIC and not checked by a human. set_a_auto_pairs.csv is unchanged.
+- Result: 47 of 100 sentences kept (94 rows in set_a_claims.csv); 12 of the
+  47 have about_cited_work = yes. 13 of the 47 come from one survey (2312.10997).
+- HONEST NOTE: the rules were shaped by reading these same 100 sentences (no
+  model calls, no verdicts or results used). They are fixed now and will NOT
+  be changed after seeing any verdicts. Known misses (method sentences still
+  kept, for example A0093, A0139, A0161) are listed in the step report, not fixed.
+- evaluate.py: --set a_claims (results go to results/set_a_claims*.md/.csv).
+  Check: python -m citecheck.check_filter_set_a (fake sentences).
