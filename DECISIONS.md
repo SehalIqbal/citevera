@@ -465,7 +465,8 @@ both versions exist would help; not done.
 - **Set B (60 rows, target reached):** a seed-43 random sample of all
   citation records (also multi-citation sentences) that matched and got
   passages; two empty label columns (two people) and a notes column; no
-  verdict, confidence or quote from the system.
+  verdict, confidence or quote from the system. (Later: the labels were
+  filled in by AI, not by people; see "Set B labels" at the end.)
 - **Set C (30 + 30, target reached):** retracted = the `update-to` targets
   of type "retraction" in /works?filter=update-type:retraction&rows=100;
   not retracted = /works?sample=100&filter=type:journal-article, keeping only
@@ -584,3 +585,39 @@ both versions exist would help; not done.
   separate files: results/set_a_claims_both[_no_pilot][_smoke].md/.csv and
   results/set_a_claims_v2[...]. Report with and without the pilot rows.
 - No filter output or label was changed. Labels still automatic, unchecked.
+
+## Set B labels (2026-11-28)
+
+- Set B is AI-labelled (one blind AI pass, compared with a second AI pass,
+  90% agreement). No human check has been done.
+- The blind pass (Claude Code) used only LABELLING_GUIDE.md and to_label.csv,
+  no system verdicts: benchmark/labels_claude_code.csv, 34 supported and
+  26 cannot tell. Copied into benchmark/to_label_labelled.csv
+  (label_person_1 + notes; label_person_2 empty). to_label.csv is unchanged.
+  load.py reads the labelled copy.
+- Reporting rule (decided by the team): Set B is reported with and without
+  the 9 table-fragment rows, and no label is changed after results.
+- The 9 table-fragment rows (fixed by the team before any Set B result):
+  B013, B018, B025, B028, B029, B032, B033, B044, B060. `evaluate.py --set b
+  --no-table-fragments` leaves out exactly these ids; the other fragments stay in.
+
+## Set B in evaluate.py (2026-11-28)
+
+- `--set b` reads benchmark/to_label_labelled.csv; label_person_1 is the gold
+  label and is used ONLY for scoring (never to choose, filter or run anything).
+- Positive class as for Set A: "the citation does not support its sentence".
+  Gold "contradicted" and "paper not found" are positive, "supported" is
+  negative, and "cannot tell" is counted both ways, with the SAME rule for the
+  gold label and the system's verdict in each table. With "cannot tell" = ok,
+  Set B has 0 gold positives (no "contradicted" rows), so only accuracy means
+  something in that table.
+- Passages: the labellers saw passages from an earlier pipeline run (Matcher +
+  hybrid Retriever). A Set B row keeps only title, year and DOI, so each
+  system matches the reference again with the real Matcher (web answers come
+  from the cache when the same request was made before) and gets its own
+  passages. A row whose new match has a different title is an error (not
+  scored). The report shows, per system, in how many rows the passages were
+  the same as the labellers saw. Limitation: for other passages (for example
+  abstract_only, meaning_only, keyword_only, or the Critic's second round) the
+  gold label may not fit, because it judged only the labellers' passages.
+- The Set B report also scores each system on ONLY the rows where its passages equal the labellers' passages (row count per system shown). For "full", a row with a Critic round counts as different passages. These subset scores are the fairest comparison with the gold labels, but on fewer rows.

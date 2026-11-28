@@ -20,7 +20,7 @@ example needs one more call.
 
 ## A full run
 
-| | Set A (200 auto pairs) | Set B (60 rows, after hand labelling) |
+| | Set A (200 auto pairs) | Set B (60 rows, AI-labelled) |
 |---|---|---|
 | Groq calls (5 model systems, Critic on every example in the worst case) | about 1,000 | about 300 |
 | tokens | about 1.0 million | about 0.3 million |
@@ -41,7 +41,14 @@ days. The extended set (`--set a_claims_v2`, 98 rows) is about 0.6 million
 tokens. Labels still automatic and not checked by a human.
 
 Set A and Set B results must be reported **separately** (Set A labels are
-automatic; Set B labels are human). The retraction set (Set C) needs no model calls.
+automatic; Set B labels are AI-labelled (one blind AI pass, compared with a
+second AI pass, 90% agreement). No human check has been done.) The retraction
+set (Set C) needs no model calls.
+
+**Set B reporting rule (decided by the team, 2026-11-28):** Set B is reported
+with and without the 9 table-fragment rows, and no label is changed after
+results. Labels are in `benchmark/to_label_labelled.csv` (`to_label.csv` stays
+the blank original).
 
 Free-tier limits from Groq's docs table (NOT verified for our account; the
 table may belong to another tier): 30 requests/minute, 1,000 requests/day,
@@ -67,7 +74,8 @@ about 2 more days for Set B.
 
 ## Before a full run
 
-- Hand-label Set B (`benchmark/LABELLING_GUIDE.md`); without it there is no
+- Set B labels: done. AI-labelled (one blind AI pass, compared with a second
+  AI pass, 90% agreement). No human check has been done, so there is no
   human-labelled number at all.
 - Look at Set A: many single-citation sentences describe the citing authors'
   OWN use of a method ("We used beam search ... [38]"). For those, "cannot tell"

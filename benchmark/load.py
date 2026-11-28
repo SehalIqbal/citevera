@@ -81,14 +81,17 @@ def summary(folder: Path = HERE) -> dict:
         rows = read_rows(a)
         validate_set_a(rows)
         counts["Set A (auto pairs)"] = Counter(r["label"] for r in rows)
-    b = folder / "to_label.csv"
+    # Set B labels live in the labelled copy; to_label.csv stays the blank original.
+    b = folder / "to_label_labelled.csv"
+    if not b.exists():
+        b = folder / "to_label.csv"
     if b.exists():
         with open(b, encoding="utf-8", newline="") as f:
             reader = csv.DictReader(f)
             rows = list(reader)
             validate_set_b(rows, reader.fieldnames or [])
         labelled = Counter(r["label_person_1"] or "(not labelled yet)" for r in rows)
-        counts["Set B (hand labels, person 1)"] = labelled
+        counts[f"Set B ({b.name}, label_person_1)"] = labelled
     c = folder / "set_c_retraction.csv"
     if c.exists():
         rows = read_rows(c)

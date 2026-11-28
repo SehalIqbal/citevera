@@ -11,7 +11,7 @@ BENCHMARK = Path(__file__).resolve().parents[2] / "benchmark"
 sys.path.insert(0, str(BENCHMARK))
 
 import evaluate  # noqa: E402
-from citecheck import budget, retriever  # noqa: E402
+from citecheck import budget, judge, retriever  # noqa: E402
 from citecheck.record import MatchedPaper  # noqa: E402
 
 
@@ -172,6 +172,96 @@ def check_set_a_subsets() -> None:
         assert len(primary) % 2 == 0
 
 
+def set_b_rows(labels: list[str]) -> list[dict]:
+    """Made-up TEST rows in the Set B shape. B013 is one of the 9 table rows;
+    B103's paper title differs from what the fake Matcher finds."""
+    out = []
+    for n, (example_id, label) in enumerate(zip(["B013", "B101", "B102", "B103"], labels), 1):
+        out.append({"id": example_id, "paper_id": "0000.0000", "sentence_number": n,
+                    "sentence": f"TEST claim {n} [1].", "claim_checked": f"TEST claim {n} [1].",
+                    "cited_reference": f"[1] TEST reference {n}.",
+                    "matched_title": f"TEST paper {n}" if example_id != "B103" else "OTHER paper",
+                    "matched_year": "", "matched_doi": "", "evidence_passages": "TEST passage",
+                    "label_person_1": label, "label_person_2": "", "notes": ""})
+    return out
+
+
+def check_set_b() -> None:
+    """--set b: reading, --no-table-fragments, both 'cannot tell' tables, the
+    'contradicted: 0 rows' note, separate files, and the gold label never
+    changes an answer. Fakes only: the real Groq model is never built."""
+    import csv
+    labels = ["supported", "cannot tell", "supported", "cannot tell"]
+    folder = Path(tempfile.mkdtemp())
+    with open(folder / "b.csv", "w", encoding="utf-8", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=list(set_b_rows(labels)[0]))
+        writer.writeheader()
+        writer.writerows(set_b_rows(labels))
+    rows, name = evaluate.read_set_b(folder / "b.csv")
+    assert [r["id"] for r in rows] == ["B013", "B101", "B102", "B103"] and name == "set_b"
+    short, name = evaluate.read_set_b(folder / "b.csv", no_table_fragments=True)
+    assert [r["id"] for r in short] == ["B101", "B102", "B103"]
+    assert name == "set_b_no_table_fragments"
+
+    def no_real_model():
+        raise AssertionError("the check must never build the real Groq model")
+
+    def run(rows):
+        calls = []
+        services = fake_services(calls)
+        services["match"] = lambda record: (setattr(record, "matched_paper", MatchedPaper(
+            title="TEST paper " + record.reference_text.split()[-1].strip("."))) or record)
+        services["abstract"] = lambda paper: "First TEST sentence. Second TEST sentence."
+        # Reference 3 (row B102) gets OTHER passages than the labellers saw.
+        services["retrieve"] = lambda record, mode: (setattr(record, "passages", [
+            "OTHER passage" if "reference 3" in record.reference_text else "TEST passage"])
+            or record)
+        return evaluate.evaluate(rows, evaluate.SYSTEMS, services, max_calls=100)
+
+    def action():
+        old_make = judge.make_llm
+        judge.make_llm = no_real_model
+        try:
+            result = run(rows)
+            text = evaluate.report(rows, result, "set_b")
+            assert (evaluate.RESULTS / "set_b.md").exists() and (evaluate.RESULTS / "set_b.csv").exists()
+            # The same rows with the OPPOSITE gold labels give the same answers.
+            evaluate.CACHE = evaluate.CACHE.parent / "cache_flipped"
+            flipped = [{**r, "label_person_1": "cannot tell" if r["label_person_1"] == "supported"
+                        else "supported"} for r in rows]
+            again = run(flipped)
+        finally:
+            judge.make_llm = old_make
+        return result, text, again
+
+    result, text, again = with_temp_state(action)
+    answers = result["answers"]
+    assert answers["no_critic"]["B103"]["verdict"] == "error"      # another paper matched
+    assert answers["full"]["B103"]["verdict"] == "error"
+    assert answers["existence"]["B103"]["verdict"] == "ok"
+    assert answers["no_critic"]["B013"]["same_passages"] is True    # fake Retriever
+    assert answers["abstract_only"]["B013"]["same_passages"] is False
+    assert "AI-labelled (one blind AI pass" in text and "No human check has been done." in text
+    assert "Set B has 0 'contradicted' rows" in text, text
+    assert evaluate.CANNOT_TELL_WORDING[True] in text and evaluate.CANNOT_TELL_WORDING[False] in text
+    # Gold [no flag, flag, no flag]; system [supported, cannot tell, supported].
+    assert "| no_critic | 3 | 1.0 | 1.0 | 1.0 | 1.0 | 0.333 | 0.0 | 1 |" in text, text
+    assert "| no_critic | 3 | 1.0 | n/a | n/a | n/a | 0.333 | 0.0 | 1 |" in text, text
+    # Scores on ONLY the rows with the labellers' passages (B013 and B101 here).
+    assert answers["no_critic"]["B102"]["same_passages"] is False
+    assert "- no_critic: same passages as the labellers in 2 of 3 examples" in text, text
+    assert "- abstract_only: same passages as the labellers in 0 of 3 examples" in text, text
+    assert "| no_critic | 2 | 1.0 | 1.0 | 1.0 | 1.0 | 0.5 | 0.0 | 0 |" in text, text
+    assert "| no_critic | 2 | 1.0 | n/a | n/a | n/a | 0.5 | 0.0 | 0 |" in text, text
+    assert "| abstract_only | 0 | n/a | n/a | n/a | n/a | n/a | n/a | 0 |" in text, text
+    for example_id, answer in answers["full"].items():   # a Critic round = other passages
+        if answer.get("second_round"):
+            assert answer["same_passages"] is False, example_id
+    for system in evaluate.SYSTEMS:
+        assert ({i: a["verdict"] for i, a in result["answers"][system].items()}
+                == {i: a["verdict"] for i, a in again["answers"][system].items()}), system
+
+
 CHECKS = [
     ("metrics on a tiny table with known answers (and zero division)", check_metrics_known_answers),
     ("Set A subsets: a_claims_v2, a_claims_both, --no-pilot", check_set_a_subsets),
@@ -179,6 +269,7 @@ CHECKS = [
     ("resume from the cache, and the partial-run line", check_resume_and_partial_line),
     ("price not set / price from prices.json", check_price_not_set),
     ("the switches really turn parts off", check_switches_turn_parts_off),
+    ("Set B: reading, table rows, both tables, no gold use", check_set_b),
 ]
 
 

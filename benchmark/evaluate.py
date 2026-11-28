@@ -13,13 +13,17 @@ Run from the project root with the backend venv, for example:
   python benchmark\\evaluate.py --set a --systems abstract_only,no_critic,full --limit 3 --max-calls 25
   python benchmark\\evaluate.py --set a_claims_both --limit 3   (PRIMARY Set A subset)
   python benchmark\\evaluate.py --set a_claims_v2 --no-pilot    (extended set, pilot rows left out)
+  python benchmark\\evaluate.py --set b --max-rows 5 (Set B, AI labels; --no-table-fragments)
   python benchmark\\evaluate.py --set c           (the retraction test; no model calls)
+  python benchmark\\evaluate.py --set a_claims_both --multi-key --max-calls 150
+                                                  (up to 3 Groq keys in turn, see groq_keys.py)
 Every result is cached per (system, example id) in backend/data/cache/eval/,
 so a run can stop and go on later. A partial run says so on its first line.
 """
 import argparse
 import csv
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -27,7 +31,9 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "backend"))
 
-from citecheck import budget, critic, judge, matcher, retraction_checker, retriever  # noqa: E402
+from citecheck import (budget, critic, finder, groq_keys, judge, matcher, openalex,  # noqa: E402
+                       retraction_checker, retriever)
+from core.config import groq_key_list  # noqa: E402
 from citecheck.record import CitationRecord, MatchedPaper  # noqa: E402
 
 CACHE = ROOT / "backend" / "data" / "cache" / "eval"
@@ -74,8 +80,20 @@ def predicted_positive(verdict: str, cannot_tell_is_positive: bool) -> bool:
     return False   # supported / ok
 
 
-def gold_positive_set_a(label: str) -> bool:
-    return label == "wrong (by construction)"
+def gold_label(row: dict) -> str:
+    """The gold label: Set B keeps it in label_person_1, Set A in label."""
+    return row["label_person_1"] if "label_person_1" in row else row["label"]
+
+
+def gold_positive(label: str, cannot_tell_is_positive: bool) -> bool:
+    """Is the gold label a flag? Set A: "wrong (by construction)". Set B:
+    "contradicted" and "paper not found"; "cannot tell" is counted both ways,
+    with the SAME rule as the system's verdict in the same table."""
+    if label in ("wrong (by construction)", "contradicted", "paper not found"):
+        return True
+    if label == "cannot tell":
+        return cannot_tell_is_positive
+    return False   # "supported (assumed)" / "supported"
 
 
 # ---------------------------------------------------------------------------
@@ -113,25 +131,34 @@ def record_for(row: dict) -> CitationRecord:
                           matched_paper=paper_from_row(row), status="matched")
 
 
+def abstract_passages(claim: str, abstract: str) -> list[str]:
+    """abstract_only: the abstract passages in their original order (no
+    ranking), cut to the same size limits as the full system."""
+    passages = [" ".join(p.split()[:retriever.MAX_PASSAGE_WORDS])
+                for p in retriever.cut_passages(abstract)]
+    while len(passages) > 1 and (retriever.estimated_tokens(claim, passages)
+                                 > retriever.MAX_PROMPT_TOKENS):
+        passages.pop()
+    return passages
+
+
 def run_system(system: str, row: dict, services: dict) -> dict:
     """One answer: {"verdict", "tokens", ...}. "services" can hold fakes."""
+    if is_set_b(row) and system != "full":
+        return run_system_b(system, row, services)
     if system == "existence":
         record = CitationRecord(sentence=row["sentence"], reference_text=row["cited_reference"])
         record = services["match"](record)
         return {"verdict": "ok" if record.matched_paper else "could not verify", "tokens": {}}
     if system == "abstract_only":
-        # No ranking: the abstract passages in their original order, cut to
-        # the same size limits as the full system.
-        passages = [" ".join(p.split()[:retriever.MAX_PASSAGE_WORDS])
-                    for p in retriever.cut_passages(row["abstract"])]
-        while len(passages) > 1 and (retriever.estimated_tokens(row["sentence"], passages)
-                                     > retriever.MAX_PROMPT_TOKENS):
-            passages.pop()
+        passages = abstract_passages(row["sentence"], row["abstract"])
         result = services["decide"](row["sentence"], passages)
         return {"verdict": result["label"] or "error", "tokens": result.get("tokens", {})}
     mode = {"meaning_only": "meaning", "keyword_only": "keyword"}.get(system, "hybrid")
     if system == "full":
         first = cached_or_run("no_critic", row, services)
+        if "record" not in first:
+            return first          # Set B: no_critic failed (for example another paper matched)
         record = CitationRecord(**first["record"])
         reason = critic.reason_for_second_round(record)
         tokens = dict(first.get("tokens", {}))
@@ -142,8 +169,13 @@ def run_system(system: str, row: dict, services: dict) -> dict:
             for counts in usage.usage_metadata.values():
                 tokens["input"] = tokens.get("input", 0) + counts.get("input_tokens", 0)
                 tokens["output"] = tokens.get("output", 0) + counts.get("output_tokens", 0)
-        return {"verdict": record.verdict or "error", "record": record.model_dump(),
-                "tokens": tokens, "second_round": bool(reason)}
+        answer = {"verdict": record.verdict or "error", "record": record.model_dump(),
+                  "tokens": tokens, "second_round": bool(reason)}
+        if "same_passages" in first:
+            # Set B: the Critic's second round adds OTHER passages, so only a
+            # row without a second round keeps the labellers' passages.
+            answer["same_passages"] = first["same_passages"] and not reason
+        return answer
     record = services["retrieve"](record_for(row), mode)
     result = services["decide"](judge.claim_for(record), record.passages)
     record.verdict = result["label"] or None
@@ -151,6 +183,84 @@ def run_system(system: str, row: dict, services: dict) -> dict:
     record.status, record.rounds = "judged", 1
     return {"verdict": result["label"] or "error", "record": record.model_dump(),
             "tokens": result.get("tokens", {})}
+
+
+# ---------------------------------------------------------------------------
+# Set B: real citations with AI labels (to_label_labelled.csv)
+# ---------------------------------------------------------------------------
+# The labellers saw passages from an EARLIER pipeline run, and a Set B row
+# keeps only the paper's title, year and DOI. So every system starts like the
+# real pipeline: the real Matcher matches the reference again (its web
+# answers come from the cache when the same request was made while building
+# Set B), and each system then gets its own passages. A row is NOT judged if
+# the Matcher now finds a different paper than the one the labellers saw.
+# The gold label (label_person_1) is never read here: it is only for scoring.
+
+SET_B_FILE = HERE / "to_label_labelled.csv"
+# The 9 table rows, fixed by the team before any Set B result (DECISIONS.md).
+TABLE_FRAGMENT_IDS = {"B013", "B018", "B025", "B028", "B029", "B032", "B033", "B044", "B060"}
+
+
+def is_set_b(row: dict) -> bool:
+    return "label_person_1" in row
+
+
+def same_title(a: str, b: str) -> bool:
+    """Equal after lower case, keeping only letters and digits."""
+    plain = lambda text: "".join(c for c in (text or "").lower() if c.isalnum())  # noqa: E731
+    return plain(a) == plain(b)
+
+
+def read_set_b(path: Path = SET_B_FILE, no_table_fragments: bool = False) -> tuple[list[dict], str]:
+    """Return (rows, name for the results files). The rows are chosen by id
+    only; the gold label is checked to be filled in, never used to choose."""
+    with open(path, encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f))
+    if any(not r["label_person_1"].strip() for r in rows):
+        sys.exit(f"{path.name}: some rows have no label_person_1")
+    out_name = "set_b"
+    if no_table_fragments:
+        rows = [r for r in rows if r["id"] not in TABLE_FRAGMENT_IDS]
+        out_name += "_no_table_fragments"
+    return rows, out_name
+
+
+def run_system_b(system: str, row: dict, services: dict) -> dict:
+    """One answer for one Set B row (every system except "full")."""
+    record = CitationRecord(sentence=row["sentence"], reference_text=row["cited_reference"])
+    if row["claim_checked"] != row["sentence"]:
+        # The sentence cites several works: the Judge and the Retriever use
+        # the same clause the labellers saw (judge.claim_for).
+        record.notes.append(finder.MANY_CITATIONS_NOTE)
+    record = services["match"](record)
+    if system == "existence":
+        return {"verdict": "ok" if record.matched_paper else "could not verify", "tokens": {}}
+    paper = record.matched_paper
+    if paper is None or not same_title(paper.title, row["matched_title"]):
+        return {"verdict": "error", "tokens": {},
+                "problem": "the Matcher did not find the paper the labellers saw"}
+    record.status = "matched"
+    claim = row["claim_checked"]
+    if system == "abstract_only":
+        try:
+            abstract = services["abstract"](paper)
+        except (budget.BudgetUsedUp, budget.ServiceStopped):
+            raise                                     # evaluate() stops the run
+        except Exception as error:                    # network: retried in a later run
+            return {"verdict": "error", "tokens": {}, "problem": type(error).__name__}
+        passages = abstract_passages(claim, abstract) if abstract else []
+        result = services["decide"](claim, passages)
+        return {"verdict": result["label"] or "error", "tokens": result.get("tokens", {}),
+                "same_passages": passages == row["evidence_passages"].split(" || ")}
+    mode = {"meaning_only": "meaning", "keyword_only": "keyword"}.get(system, "hybrid")
+    record = services["retrieve"](record, mode)
+    result = services["decide"](claim, record.passages)
+    record.verdict = result["label"] or None
+    record.evidence_quote, record.confidence = result.get("quote", ""), result.get("confidence")
+    record.status, record.rounds = "judged", 1
+    return {"verdict": result["label"] or "error", "record": record.model_dump(),
+            "tokens": result.get("tokens", {}),
+            "same_passages": record.passages == row["evidence_passages"].split(" || ")}
 
 
 def cached_or_run(system: str, row: dict, services: dict) -> dict:
@@ -169,6 +279,7 @@ REAL_SERVICES = {
     "retrieve": lambda record, mode: retriever.retrieve(record, mode=mode),
     "decide": run_judge,
     "second_round": lambda record, reason: critic.second_round(record, reason, decide=run_judge),
+    "abstract": lambda paper: retriever.get_abstract(paper, openalex.work_by_id),   # Set B
 }
 
 
@@ -209,7 +320,7 @@ def evaluate(rows: list[dict], systems: list[str], services: dict, max_calls: in
 def score(rows: list[dict], answers: dict, cannot_tell_is_positive: bool) -> dict:
     by_id = {row["id"]: row for row in rows}
     done = [i for i in answers if answers[i]["verdict"] != "error"]
-    gold = [gold_positive_set_a(by_id[i]["label"]) for i in done]
+    gold = [gold_positive(gold_label(by_id[i]), cannot_tell_is_positive) for i in done]
     predicted = [predicted_positive(answers[i]["verdict"], cannot_tell_is_positive) for i in done]
     result = metrics(gold, predicted)
     result["cannot_tell_rate"] = ratio(sum(answers[i]["verdict"] == "cannot tell" for i in done),
@@ -246,10 +357,17 @@ def report(rows: list[dict], run: dict, out_name: str) -> str:
         done = min(len(a) for a in run["answers"].values())
         lines.append(f"**run is partial: {done} of {len(rows)} examples** ({run['stopped'] or 'not finished'})")
         lines.append("")
-    lines.append("Set A labels are AUTOMATIC (by construction), not checked by a human.")
+    set_b = bool(rows) and is_set_b(rows[0])
+    if set_b:
+        lines.extend(set_b_header(rows))
+    else:
+        lines.append("Set A labels are AUTOMATIC (by construction), not checked by a human.")
     lines.append("")
     for positive in (True, False):
         lines.append(f"### 'cannot tell' counted as {'a flag (positive)' if positive else 'ok (negative)'}")
+        if set_b:
+            lines.append(CANNOT_TELL_WORDING[positive])
+            lines.append("")
         lines.append("| system | n | accuracy | precision | recall | F1 | cannot tell | could not verify | errors |")
         lines.append("|---|---|---|---|---|---|---|---|---|")
         for system, answers in run["answers"].items():
@@ -259,6 +377,8 @@ def report(rows: list[dict], run: dict, out_name: str) -> str:
                       "could_not_verify_rate", "errors")]
             lines.append("| " + " | ".join([system] + [str(c) for c in cells]) + " |")
         lines.append("")
+    if set_b:
+        lines.extend(same_passage_tables(rows, run["answers"]))
     lines.append("### tokens and cost")
     for system, answers in run["answers"].items():
         tokens = token_totals(answers)
@@ -273,8 +393,70 @@ def report(rows: list[dict], run: dict, out_name: str) -> str:
         by_id = {row["id"]: row for row in rows}
         for system, answers in run["answers"].items():
             for example_id, answer in answers.items():
-                writer.writerow([system, example_id, by_id[example_id]["label"], answer["verdict"]])
+                writer.writerow([system, example_id, gold_label(by_id[example_id]),
+                                 answer["verdict"]])
     return text
+
+
+# The exact sentence under each Set B table (EVALUATION_PLAN.md: "counted both ways").
+CANNOT_TELL_WORDING = {
+    True: "In this table 'cannot tell' counts as a flag (positive) for BOTH the gold "
+          "label and the system's verdict: a gold 'cannot tell' row is a citation to flag.",
+    False: "In this table 'cannot tell' counts as ok (negative) for BOTH the gold label "
+           "and the system's verdict. Only 'contradicted' and 'paper not found' gold rows "
+           "are positive; if there are none, recall and F1 are n/a and accuracy is the "
+           "share of citations the system does NOT flag.",
+}
+
+
+def same_passage_tables(rows: list[dict], all_answers: dict) -> list[str]:
+    """Set B: the scores again, but for each system ONLY on the rows where its
+    passages equal the passages the labellers saw (where the gold label fits
+    best). The row count can differ per system. "existence" has no passages."""
+    lines = ["### passages compared with what the labellers saw"]
+    subsets = {}
+    for system, answers in all_answers.items():
+        compared = {i: a for i, a in answers.items() if "same_passages" in a}
+        if not compared:
+            continue
+        subsets[system] = {i: a for i, a in compared.items() if a["same_passages"]}
+        lines.append(f"- {system}: same passages as the labellers in "
+                     f"{len(subsets[system])} of {len(compared)} examples")
+    lines.append("")
+    for positive in (True, False):
+        lines.append("### only rows with the labellers' passages, 'cannot tell' counted as "
+                     f"{'a flag (positive)' if positive else 'ok (negative)'}")
+        lines.append("| system | n | accuracy | precision | recall | F1 | cannot tell | could not verify | errors |")
+        lines.append("|---|---|---|---|---|---|---|---|---|")
+        for system, answers in subsets.items():
+            m = score(rows, answers, positive)
+            cells = [m[k] if m[k] is not None else "n/a" for k in
+                     ("n", "accuracy", "precision", "recall", "f1", "cannot_tell_rate",
+                      "could_not_verify_rate", "errors")]
+            lines.append("| " + " | ".join([system] + [str(c) for c in cells]) + " |")
+        lines.append("")
+    return lines
+
+
+def set_b_header(rows: list[dict]) -> list[str]:
+    """The lines above the Set B tables: where the labels come from, and the gold counts."""
+    counts = {label: sum(gold_label(r) == label for r in rows)
+              for label in ("supported", "cannot tell", "contradicted", "paper not found")}
+    lines = ["Set B labels are AI-labelled (one blind AI pass, compared with a second AI "
+             "pass, 90% agreement). No human check has been done.",
+             "",
+             "Gold labels: " + ", ".join(f"{label} {n}" for label, n in counts.items()) + "."]
+    for label in ("contradicted", "paper not found"):
+        if counts[label] == 0:
+            lines.append(f"Note: Set B has 0 '{label}' rows, so this set cannot measure "
+                         f"whether the system finds '{label}' citations.")
+    lines.append(f"Gold positives: {sum(gold_positive(gold_label(r), True) for r in rows)} "
+                 f"of {len(rows)} when 'cannot tell' is a flag; "
+                 f"{sum(gold_positive(gold_label(r), False) for r in rows)} of {len(rows)} "
+                 "when it is ok.")
+    lines.append("Each system matches and retrieves passages itself; rows where the Matcher "
+                 "finds a different paper than the labellers saw are errors (not scored).")
+    return lines
 
 
 # ---------------------------------------------------------------------------
@@ -335,17 +517,33 @@ def select_rows(set_name: str, no_pilot: bool = False, folder: Path = HERE) -> t
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="Evaluate the systems on the benchmark.")
-    parser.add_argument("--set", choices=list(SET_FILES) + ["c"], default="a")
+    parser.add_argument("--set", choices=list(SET_FILES) + ["b", "c"], default="a")
     parser.add_argument("--no-pilot", action="store_true",
                         help="leave out rows with in_gate2_pilot = yes")
+    parser.add_argument("--no-table-fragments", action="store_true",
+                        help="Set B only: leave out the 9 table rows (TABLE_FRAGMENT_IDS)")
     parser.add_argument("--systems", default=",".join(SYSTEMS))
-    parser.add_argument("--limit", type=int, default=0, help="only the first N examples")
+    parser.add_argument("--limit", "--max-rows", dest="limit", type=int, default=0,
+                        help="only the first N examples (results file name gets _smoke)")
     parser.add_argument("--max-calls", type=int, default=25, help="Groq calls allowed in this run")
+    parser.add_argument("--multi-key", action="store_true",
+                        help="use GROQ_API_KEY, GROQ_API_KEY_2, GROQ_API_KEY_3 in turn")
     args = parser.parse_args()
+    if args.multi_key:
+        os.environ[groq_keys.FLAG] = "1"   # read by judge.make_llm (only in this process)
+        # Only the key NUMBERS are printed, never the keys.
+        print("multi-key run with: " + ", ".join(f"key {n}" for n, _ in groq_key_list()))
     if args.set == "c":
         print(evaluate_retraction())
         return 0
-    rows, out_name = select_rows(args.set, args.no_pilot)
+    if args.set == "b":
+        if args.no_pilot:
+            sys.exit("--no-pilot is for Set A only")
+        rows, out_name = read_set_b(no_table_fragments=args.no_table_fragments)
+    else:
+        if args.no_table_fragments:
+            sys.exit("--no-table-fragments is for Set B only")
+        rows, out_name = select_rows(args.set, args.no_pilot)
     if args.limit:
         rows = rows[:args.limit]
         out_name += "_smoke"
@@ -356,6 +554,9 @@ def main() -> int:
     run = evaluate(rows, systems, REAL_SERVICES, args.max_calls)
     print(report(rows, run, out_name))
     print(f"Groq requests in this run: {run['groq_used']}")
+    if args.multi_key:   # totals per key so far (all multi-key runs together)
+        for name, counts in budget.summary().get("by_key", {}).items():
+            print(f"{name}: {counts['calls']} requests, {counts['tokens']} tokens (all runs)")
     return 0
 
 
