@@ -1,0 +1,329 @@
+{
+ "errors_b": [
+  {
+   "id": "B005",
+   "gold": "cannot tell",
+   "verdict": "supported",
+   "confidence": "high",
+   "quote": "Unlike conventional test-time computation scaling approaches, such as majority voting ... DeepSeek-R1 dynamically allocates computational resources ... uses fewer tokens to solve simple tasks, while generating more tokens for complex tasks.",
+   "judge_notes": [],
+   "label_note": "Token efficiency mentioned; performance gain from test-time scaling not stated.",
+   "claim": "Research has shown that scaling test-time computation can effectively enhance model performance [1070, 1080] through the use of simple aggregation methods or specially trained models, though token efficiency may vary.",
+   "narrowed": false,
+   "table": false,
+   "source": "2303.18223"
+  },
+  {
+   "id": "B015",
+   "gold": "supported",
+   "verdict": "cannot tell",
+   "confidence": "high",
+   "quote": "Specifically, Auto-CoT leverages LLMs with the “Let’s think step by step” prompt to generate reasoning chains for demonstrations one by one",
+   "judge_notes": [],
+   "label_note": "Auto-CoT uses 'Let's think step by step' to generate reasoning chains.",
+   "claim": "As two representative methods, Auto-CoT [427] leverages LLMs with the zero-shot prompt “Let’s think step by step” for generating intermediate reasoning steps, while least-tomost prompting [432] first queries LLMs to perform problem decomposition and then utilizes LLMs to sequentially solve sub-problems based on the intermediate answers to previously solved ones.",
+   "narrowed": false,
+   "table": false,
+   "source": "2303.18223"
+  },
+  {
+   "id": "B018",
+   "gold": "supported",
+   "verdict": "cannot tell",
+   "confidence": "medium",
+   "quote": "",
+   "judge_notes": [],
+   "label_note": "Table 5: PReLU 24.27 top-1, 7.38 top-5.",
+   "claim": "VGG-16 [41] 28.07 9.33 GoogLeNet [44] - 9.15 PReLU-net [13] 24.27 7.38 plain-34 28.54 10.02 ResNet-34 A 25.03 7.76 ResNet-34 B 24.52 7.46 ResNet-34 C 24.19 7.40 ResNet-50 22.85 6.71 ResNet-101 21.75 6.05 ResNet-152 21.43 5.71 Table 3.",
+   "narrowed": false,
+   "table": true,
+   "source": "1512.03385"
+  },
+  {
+   "id": "B023",
+   "gold": "supported",
+   "verdict": "cannot tell",
+   "confidence": "medium",
+   "quote": "",
+   "judge_notes": [],
+   "label_note": "P2: token efficiency compared with conventional test-time scaling.",
+   "claim": "Overall, scaling RL training tends to exhibit higher token efficiency compared to existing test-time scaling methods [1070].",
+   "narrowed": false,
+   "table": false,
+   "source": "2303.18223"
+  },
+  {
+   "id": "B028",
+   "gold": "supported",
+   "verdict": "cannot tell",
+   "confidence": "low",
+   "quote": "",
+   "judge_notes": [
+    "several citations in one sentence: the Judge should use only the part around this citation"
+   ],
+   "label_note": "NIN with dropout and augmentation: 8.81% test error.",
+   "claim": "method error (%) Maxout [10] 9.38 NIN [25] 8.81 DSN [24] 8.22 # layers # params FitNet [35] 19 2.5M 8.39 Highway [42, 43] 19 2.3M 7.54 (7.72±0.16) Highway [42, 43] 32 1.25M 8.80 ResNet 20 0.27M 8.75 ResNet 32 0.46M 7.51 ResNet 44 0.66M 7.17 ResNet 56 0.85M 6.97 ResNet 110 1.7M 6.43 (6.61±0.16) ResNet 1202 19.4M 7.93 Table 6.",
+   "narrowed": true,
+   "table": true,
+   "source": "1512.03385"
+  },
+  {
+   "id": "B029",
+   "gold": "cannot tell",
+   "verdict": "supported",
+   "confidence": "high",
+   "quote": "StrategyQA, a question answering (QA) benchmark where the required reasoning steps are implicit in the question",
+   "judge_notes": [
+    "several citations in one sentence: the Judge should use only the part around this citation"
+   ],
+   "label_note": "Table row; StrategyQA is QA, but the sub-task cell is unclear.",
+   "claim": "TABLE II DOWNSTREAM TASKS AND DATASETS OF RAG Task Sub Task Dataset Method QA Single-hop Natural Qustion(NQ) [111] [26] ... [71] StrategyQA [148] [14]",
+   "narrowed": true,
+   "table": true,
+   "source": "2312.10997"
+  },
+  {
+   "id": "B030",
+   "gold": "supported",
+   "verdict": "cannot tell",
+   "confidence": "medium",
+   "quote": "",
+   "judge_notes": [
+    "several citations in one sentence: the Judge should use only the part around this citation"
+   ],
+   "label_note": "Paper proposes a new initialization giving faster convergence.",
+   "claim": "has been largely addressed by normalized initialization [23, 9, 37, 13] and intermediate normalization layers [16]",
+   "narrowed": true,
+   "table": false,
+   "source": "1512.03385"
+  },
+  {
+   "id": "B033",
+   "gold": "supported",
+   "verdict": "cannot tell",
+   "confidence": "high",
+   "quote": "",
+   "judge_notes": [
+    "several citations in one sentence: the Judge should use only the part around this citation"
+   ],
+   "label_note": "Complexity as the demonstration selection criterion.",
+   "claim": "Approach Representative Work Key Point In-context Learning (ICL) KATE [420] Demonstration selection (similar; k-NN) EPR [421] Demonstration selection (dense retrieval; constrative learning) SG-ICL [422] Demonstration selection (LLM as the demonstration generator) APE [423] Demonstration format (automatic generation & selection) Structured Prompting [424] Demonstration format (grouped context encoding; rescaled attention) GlobalE & LocalE [425] Demonstration order (entropy-based metric; probing set generation with LLM) Chain-of-thought Prompting (CoT) Complex CoT [426] Demonstration (complexity-based selection) Auto-CoT [427] Demonstration (automatic generation) Selection-Inference [428] Generation (alternate between selection and inference) Self-consistency [429] Generation (diverse paths; self-ensemble) DIVERSE [430] Generation (diverse paths)",
+   "narrowed": true,
+   "table": true,
+   "source": "2303.18223"
+  },
+  {
+   "id": "B044",
+   "gold": "supported",
+   "verdict": "cannot tell",
+   "confidence": "medium",
+   "quote": "We release the HumanEval dataset so that others can evaluate functional correctness and measure the problem-solving capabilities of their models.",
+   "judge_notes": [],
+   "label_note": "Table row; HumanEval: hand-written problems for program synthesis.",
+   "claim": "Method Evaluation Model Types Abilities/Domain Data Source Benchmark MMLU [362] Base/Fine-tuned/Specialized General Human exam/practice BIG-bench [70] Base/Fine-tuned/Specialized General Human annotation HELM [522] Base/Fine-tuned/Specialized General Benchmark collection Open LLM Leaderboard [709] Base/Fine-tuned/Specialized General Benchmark collection AGIEval [710] Base/Fine-tuned/Specialized General Human exam/practice MMCU [711] Base/Fine-tuned/Specialized General Human exam/practice M3KE [712] Base/Fine-tuned/Specialized General Human exam/practice C-Eval [713] Base/Fine-tuned/Specialized General Human exam/practice Xiezhi [714] Base/Fine-tuned/Specialized General Human exam/practice OpenCompass [715] Base/Fine-tuned/Specialized General Benchmark collection Chain-of-Thought Hub [716] Base/Fine-tuned General Benchmark collection KoLA [717] Base/Fine-tuned Knowledge utilization Web ARB [718] Fine-tuned Complex reasoning Human exam/practice APIBench [719] Base/Fine-tuned Tool manipulation Web APIBank [720] Fine-tuned Tool manipulation Synthesis ToolAlpaca [721] Base/Fine-tuned Tool manipulation Synthesis T-Bench [722] Fine-tuned Tool manipulation Synthesis ToolBench [723] Fine-tuned Tool manipulation Synthesis BOLAA [724] Base/Fine-tuned Environment interaction Benchmark collection AgentBench [725] Base/Fine-tuned Environment interaction Human annotation/Synthesis HaluEval [604] Base/Fine-tuned Human alignment Human annotation/Synthesis PromptBench [726] Base/Fine-tuned Robustness Benchmark collection HumanEval [105] Base/Fine-tuned/Specialized Code synthesis Human annotation MultiMedQA [354] Specialized Healthcare Benchmark collection FLUE [727] Specialized Finance Benchmark collection LegalBench [728] Specialized Legal Human annotation Human Chatbot Arena [729] Base/Fine-tuned/Specialized Human Alignment Human annotation SciBench [730] Fine-tuned Complex reasoning Human exam/practice Model AlpacaEval [731] Fine-tuned Instruction following Synthesis MT-bench [729] Fine-tuned Human alignment Human annotation TrustGPT [732] Base/Fine-tuned Human alignment Benchmark collection LMExamQA [733] Base/Fine-tuned Knowledge utilization Synthesis ChatEval [734] Base/Fine-tuned Knowledge utilization Benchmark collection and tested abilities.",
+   "narrowed": false,
+   "table": true,
+   "source": "2303.18223"
+  },
+  {
+   "id": "B045",
+   "gold": "supported",
+   "verdict": "cannot tell",
+   "confidence": "high",
+   "quote": "",
+   "judge_notes": [],
+   "label_note": "Chain-of-thought prompting applied to multilingual reasoning.",
+   "claim": "There are also some preliminary attempts to extend this technique to solve multimodal [525] and multilingual tasks [526].",
+   "narrowed": false,
+   "table": false,
+   "source": "2303.18223"
+  },
+  {
+   "id": "B048",
+   "gold": "cannot tell",
+   "verdict": "supported",
+   "confidence": "high",
+   "quote": "Other works leveraged iterative prompting to reason and plan for long text generation tasks such as Re3 (Yang et al., 2022) and RecurrentGPT (Zhou et al., 2023).",
+   "judge_notes": [
+    "several citations in one sentence: the Judge should use only the part around this citation"
+   ],
+   "label_note": "Iterative prompting for long text described; no evidence it was proven viable.",
+   "claim": "context compression and prompting techniques (e.g., iterative reasoning [957]) have also been proven to be a viable strategy for handling long text tasks [957–960]",
+   "narrowed": true,
+   "table": false,
+   "source": "2303.18223"
+  },
+  {
+   "id": "B050",
+   "gold": "supported",
+   "verdict": "cannot tell",
+   "confidence": "medium",
+   "quote": "We introduce Codex, a GPT language model fine-tuned on publicly available code from GitHub",
+   "judge_notes": [],
+   "label_note": "Codex: GPT model fine-tuned on GitHub code, July 2021 preprint.",
+   "claim": "To enhance this ability, Codex [105] was introduced by OpenAI in July 2021, which was a GPT model fine-tuned on a large corpus of GitHub code.",
+   "narrowed": false,
+   "table": false,
+   "source": "2303.18223"
+  },
+  {
+   "id": "B059",
+   "gold": "supported",
+   "verdict": "cannot tell",
+   "confidence": "high",
+   "quote": "825.18 GiB English text dataset ... 22 diverse and high-quality datasets",
+   "judge_notes": [],
+   "label_note": "825 GiB from 22 diverse subsets; listed source types not all shown.",
+   "claim": "The Pile [166] is a large-scale, diverse, and open-source text dataset consisting of over 800GB of data from multiple sources, including books, websites, codes, scientific papers, and social media platforms.",
+   "narrowed": false,
+   "table": false,
+   "source": "2303.18223"
+  }
+ ],
+ "set_a_sample": [
+  {
+   "id": "A0027",
+   "verdict": "cannot tell",
+   "sentence": "Doing so requires a stack of O(n/k) convolutional layers in the case of contiguous kernels, or O(logk(n)) in the case of dilated convolutions [18], increasing the length of the longest paths between any two positions in the network.",
+   "cited_reference": "[18] Nal Kalchbrenner, Lasse Espeholt, Karen Simonyan, Aaron van den Oord, Alex Graves, and Koray Kavukcuoglu. Neural machine translation in linear time. arXiv preprint arXiv:1610.10099v2, 2017.",
+   "abstract_title": "Neural Machine Translation in Linear Time",
+   "abstract": "We present a novel neural network for processing sequences. The ByteNet is a one-dimensional convolutional neural network that is composed of two parts, one to encode the source sequence and the other to decode the target sequence. The two network parts are connected by stacking the decoder on top of the encoder and preserving the temporal resolution of the sequences. To address the differing lengths of the source and the target, we introduce an efficient mechanism by which the decoder is dynamically unfolded over the representation of the encoder. The ByteNet uses dilation in the convolutional layers to increase its receptive field. The resulting network has two core properties: it runs in time that is linear in the length of the sequences and it sidesteps the need for excessive memorization. The ByteNet decoder attains state-of-the-art performance on character-level language modelling and outperforms the previous best results obtained with recurrent networks. The ByteNet also achieves state-of-the-art performance on character-to-character machine translation on the English-to-German WMT translation task, surpassing comparable neural translation models that are based on recurrent networks with attentional pooling and run in quadratic time. We find that the latent alignment structure contained in the representations reflects the expected alignment between the tokens.",
+   "passages": [
+    "The dilated structure of the convolutions connects any two source or target tokens in the sequences by way of a small number of network layers corresponding to the depth of the source or target networks. For character sequences where learning long-range dependencies is important, paths that are sublinear in the distance are advantageous.",
+    "The scheme is repeated multiple times in the network always starting from a dilation rate of 1 (van den Oord et al., 2016a; Kalchbrenner et al., 2016b). 3.6. Residual Blocks Each layer is wrapped in a residual block that contains additional convolutional layers with filters of size 1 × 1 (He et al., 2016).",
+    "The encoder processes the source string into a representation and is formed of one-dimensional convolutional layers that use dilation but are not masked. Figure 1 depicts the two networks and their combination. 3.1. Encoder-Decoder Stacking A notable feature of the proposed family of architectures is the way the encoder and the decoder are connected.",
+    "The two CNNs use increasing factors of dilation to rapidly grow the receptive fields; a similar technique is also used in (van den Oord et al., 2016a). The convolutions in the decoder CNN are masked to prevent the network from seeing future tokens in the target sequence (van den Oord et al., 2016b).",
+    "To address the differing lengths of the source and the target, we introduce an efficient mechanism by which the decoder is dynamically unfolded over the representation of the encoder. The ByteNet uses dilation in the convolutional layers to increase its receptive field."
+   ]
+  },
+  {
+   "id": "A0061",
+   "verdict": "cannot tell",
+   "sentence": "While this development is exciting, such models do have downsides: They cannot easily expand or revise their memory, can’t straightforwardly provide insight into their predictions, and may produce “hallucinations” [38].",
+   "cited_reference": "[38] Gary Marcus. The next decade in ai: four steps towards robust artificial intelligence. arXiv preprint arXiv:2002.06177, 2020. URL https://arxiv.org/abs/2002.06177.",
+   "abstract_title": "The Next Decade in AI: Four Steps Towards Robust Artificial Intelligence",
+   "abstract": "Recent research in artificial intelligence and machine learning has largely emphasized general-purpose learning and ever-larger training sets and more and more compute. In contrast, I propose a hybrid, knowledge-driven, reasoning-based approach, centered around cognitive models, that could provide the substrate for a richer, more robust AI than is currently possible.",
+   "passages": [
+    "And if the genome has plenty of scope for innate priors, modern AI systems presumably have scope for even more; we live in an era in which computer memory is measured in gigabytes and terabytes, not bytes or kilobytes.",
+    "Humans clearly have mechanisms for write-once, retrieve immediately short-term memory, a precondition to some forms of variable binding, but we don't know what the relevant mechanism is. That doesn't mean we shouldn't use such a mechanism in our AI. • Symbolic systems/hybrid systems haven't worked well in the past.",
+    "Conversely, some models that are pitched as neural networks, such as Lample and Charton's recent work on symbolic integration (Lample & Charton, 2019) turns out on careful inspection to have serious limits and to be heavily dependent on symbolic processors (Davis, 2019). A clear, principled understanding on how symbolic and neural components work together is likely to be quite valuable.",
+    "Cognitive scientists universally recognize that such cognitive models may be incomplete or inaccurate, but also see them as central to how an organism views the world (Gallistel, 1990; Gallistel & King, 2010).",
+    "Recent research in artificial intelligence and machine learning has largely emphasized general-purpose learning and ever-larger training sets and more and more compute. In contrast, I propose a hybrid, knowledge-driven, reasoning-based approach, centered around cognitive models, that could provide the substrate for a richer, more robust AI than is currently possible."
+   ]
+  },
+  {
+   "id": "A0069",
+   "verdict": "cannot tell",
+   "sentence": "Updating the document encoder BERTd during training is costly as it requires the document index to be periodically updated as REALM does during pre-training [20].",
+   "cited_reference": "[20] Kelvin Guu, Kenton Lee, Zora Tung, Panupong Pasupat, and Ming-Wei Chang. REALM: Retrieval-augmented language model pre-training. ArXiv, abs/2002.08909, 2020. URL https: //arxiv.org/abs/2002.08909",
+   "abstract_title": "REALM: Retrieval-Augmented Language Model Pre-Training",
+   "abstract": "Language model pre-training has been shown to capture a surprising amount of world knowledge, crucial for NLP tasks such as question answering. However, this knowledge is stored implicitly in the parameters of a neural network, requiring ever-larger networks to cover more facts. To capture knowledge in a more modular and interpretable way, we augment language model pre-training with a latent knowledge retriever, which allows the model to retrieve and attend over documents from a large corpus such as Wikipedia, used during pre-training, fine-tuning and inference. For the first time, we show how to pre-train such a knowledge retriever in an unsupervised manner, using masked language modeling as the learning signal and backpropagating through a retrieval step that considers millions of documents. We demonstrate the effectiveness of Retrieval-Augmented Language Model pre-training (REALM) by fine-tuning on the challenging task of Open-domain Question Answering (Open-QA). We compare against state-of-the-art models for both explicit and implicit knowledge storage on three popular Open-QA benchmarks, and find that we outperform all previous methods by a significant margin (4-16% absolute accuracy), while also providing qualitative benefits such as interpretability and modularity.",
+   "passages": [
+    "We find that both the encoder and retriever benefit from REALM training separately, but the best result requires both components acting in unison. Masking scheme We compare our salient span masking scheme (Section 3.4) with (1) random token masking introduced in BERT (Devlin et al., 2018) and (2) random span masking proposed by SpanBERT (Joshi et al., 2019).",
+    "While asynchronous refreshes can be used for both pretraining and fine-tuning, in our experiments we only use it for pre-training. For fine-tuning, we just build the MIPS index once (using the pre-trained θ) for simplicity and do not update Embeddoc.3 Note that we still fine-tune Embedinput, so the retrieval function is still updated from the query side.",
+    "Pre-training We pre-train for 200k steps on 64 Google Cloud TPUs, with a batch size of 512 and a learning rate of 3e-5, using BERT’s default optimizer. The document embedding step for the MIPS index is parallelized over 16 TPUs. For each example, we retrieve and marginalize over 8 candidate documents, including the null document ∅.",
+    "MIPS index refresh rate During pre-training, we run a parallel process to re-embed corpus documents and rebuild the MIPS index. This results in one index refresh per approximately 500 training steps. To demonstrate the importance of frequent index refreshes, we compare against using a slower refresh rate.",
+    "To capture knowledge in a more modular and interpretable way, we augment language model pre-training with a latent knowledge retriever, which allows the model to retrieve and attend over documents from a large corpus such as Wikipedia, used during pre-training, fine-tuning and inference."
+   ]
+  },
+  {
+   "id": "A0077",
+   "verdict": "cannot tell",
+   "sentence": "It has obtained state-of-the-art results on a diverse set of generation tasks and outperforms comparably-sized T5 models [32].",
+   "cited_reference": "[32] Mike Lewis, Yinhan Liu, Naman Goyal, Marjan Ghazvininejad, Abdelrahman Mohamed, Omer Levy, Veselin Stoyanov, and Luke Zettlemoyer. BART: Denoising sequence-to-sequence pre-training for natural la",
+   "abstract_title": "BART: Denoising Sequence-to-Sequence Pre-training for Natural Language Generation, Translation, and Comprehension",
+   "abstract": "We present BART, a denoising autoencoder for pretraining sequence-to-sequence models. BART is trained by (1) corrupting text with an arbitrary noising function, and (2) learning a model to reconstruct the original text. It uses a standard Tranformer-based neural machine translation architecture which, despite its simplicity, can be seen as generalizing BERT (due to the bidirectional encoder), GPT (with the left-to-right decoder), and other recent pretraining schemes. We evaluate a number of noising approaches, finding the best performance by both randomly shuffling the order of sentences and using a novel in-filling scheme, where spans of text are replaced with a single mask token. BART is particularly effective when fine tuned for text generation but also works well for comprehension tasks. It matches the performance of RoBERTa on GLUE and SQuAD, and achieves new state-of-the-art results on a range of abstractive dialogue, question answering, and summarization tasks, with gains of up to 3.5 ROUGE. BART also provides a 1.1 BLEU increase over a back-translation system for machine translation, with only target language pretraining. We also replicate other pretraining schemes within the BART framework, to understand their effect on end-task performance.",
+   "passages": [
+    "BART performs comparably to RoBERTa on discriminative tasks, and achieves new state-of-the-art results on several text generation tasks. Future work should explore new methods for corrupting documents for pretraining, perhaps tailoring them to specific end tasks.",
+    "During generation, we set beam size as 5, remove duplicated trigrams in beam search, and tuned the model with min-len, max-len, length penalty on the validation set (Fan et al., 2017). Summarization To provide a comparison with the state-of-the-art in summarization, we present results on two summarization datasets, CNN/DailyMail and XSum, which have distinct properties (Table 4).",
+    "3.3 Sequence Generation Tasks Because BART has an autoregressive decoder, it can be directly fine tuned for sequence generation tasks such as abstractive question answering and summarization. In both of these tasks, information is copied from the input but manipulated, which is closely related to the denoising pre-training objective.",
+    "It matches the performance of RoBERTa on GLUE and SQuAD, and achieves new state-of-the-art results on a range of abstractive dialogue, question answering, and summarization tasks, with gains of up to 3.5 ROUGE. BART also provides a 1.1 BLEU increase over a back-translation system for machine translation, with only target language pretraining.",
+    "Recent work has shown that very strong performance can be achieved by training for longer (Liu et al., 2019), by tying parameters across layers (Lan et al., 2019), and by masking spans instead of words (Joshi et al., 2019). Predictions are not made auto-regressively, reducing the effectiveness of BERT for generation tasks."
+   ]
+  },
+  {
+   "id": "A0085",
+   "verdict": "cannot tell",
+   "sentence": "For vector quantization, encoding residual vectors [17] is shown to be more effective than encoding original vectors.",
+   "cited_reference": "[17] H. Jegou, M. Douze, and C. Schmid. Product quantization for nearest neighbor search. TPAMI, 33, 2011.",
+   "abstract_title": "Product Quantization for Nearest Neighbor Search",
+   "abstract": "This paper introduces a product quantization-based approach for approximate nearest neighbor search. The idea is to decompose the space into a Cartesian product of low-dimensional subspaces and to quantize each subspace separately. A vector is represented by a short code composed of its subspace quantization indices. The euclidean distance between two vectors can be efficiently estimated from their codes. An asymmetric version increases precision, as it computes the approximate distance between a vector and a code. Experimental results show that our approach searches for nearest neighbors efficiently, in particular in combination with an inverted file system. Results for SIFT and GIST image descriptors show excellent search accuracy, outperforming three state-of-the-art approaches. The scalability of our approach is validated on a data set of two billion vectors.",
+   "passages": [
+    "This paper introduces a product quantization-based approach for approximate nearest neighbor search. The idea is to decompose the space into a Cartesian product of low-dimensional subspaces and to quantize each subspace separately. A vector is represented by a short code composed of its subspace quantization indices. The euclidean distance between two vectors can be efficiently estimated from their codes.",
+    "The scalability of our approach is validated on a data set of two billion vectors.",
+    "An asymmetric version increases precision, as it computes the approximate distance between a vector and a code. Experimental results show that our approach searches for nearest neighbors efficiently, in particular in combination with an inverted file system. Results for SIFT and GIST image descriptors show excellent search accuracy, outperforming three state-of-the-art approaches."
+   ]
+  },
+  {
+   "id": "A0113",
+   "verdict": "cannot tell",
+   "sentence": "In [44], an “inception” layer is composed of a shortcut branch and a few deeper branches.",
+   "cited_reference": "[44] C. Szegedy, W. Liu, Y. Jia, P. Sermanet, S. Reed, D. Anguelov, D. Erhan, V. Vanhoucke, and A. Rabinovich. Going deeper with convolutions. In CVPR, 2015.",
+   "abstract_title": "Going deeper with convolutions",
+   "abstract": "We propose a deep convolutional neural network architecture codenamed Inception that achieves the new state of the art for classification and detection in the ImageNet Large-Scale Visual Recognition Challenge 2014 (ILSVRC14). The main hallmark of this architecture is the improved utilization of the computing resources inside the network. By a carefully crafted design, we increased the depth and width of the network while keeping the computational budget constant. To optimize quality, the architectural decisions were based on the Hebbian principle and the intuition of multi-scale processing. One particular incarnation used in our submission for ILSVRC14 is called GoogLeNet, a 22 layers deep network, the quality of which is assessed in the context of classification and detection.",
+   "passages": [
+    "We propose a deep convolutional neural network architecture codenamed Inception that achieves the new state of the art for classification and detection in the ImageNet Large-Scale Visual Recognition Challenge 2014 (ILSVRC14). The main hallmark of this architecture is the improved utilization of the computing resources inside the network.",
+    "One particular incarnation used in our submission for ILSVRC14 is called GoogLeNet, a 22 layers deep network, the quality of which is assessed in the context of classification and detection.",
+    "By a carefully crafted design, we increased the depth and width of the network while keeping the computational budget constant. To optimize quality, the architectural decisions were based on the Hebbian principle and the intuition of multi-scale processing."
+   ]
+  },
+  {
+   "id": "A0121",
+   "verdict": "cannot tell",
+   "sentence": "The main difference to the network described in (Szegedy et al., 2014) is that the 5 × 5 convolutional layers are replaced by two consecutive layers of 3 × 3 convolutions with up to 128 filters.",
+   "cited_reference": "Szegedy, Christian, Liu, Wei, Jia, Yangqing, Sermanet, Pierre, Reed, Scott, Anguelov, Dragomir, Erhan, Dumitru, Vanhoucke, Vincent, and Rabinovich, Andrew. Going deeper with convolutions. CoRR, abs/14",
+   "abstract_title": "Going Deeper with Convolutions",
+   "abstract": "We propose a deep convolutional neural network architecture codenamed \"Inception\", which was responsible for setting the new state of the art for classification and detection in the ImageNet Large-Scale Visual Recognition Challenge 2014 (ILSVRC 2014). The main hallmark of this architecture is the improved utilization of the computing resources inside the network. This was achieved by a carefully crafted design that allows for increasing the depth and width of the network while keeping the computational budget constant. To optimize quality, the architectural decisions were based on the Hebbian principle and the intuition of multi-scale processing. One particular incarnation used in our submission for ILSVRC 2014 is called GoogLeNet, a 22 layers deep network, the quality of which is assessed in the context of classification and detection.",
+   "passages": [
+    "One big problem with the above modules, at least in this na¨ıve form, is that even a modest number of 5×5 convolutions can be prohibitively expensive on top of a convolutional layer with a large number of filters.",
+    "The size of the receptive field in our network is 224×224 taking RGB color channels with mean subtraction. “#3×3 reduce” and “#5×5 reduce” stands for the number of 1×1 filters in the reduction layer used before the 3×3 and 5×5 convolutions.",
+    "Here, the most successful particular instance (named GoogLeNet) is described in Table 1 for demonstrational purposes. The exact same topology (trained with different sampling methods) was used for 6 out of the 7 models in our ensemble. All the convolutions, including those inside the Inception modules, use rectified linear activation.",
+    "2 Related Work Starting with LeNet-5 [10], convolutional neural networks (CNN) have typically had a standard structure – stacked convolutional layers (optionally followed by contrast normalization and maxpooling) are followed by one or more fully-connected layers.",
+    "One particular incarnation used in our submission for ILSVRC 2014 is called GoogLeNet, a 22 layers deep network, the quality of which is assessed in the context of classification and detection."
+   ]
+  },
+  {
+   "id": "A0133",
+   "verdict": "cannot tell",
+   "sentence": "On the contrary, (G¨ulc¸ehre & Bengio, 2013) apply the standardization layer to the output of the nonlinearity, which results in sparser activations.",
+   "cited_reference": "G¨ulc¸ehre, C¸ aglar and Bengio, Yoshua. Knowledge matters: Importance of prior information for optimization. CoRR, abs/1301.4083, 2013.",
+   "abstract_title": "Knowledge Matters: Importance of Prior Information for Optimization",
+   "abstract": "We explore the effect of introducing prior information into the intermediate level of neural networks for a learning task on which all the state-of-the-art machine learning algorithms tested failed to learn. We motivate our work from the hypothesis that humans learn such intermediate concepts from other individuals via a form of supervision or guidance using a curriculum. The experiments we have conducted provide positive evidence in favor of this hypothesis. In our experiments, a two-tiered MLP architecture is trained on a dataset with 64x64 binary inputs images, each image with three sprites. The final task is to decide whether all the sprites are the same or one of them is different. Sprites are pentomino tetris shapes and they are placed in an image with different locations using scaling and rotation transformations. The first part of the two-tiered MLP is pre-trained with intermediate-level targets being the presence of sprites at each location, while the second part takes the output of the first part as input and predicts the final task's target binary event. The two-tiered MLP architecture, with a few tens of thousand examples, was able to learn the task perfectly, whereas all other algorithms (include unsupervised pre-training, but also traditional algorithms like SVMs, decision trees and boosting) all perform no better than chance. We hypothesize that the optimization difficulty involved when the intermediate pre-training is not performed is due to the {\\em composition} of two highly non-linear tasks. Our findings are also consistent with hypotheses on cultural learning inspired by the observations of optimization problems with deep learning, presumably because of effective local minima.",
+   "passages": [
+    "There is a standardization layer on top of the output of P1NN that centers the activations and performs divisive normalization by dividing by the standard deviation over a minibatch of the activations of that layer. We denote the standardization function z(·).",
+    "The standardization is a crucial step for training the SMLP on the Pentomino dataset, and yields much sparser outputs, as seen on Figures 3 and 4. If the standardization is not used, even SMLP-hints could not solve the Pentomino task. In general, the standardization step dampens the small activations and augments larger ones(reducing the noise).",
+    "In Figure 9, the activation of each hidden unit in a bar chart is shown: the effect of standardization is significant, making the activations sparser. (a) Before standardization. (b) After standardization. Figure 9: Activations of the intermediate-level hidden units of an SLMP-nohints for a particular examples (x-axis: hidden unit number, y-axis: activation value). Left (a): before standardization.",
+    "Rectifier Non-Linearity A rectifier nonlinearity is used for the activations of MLP hidden layers. We observed that using piecewise linear nonlinearity activation function such as the rectifier can make the optimization more tractable. 7.",
+    "We hypothesize that the optimization difficulty involved when the intermediate pre-training is not performed is due to the {\\em composition} of two highly non-linear tasks. Our findings are also consistent with hypotheses on cultural learning inspired by the observations of optimization problems with deep learning, presumably because of effective local minima."
+   ]
+  },
+  {
+   "id": "A0137",
+   "verdict": "cannot tell",
+   "sentence": "With ConvNets becoming more of a commodity in the computer vision field, a number of attempts have been made to improve the original architecture of Krizhevsky et al. (2012) in a bid to achieve better accuracy.",
+   "cited_reference": "Krizhevsky, A., Sutskever, I., and Hinton, G. E. ImageNet classification with deep convolutional neural networks. In NIPS, pp. 1106–1114, 2012.",
+   "abstract_title": "ImageNet Classification with Deep Convolutional Neural Networks",
+   "abstract": "We trained a large, deep convolutional neural network to classify the 1.3 million high-resolution images in the LSVRC-2010 ImageNet training set into the 1000 different classes. On the test data, we achieved top-1 and top-5 error rates of 39.7\\% and 18.9\\% which is considerably better than the previous state-of-the-art results. The neural network, which has 60 million parameters and 500,000 neurons, consists of five convolutional layers, some of which are followed by max-pooling layers, and two globally connected layers with a final 1000-way softmax. To make training faster, we used non-saturating neurons and a very efficient GPU implementation of convolutional nets. To reduce overfitting in the globally connected layers we employed a new regularization method that proved to be very effective.",
+   "passages": [
+    "We trained a large, deep convolutional neural network to classify the 1.3 million high-resolution images in the LSVRC-2010 ImageNet training set into the 1000 different classes. On the test data, we achieved top-1 and top-5 error rates of 39.7\\% and 18.9\\% which is considerably better than the previous state-of-the-art results.",
+    "The neural network, which has 60 million parameters and 500,000 neurons, consists of five convolutional layers, some of which are followed by max-pooling layers, and two globally connected layers with a final 1000-way softmax. To make training faster, we used non-saturating neurons and a very efficient GPU implementation of convolutional nets.",
+    "To reduce overfitting in the globally connected layers we employed a new regularization method that proved to be very effective."
+   ]
+  },
+  {
+   "id": "A0199",
+   "verdict": "cannot tell",
+   "sentence": "UEOP marks a significant advancement in end-to-end automatic speech recognition by incorporating external, offline strategies for voice-to-text conversion [180].",
+   "cited_reference": "[180] D. M. Chan, S. Ghosh, A. Rastrow, and B. Hoffmeister, “Using external off-policy speech-to-text mappings in contextual end-to-end automated speech recognition,” arXiv preprint arXiv:2301.02736, ",
+   "abstract_title": "Using External Off-Policy Speech-To-Text Mappings in Contextual End-To-End Automated Speech Recognition",
+   "abstract": "Despite improvements to the generalization performance of automated speech recognition (ASR) models, specializing ASR models for downstream tasks remains a challenging task, primarily due to reduced data availability (necessitating increased data collection), and rapidly shifting data distributions (requiring more frequent model fine-tuning). In this work, we investigate the potential of leveraging external knowledge, particularly through off-policy key-value stores generated with text-to-speech methods, to allow for flexible post-training adaptation to new data distributions. In our approach, audio embeddings captured from text-to-speech, along with semantic text embeddings, are used to bias ASR via an approximate k-nearest-neighbor (KNN) based attentive fusion step. Our experiments on LibiriSpeech and in-house voice assistant/search datasets show that the proposed approach can reduce domain adaptation time by up to 1K GPU-hours while providing up to 3% WER improvement compared to a fine-tuning baseline, suggesting a promising approach for adapting production ASR systems in challenging zero and few-shot scenarios.",
+   "passages": [
+    "USING EXTERNAL OFF-POLICY SPEECH-TO-TEXT MAPPINGS IN CONTEXTUAL END-TO-END AUTOMATED SPEECH RECOGNITION David M.",
+    "Despite improvements to the generalization performance of automated speech recognition (ASR) models, specializing ASR models for downstream tasks remains a challenging task, primarily due to reduced data availability (necessitating increased data collection), and rapidly shifting data distributions (requiring more frequent model fine-tuning).",
+    "This approach provides a natural way to combine external memory for addressing distribution shifts when having OOV words in dev/test, ensuring recognition of rare words in training data, handling personalization, and using pronunciation instead of TTS – we would like to evaluate these features of the approach on real-world data. 6",
+    "Chan⋆† Shalini Ghosh† Ariya Rastrow† Bj¨orn Hoffmeister† ⋆ University of California, Berkeley † Amazon Alexa AI ABSTRACT Despite improvements to the generalization performance of automated speech recognition (ASR) models, specializing ASR models for downstream tasks remains a challenging task, primarily due to reduced data availability (necessitating increased data collection), and rapidly shifting data distributions (requiring more frequent model fine-tuning).",
+    "3 Methods An overview of our method is given in Figure 1. Our approach consists of two key components: (1) A method for generating key-value mappings between the audible speech and a text representation of the catalog, which we call an “external memory” and (2) An attention-based module for fusing the “external memory” with the existing speech encoder."
+   ]
+  }
+ ]
+}

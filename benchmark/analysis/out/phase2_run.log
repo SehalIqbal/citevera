@@ -1,0 +1,24 @@
+﻿model: openai/gpt-oss-20b | keys: key 1, key 2, key 3
+model openai/gpt-oss-20b available; API says model = openai/gpt-oss-20b
+B001 cannot tell -> cannot tell structured
+B002 cannot tell -> cannot tell structured
+B003 supported -> supported structured
+B004 supported -> supported structured
+B005 cannot tell -> cannot tell structured
+B006 cannot tell -> cannot tell structured
+B007 supported -> supported structured
+B008 cannot tell -> cannot tell structured
+B009 supported -> supported structured
+B010 supported -> supported structured
+B011 supported -> supported structured
+B012 cannot tell -> cannot tell structured
+B013 cannot tell -> cannot tell structured
+B014 contradicted -> contradicted structured
+B015 cannot tell -> cannot tell structured
+B016 cannot tell -> cannot tell structured
+04:10:51 WARNING citecheck.judge | structured output failed (APIConnectionError): using the plain-text fallback
+B017: stopped (APIConnectionError: Connection error.)
+rows done: 16 of 60; Groq calls used in this run: 19
+key 1: 227 requests, 245739 tokens (all runs)
+key 2: 203 requests, 217752 tokens (all runs)
+key 3: 203 requests, 217816 tokens (all runs)
