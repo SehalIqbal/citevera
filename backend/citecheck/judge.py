@@ -151,7 +151,8 @@ def make_llm():
     from core.config import settings
     base = settings.get_llm(temperature=0)   # checks that model and key are set
     return ChatGroq(model=base.model_name, api_key=base.groq_api_key,
-                    temperature=0, max_retries=0)
+                    temperature=0, max_retries=0,
+                    **groq_keys.effort_options())   # U4a: {} unless a run sets it
 
 
 def one_call(action):

@@ -47,6 +47,23 @@ def multi_key_on() -> bool:
     return os.environ.get(FLAG) == "1"
 
 
+# U4a: the Judge's reasoning effort, as a PROCESS setting (an environment
+# variable set by evaluate.py --judge-effort). Not set = the library sends no
+# setting, exactly as in v1.
+EFFORT_FLAG = "JUDGE_REASONING_EFFORT"
+EFFORTS = ("low", "medium", "high")
+
+
+def effort_options() -> dict:
+    """{} when no effort is set, else {"reasoning_effort": value} for ChatGroq."""
+    effort = os.environ.get(EFFORT_FLAG, "")
+    if not effort:
+        return {}
+    if effort not in EFFORTS:
+        raise ValueError(f"{EFFORT_FLAG} must be one of {EFFORTS}, not {effort!r}")
+    return {"reasoning_effort": effort}
+
+
 def reset() -> None:
     """Start again with key 1 and no skipped keys (used by the checks)."""
     _state["turn"] = 0
@@ -122,7 +139,8 @@ def make_groq_model(key: str):
     model = settings.GROQ_MODEL.strip().strip('"').strip("'")
     if not model:
         raise ValueError("GROQ_MODEL is not set. Add it to backend/.env.")
-    return ChatGroq(model=model, api_key=key, temperature=0, max_retries=0)
+    return ChatGroq(model=model, api_key=key, temperature=0, max_retries=0,
+                    **effort_options())
 
 
 def make_rotating_llm(keys=None, make_model=make_groq_model) -> RotatingLLM:

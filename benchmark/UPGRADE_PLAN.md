@@ -217,12 +217,77 @@ Each upgrade is a separate change with its own check. Each is measured on Set B
   wrong paper. The similarity threshold must stay unchanged.
 - **Cost:** code only; Matcher lookups (external calls), no Groq calls.
 
-## 4. Order of work
+## 4. Order of work (updated 2026-11-30)
 
-1. Label B2 (labels frozen) before any system runs on it.
-2. Run v1-baseline on B2 once (the B2 baseline).
-3. Do U1 → U2 → U3 → U4 one at a time on Set B, each with its own check and Set B
-   result. U5 is checked on 2307.00610 and Set B (never on B2).
-4. Choose the final combination using Set B only, and tag it (for example
+Done:
+
+- B2 labelled (labels frozen).
+- U1, Parts 1 and 2 (table/fragment rows "not checked").
+- U4a (Judge reasoning effort "high"): result in section 5, **not adopted**.
+
+Next, in this order:
+
+1. **U5** (title extraction for references without quotes). It is checked on
+   2307.00610 and Set B, never on B2.
+2. Choose the final combination using Set B only, and tag it (for example
    `v2-final`).
-5. Run v2-final on B2 once and report both B2 results side by side.
+3. **B2, old vs new, each once:** run v1-baseline on B2 once and the final version
+   on B2 once. Report both side by side, on all 50 rows and on the 45 rows where
+   both label passes agree.
+
+Optional (only if time allows):
+
+- **U2** (claim cutting) and **U3** ("partly supported").
+- Both are weak to measure on Set B:
+  - the gold labels were made on the v1 claim cuts (claim_checked), so a new cut
+    no longer fits them;
+  - the gold labels have no "partly supported" value, and adding one would be a
+    label change.
+
+The order changed from the earlier plan (U1 → U2 → U3 → U4, with v1 on B2 as
+step 2). The B2 runs are now at the end, and the v1 run stays exactly once.
+
+## 5. U4a: Judge reasoning effort "high" (rule fixed BEFORE the run, 2026-11-30)
+
+- **Setup:**
+  - only no_critic, on Set B (development);
+  - the SAME matched paper and passages as the v1 no_critic answers, so only the
+    Judge setting changes;
+  - the 9 "not checked" rows are not judged (U1).
+- **Decision rule (fixed now, not changed after the results):** adopt "high" only
+  if, on the 51 checked rows, **wins − losses ≥ 4** AND **cost per row ≤ 2× v1**.
+  Otherwise keep the default.
+  - win = high right and v1 wrong; loss = v1 right and high wrong;
+  - "cannot tell" counts as a flag.
+- **Cost measure (fixed now):** total tokens per row (input + output, as reported by
+  the API), on the same rows. prices.json has no prices, so tokens stand in for
+  cost. Time per row is reported, but it is not part of the rule.
+
+**Result (2026-11-30, Set B only):**
+
+- **Run:**
+  - `evaluate.py --set b --systems no_critic --judge-effort high --multi-key --max-calls 150`;
+  - 52 Groq requests, 523 s, no 429 stops;
+  - 51 rows judged, and 51 of 51 had the same passages as v1 and the labellers.
+- **Scores** (`cannot tell` = flag; [analysis/u4a_compare.py](analysis/u4a_compare.py),
+  output in analysis/out/u4a_compare.txt):
+
+  | system | rows | n | accuracy | precision | recall | F1 |
+  |---|---|---|---|---|---|---|
+  | v1 no_critic | checked | 51 | 0.843 | 0.769 | 0.909 | 0.833 |
+  | effort high | checked | 51 | 0.784 | 0.667 | 1.0 | 0.8 |
+  | v1 no_critic | all 60 | 60 | 0.783 | 0.697 | 0.885 | 0.78 |
+  | effort high | all 60 (the 9 not-checked rows keep the v1 answer) | 60 | 0.733 | 0.625 | 0.962 | 0.758 |
+
+- **Paired, checked rows:** high wins 3 (B005, B048, B050) and loses 6 (B002, B034,
+  B047, B049, B051, B054), so the net is −3. B014 changes from contradicted to
+  cannot tell, which gives the same score.
+  - 9 of the 10 changes are "→ cannot tell": high is stricter.
+- **Cost:**
+  - tokens per row 1913 vs 1129 (1.69×); output tokens 1120 vs 334;
+  - Judge time 10.2 s per row on average (v1 time not saved).
+- **Decision (rule fixed before the run):** net −3 < 4, so **keep the default**
+  (no reasoning_effort sent). The 1.69× cost would have been allowed.
+- **Limits:**
+  - Set B gold labels are AI labels made on v1's passages.
+  - One run only, so the run-to-run spread is not measured.

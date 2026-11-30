@@ -25,6 +25,7 @@ import csv
 import json
 import os
 import sys
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -34,9 +35,12 @@ sys.path.insert(0, str(ROOT / "backend"))
 from citecheck import (budget, critic, finder, groq_keys, judge, matcher, openalex,  # noqa: E402
                        retraction_checker, retriever)
 from core.config import groq_key_list  # noqa: E402
-from citecheck.record import CitationRecord, MatchedPaper  # noqa: E402
+from citecheck.record import NOT_CHECKED, CitationRecord, MatchedPaper  # noqa: E402
 
 CACHE = ROOT / "backend" / "data" / "cache" / "eval"
+# The saved v1 answers. A --judge-effort run READS them (passages) but writes
+# its own answers to a separate folder, so they are never overwritten.
+V1_CACHE = CACHE
 RESULTS = HERE / "results"
 PRICES = HERE / "prices.json"
 SYSTEMS = ["existence", "abstract_only", "no_critic", "full", "meaning_only", "keyword_only"]
@@ -255,6 +259,12 @@ def read_set_b(path: Path = SET_B_FILE, no_table_fragments: bool = False) -> tup
 
 def run_system_b(system: str, row: dict, services: dict) -> dict:
     """One answer for one Set B row (every system except "full")."""
+    if system != "existence":
+        reason = finder.table_or_fragment(row["sentence"])
+        if reason:   # U1: table text or a fragment: no Matcher, no Judge, no Groq call
+            return {"verdict": NOT_CHECKED, "tokens": {}, "not_checked_reason": reason}
+    if system == "no_critic" and "reuse_v1" in services:
+        return judge_v1_passages(row, services)
     record = CitationRecord(sentence=row["sentence"], reference_text=row["cited_reference"])
     if row["claim_checked"] != row["sentence"]:
         # The sentence cites several works: the Judge and the Retriever use
@@ -289,6 +299,32 @@ def run_system_b(system: str, row: dict, services: dict) -> dict:
     return {"verdict": result["label"] or "error", "record": record.model_dump(),
             "tokens": result.get("tokens", {}),
             "same_passages": record.passages == row["evidence_passages"].split(" || ")}
+
+
+def judge_v1_passages(row: dict, services: dict) -> dict:
+    """U4a: the Judge again on EXACTLY the matched paper and passages of the
+    saved v1 no_critic answer, so that only the Judge setting changes.
+    No Matcher and no Retriever call. same_passages is copied from v1."""
+    saved = services["reuse_v1"](row["id"])
+    if not saved or "record" not in saved:
+        return {"verdict": "error", "tokens": {}, "problem": "no saved v1 answer to reuse"}
+    record = CitationRecord(**saved["record"])
+    claim = row["claim_checked"]
+    start = time.monotonic()
+    result = services["decide"](claim, record.passages)
+    seconds = round(time.monotonic() - start, 1)
+    record.verdict = result["label"] or None
+    record.evidence_quote, record.confidence = result.get("quote", ""), result.get("confidence")
+    record.status, record.rounds = "judged", 1
+    return {"verdict": result["label"] or "error", "record": record.model_dump(),
+            "tokens": result.get("tokens", {}), "seconds": seconds,
+            "same_passages": saved["same_passages"]}
+
+
+def read_v1_answer(example_id: str) -> dict | None:
+    """The saved v1 no_critic answer of one row, or None."""
+    path = V1_CACHE / "no_critic" / f"{example_id}.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
 
 
 def cached_or_run(system: str, row: dict, services: dict) -> dict:
@@ -347,7 +383,8 @@ def evaluate(rows: list[dict], systems: list[str], services: dict, max_calls: in
 
 def score(rows: list[dict], answers: dict, cannot_tell_is_positive: bool) -> dict:
     by_id = {row["id"]: row for row in rows}
-    done = [i for i in answers if answers[i]["verdict"] != "error"]
+    # U1: "not checked" rows are never counted as correct or wrong (and are no error).
+    done = [i for i in answers if answers[i]["verdict"] not in ("error", NOT_CHECKED)]
     gold = [gold_positive(gold_label(by_id[i]), cannot_tell_is_positive) for i in done]
     predicted = [predicted_positive(answers[i]["verdict"], cannot_tell_is_positive) for i in done]
     result = metrics(gold, predicted)
@@ -355,7 +392,7 @@ def score(rows: list[dict], answers: dict, cannot_tell_is_positive: bool) -> dic
                                        len(done))
     result["could_not_verify_rate"] = ratio(
         sum(answers[i]["verdict"] == "could not verify" for i in done), len(done))
-    result["errors"] = len(answers) - len(done)
+    result["errors"] = sum(answers[i]["verdict"] == "error" for i in answers)
     return result
 
 
@@ -592,7 +629,19 @@ def main() -> int:
     parser.add_argument("--max-calls", type=int, default=25, help="Groq calls allowed in this run")
     parser.add_argument("--multi-key", action="store_true",
                         help="use GROQ_API_KEY, GROQ_API_KEY_2, GROQ_API_KEY_3 in turn")
+    parser.add_argument("--judge-effort", choices=list(groq_keys.EFFORTS), default="",
+                        help="Set B only: the Judge's reasoning effort for THIS run; no_critic "
+                             "reuses v1's passages; separate cache and results name")
     args = parser.parse_args()
+    services = REAL_SERVICES
+    if args.judge_effort:
+        if args.set != "b":
+            sys.exit("--judge-effort is for Set B only")
+        global CACHE
+        os.environ[groq_keys.EFFORT_FLAG] = args.judge_effort   # this process only
+        CACHE = CACHE.parent / f"eval_effort_{args.judge_effort}"  # never the v1 folder
+        services = {**REAL_SERVICES, "reuse_v1": read_v1_answer}
+        print(f"judge effort {args.judge_effort}: answers in {CACHE.name}/, v1 passages reused")
     if args.multi_key:
         os.environ[groq_keys.FLAG] = "1"   # read by judge.make_llm (only in this process)
         # Only the key NUMBERS are printed, never the keys.
@@ -608,6 +657,8 @@ def main() -> int:
         if args.no_table_fragments:
             sys.exit("--no-table-fragments is for Set B only")
         rows, out_name = select_rows(args.set, args.no_pilot)
+    if args.judge_effort:
+        out_name += f"_effort_{args.judge_effort}"
     if args.limit:
         rows = rows[:args.limit]
         out_name += "_smoke"
@@ -615,7 +666,7 @@ def main() -> int:
     unknown = set(systems) - set(SYSTEMS)
     if unknown:
         sys.exit(f"unknown systems: {sorted(unknown)}")
-    run = evaluate(rows, systems, REAL_SERVICES, args.max_calls)
+    run = evaluate(rows, systems, services, args.max_calls)
     print(report(rows, run, out_name))
     print(f"Groq requests in this run: {run['groq_used']}")
     if args.multi_key:   # totals per key so far (all multi-key runs together)

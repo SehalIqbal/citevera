@@ -692,3 +692,28 @@ both versions exist would help; not done.
   v1. A NEW (uncached) system run would still call the Judge on such a row,
   because evaluate.py's Set B path does not use the graph. Making evaluate.py skip
   the Judge there is not done; it is not needed for scoring.
+
+## U4a: Judge reasoning effort (2026-11-30)
+
+- **Probe:** one real Groq call (785 → 786) showed that `ChatGroq(reasoning_effort="high")`
+  (langchain-groq 1.2.1) is accepted by openai/gpt-oss-120b on Groq. The reply
+  reported 42 reasoning tokens. That shows the setting is accepted; it does not show
+  that it changes answers.
+- **Setting:** a process setting, environment variable JUDGE_REASONING_EFFORT, set
+  by `evaluate.py --judge-effort`. `groq_keys.effort_options()` gives `{}` when it is
+  not set, so judge.py's default is unchanged: no setting is sent, exactly as in v1.
+- **A --judge-effort run:**
+  - is Set B only;
+  - writes to backend/data/cache/eval_effort_<x>/ and set_b_effort_<x>.md/.csv, and
+    never to the v1 folder;
+  - for no_critic, reuses the v1 answer's matched paper and passages (no Matcher, no
+    Retriever), so only the Judge setting changes; same_passages is copied from v1.
+- **Rule fixed before the run:** adopt only if wins − losses ≥ 4 on the 51 checked
+  rows AND tokens per row ≤ 2× v1 (prices.json has no prices).
+- **Result:** wins 3, losses 6, net −3; tokens 1.69×. **Not adopted:** the default
+  stays. Details are in UPGRADE_PLAN.md section 5.
+- **U1 in the Set B path:** run_system_b now returns "not checked: table or
+  fragment" for rows flagged by finder.table_or_fragment, before the Matcher and
+  the Judge (no Groq call). score() leaves these rows out and does not count them
+  as errors. The saved v1 answers are still read from the cache, so the v1 reports
+  do not change.

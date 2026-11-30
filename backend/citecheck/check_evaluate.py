@@ -3,6 +3,7 @@ Check the evaluation scripts with FAKE components (no network, no Groq).
 Run from backend/:
   python -m citecheck.check_evaluate
 """
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -12,7 +13,7 @@ sys.path.insert(0, str(BENCHMARK))
 
 import evaluate  # noqa: E402
 from citecheck import budget, judge, retriever  # noqa: E402
-from citecheck.record import MatchedPaper  # noqa: E402
+from citecheck.record import NOT_CHECKED, MatchedPaper  # noqa: E402
 
 
 def check_metrics_known_answers() -> None:
@@ -246,20 +247,23 @@ def check_set_b() -> None:
     assert answers["no_critic"]["B103"]["verdict"] == "error"      # another paper matched
     assert answers["full"]["B103"]["verdict"] == "error"
     assert answers["existence"]["B103"]["verdict"] == "ok"
-    assert answers["no_critic"]["B013"]["same_passages"] is True    # fake Retriever
-    assert answers["abstract_only"]["B013"]["same_passages"] is False
+    # U1: the table row B013 is not judged at all (no Groq call), never scored.
+    assert answers["no_critic"]["B013"]["verdict"] == NOT_CHECKED
+    assert answers["abstract_only"]["B013"]["verdict"] == NOT_CHECKED
+    assert answers["no_critic"]["B101"]["same_passages"] is True    # fake Retriever
+    assert answers["abstract_only"]["B101"]["same_passages"] is False
     assert "AI-labelled (one blind AI pass" in text and "No human check has been done." in text
     assert "Set B has 0 'contradicted' rows" in text, text
     assert evaluate.CANNOT_TELL_WORDING[True] in text and evaluate.CANNOT_TELL_WORDING[False] in text
-    # Gold [no flag, flag, no flag]; system [supported, cannot tell, supported].
-    assert "| no_critic | 3 | 1.0 | 1.0 | 1.0 | 1.0 | 0.333 | 0.0 | 1 |" in text, text
-    assert "| no_critic | 3 | 1.0 | n/a | n/a | n/a | 0.333 | 0.0 | 1 |" in text, text
-    # Scores on ONLY the rows with the labellers' passages (B013 and B101 here).
+    # Scored: B101 (gold flag, cannot tell) and B102 (no flag, supported); B103 error.
+    assert "| no_critic | 2 | 1.0 | 1.0 | 1.0 | 1.0 | 0.5 | 0.0 | 1 |" in text, text
+    assert "| no_critic | 2 | 1.0 | n/a | n/a | n/a | 0.5 | 0.0 | 1 |" in text, text
+    # Scores on ONLY the rows with the labellers' passages (B101 here).
     assert answers["no_critic"]["B102"]["same_passages"] is False
-    assert "- no_critic: same passages as the labellers in 2 of 3 examples" in text, text
-    assert "- abstract_only: same passages as the labellers in 0 of 3 examples" in text, text
-    assert "| no_critic | 2 | 1.0 | 1.0 | 1.0 | 1.0 | 0.5 | 0.0 | 0 |" in text, text
-    assert "| no_critic | 2 | 1.0 | n/a | n/a | n/a | 0.5 | 0.0 | 0 |" in text, text
+    assert "- no_critic: same passages as the labellers in 1 of 2 examples" in text, text
+    assert "- abstract_only: same passages as the labellers in 0 of 2 examples" in text, text
+    assert "| no_critic | 1 | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 0.0 | 0 |" in text, text
+    assert "| no_critic | 1 | 1.0 | n/a | n/a | n/a | 1.0 | 0.0 | 0 |" in text, text
     assert "| abstract_only | 0 | n/a | n/a | n/a | n/a | n/a | n/a | 0 |" in text, text
     for example_id, answer in answers["full"].items():   # a Critic round = other passages
         if answer.get("second_round"):
@@ -289,6 +293,51 @@ def check_set_b_rule_not_ids() -> None:
         "Cross-check: the rule flags exactly the 1 old table ids."
 
 
+def check_judge_effort_run() -> None:
+    """U4a: the effort setting is a process setting only, and the no_critic
+    re-run reuses v1's paper and passages: no Matcher, no Retriever, and the
+    Judge gets exactly the v1 passages. A table row gets no Judge call."""
+    from citecheck import groq_keys
+    old = os.environ.pop(groq_keys.EFFORT_FLAG, None)
+    try:
+        assert groq_keys.effort_options() == {}                    # default: v1, nothing sent
+        os.environ[groq_keys.EFFORT_FLAG] = "high"
+        assert groq_keys.effort_options() == {"reasoning_effort": "high"}
+        os.environ[groq_keys.EFFORT_FLAG] = "extreme"
+        try:
+            groq_keys.effort_options()
+            raise AssertionError("a wrong effort value must be refused")
+        except ValueError:
+            pass
+    finally:
+        os.environ.pop(groq_keys.EFFORT_FLAG, None)
+        if old is not None:
+            os.environ[groq_keys.EFFORT_FLAG] = old
+
+    rows = set_b_rows(["supported", "cannot tell", "supported", "cannot tell"])
+    v1 = {"B101": {"verdict": "supported", "same_passages": True,
+                   "record": {"sentence": "s", "reference_text": "r", "status": "judged",
+                              "passages": ["V1 passage A", "V1 passage B"]}}}
+    seen = []
+
+    def no_call(*args):
+        raise AssertionError("Matcher and Retriever must not run when v1 is reused")
+
+    def decide(claim, passages):
+        seen.append(passages)
+        return {"label": "cannot tell", "quote": "", "confidence": "low", "notes": [],
+                "problem": "", "method": "structured", "tokens": {"input": 7, "output": 3}}
+    services = {"match": no_call, "retrieve": no_call, "decide": decide,
+                "reuse_v1": lambda example_id: v1.get(example_id)}
+    table = evaluate.run_system_b("no_critic", rows[0], services)
+    assert table["verdict"] == NOT_CHECKED and seen == []          # B013: no Judge call
+    answer = evaluate.run_system_b("no_critic", rows[1], services)
+    assert seen == [["V1 passage A", "V1 passage B"]] and answer["same_passages"] is True
+    assert answer["verdict"] == "cannot tell" and answer["tokens"] == {"input": 7, "output": 3}
+    missing = evaluate.run_system_b("no_critic", rows[2], services)  # no v1 answer saved
+    assert missing["verdict"] == "error" and len(seen) == 1
+
+
 CHECKS = [
     ("metrics on a tiny table with known answers (and zero division)", check_metrics_known_answers),
     ("Set A subsets: a_claims_v2, a_claims_both, --no-pilot", check_set_a_subsets),
@@ -298,6 +347,8 @@ CHECKS = [
     ("the switches really turn parts off", check_switches_turn_parts_off),
     ("Set B: reading, table rows, both tables, no gold use", check_set_b),
     ("U1: Set B 'not checked' comes from the rule, not the id list", check_set_b_rule_not_ids),
+    ("U4a: effort is a process setting; v1 passages reused; table rows not judged",
+     check_judge_effort_run),
 ]
 
 
