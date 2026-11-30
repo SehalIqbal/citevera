@@ -7,6 +7,7 @@ No Retriever, no Judge, no Groq. External lookups are counted in the budget.
          heldout    benchmark/u5_heldout.csv (run ONCE after the fix + its baseline)
          synthetic  benchmark/synthetic_refs.csv (safety: FABRICATED / WRONG_DETAILS)
          setb       the 53 unique Set B references (safety: same matched title)
+         b2         the 41 unique Set B2 references (safety, section 11)
 Run from the project root, for example:
   backend\\venv\\Scripts\\python.exe benchmark\\analysis\\u5_measure.py dev baseline
   backend\\venv\\Scripts\\python.exe benchmark\\analysis\\u5_measure.py dev after --compare baseline
@@ -41,11 +42,12 @@ def load(data: str) -> list[dict]:
     if data == "synthetic":
         with open(BENCH / "synthetic_refs.csv", encoding="utf-8", newline="") as f:
             return [{**r, "group": r["kind"], "expected_title": ""} for r in csv.DictReader(f)]
-    with open(BENCH / "to_label_labelled.csv", encoding="utf-8", newline="") as f:   # setb
+    name = "to_label_b2_labelled.csv" if data == "b2" else "to_label_labelled.csv"   # b2 / setb
+    with open(BENCH / name, encoding="utf-8", newline="") as f:
         unique = {}
         for r in csv.DictReader(f):
             unique.setdefault(r["cited_reference"], r)
-    return [{"id": r["id"], "group": "Set B", "reference_text": ref,
+    return [{"id": r["id"], "group": "Set B2" if data == "b2" else "Set B", "reference_text": ref,
              "expected_title": r["matched_title"]} for ref, r in unique.items()]
 
 

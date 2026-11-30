@@ -95,6 +95,31 @@ def check_guess_title_without_quotes() -> None:
         assert matcher.guess_title(entry) == expected, (entry, matcher.guess_title(entry))
 
 
+def check_vs_et_al_and_labels() -> None:
+    """Section 11: no cut at "vs." / "v.", no title starting with "et al.", and title
+    comparison ignores <i> tags and "RETRACTED:"-style labels. TEST TEXT, made up."""
+    cases = {
+        "A. Test. Cats vs. dogs in TEST image classification. Test Venue, 2020.":
+            "Cats vs. dogs in TEST image classification",
+        "B. Example. TEST v. TEST: a legal benchmark. Test Journal, 2019.":
+            "TEST v. TEST: a legal benchmark",
+        "C. One, D. Two, E. Three, F. Four, G. Five, H. Six, et al. A TEST study of "
+        "nothing. Test Journal, 2021.": "A TEST study of nothing",
+    }
+    for entry, expected in cases.items():
+        assert matcher.guess_title(entry) == expected, (entry, matcher.guess_title(entry))
+    title = "A TEST method for checking citations"
+    for labelled in (f"<i>RETRACTED:</i> {title}", f"RETRACTED ARTICLE: {title}",
+                     f"WITHDRAWN: {title}", f"<i>Retracted</i>\n   : {title}"):
+        assert matcher.title_similarity(labelled, title) == 1.0, labelled
+    # Comparison only: the stored title keeps its label.
+    labelled_work = work(f"RETRACTED: {title}", ["Anna Example"], 2020)
+    result = matcher.match_record(record(ENTRY), fake_search([labelled_work]))
+    assert result.matched_paper.title == f"RETRACTED: {title}", result.notes
+    # A label in the MIDDLE is not removed (only a leading one).
+    assert matcher.title_similarity(f"On RETRACTED: {title}", title) < 1.0
+
+
 def check_title_found_note() -> None:
     """U5 product note: the title fits but the author and year do not -> the verdict
     stays "could not verify", with a clear note. A plain miss gets no such note."""
@@ -281,6 +306,8 @@ CHECKS = [
     ("U5: titles without quotes (Springer, long APA, CEUR, unquoted)",
      check_guess_title_without_quotes),
     ("U5: clear note when the title fits but author or year do not", check_title_found_note),
+    ("section 11: no cut at vs./v., no leading et al., labels ignored in comparison",
+     check_vs_et_al_and_labels),
     ("good match is accepted", check_good_match),
     ("wrong match is rejected", check_wrong_match_rejected),
     ("two different close papers = ambiguous", check_ambiguous),

@@ -21,9 +21,12 @@ import build_retraction_real as build  # noqa: E402
 from citecheck import budget, matcher, retraction_checker  # noqa: E402
 from citecheck.record import CitationRecord  # noqa: E402
 
-IN = HERE.parent / "retraction_real.csv"
-OUT_MD = HERE.parent / "results" / "retraction_real.md"
-OUT_CSV = HERE.parent / "results" / "retraction_real.csv"
+# --fresh = the section 11 retest (other input and output files, same pass rule).
+FRESH = "--fresh" in sys.argv
+NAME = "retraction_fresh" if FRESH else "retraction_real"
+IN = HERE.parent / f"{NAME}.csv"
+OUT_MD = HERE.parent / "results" / f"{NAME}.md"
+OUT_CSV = HERE.parent / "results" / f"{NAME}.csv"
 MIN_FLAGGED, MAX_WRONG = 12, 1   # pass rule, fixed before the run
 
 
@@ -49,6 +52,7 @@ def main() -> int:
                         "has_doi_in_reference": "yes" if matcher.find_doi(row["reference_text"]) else "no",
                         "matched": "yes" if paper else "no",
                         "right_paper": "yes" if found and plain(found) == plain(row["title"]) else "no",
+                        "right_doi": "yes" if paper and (paper.doi or "").lower() == row["doi"].lower() else "no",
                         "matched_title": found, "matched_doi": (paper.doi or "") if paper else "",
                         "retracted": {True: "flagged", False: "not retracted",
                                       None: "not checked"}[record.retracted],
@@ -61,18 +65,26 @@ def main() -> int:
     flagged = count("RETRACTED", "retracted", "flagged")
     wrong = count("NORMAL", "retracted", "flagged")
     passed = flagged >= MIN_FLAGGED and wrong <= MAX_WRONG
-    lines = ["# Retraction Checker on real retracted papers", "",
+    openalex_limits = sum("openalex: rate limit" in r["notes"] for r in results)
+    s2_limits = sum("semanticscholar:" in r["notes"] for r in results)
+    title = ("# FRESH retraction retest (section 11, after the Matcher fixes)" if FRESH
+             else "# Retraction Checker on real retracted papers")
+    negatives = "15 Set B2 papers with a non-arXiv DOI" if FRESH else "15 Set B papers"
+    lines = [title, "",
+             ("The 15 retracted papers are the NEXT qualifying ones in the same seed-34 PubMed list "
+              "(none from section 10). " if FRESH else "") +
              "Positive set: 15 papers PubMed marks as 'Retracted Publication' (NCBI E-utilities, "
              f"query {build.QUERY!r}, seed {build.SEED}). The checker uses Crossref (which includes "
              "Retraction Watch), NOT PubMed; both go back to publisher notices, so the test is "
-             "partly circular. Negative set: 15 Set B papers. Only the Matcher and the "
+             "partly circular. " f"Negative set: {negatives}. " "Only the Matcher and the "
              "Retraction Checker ran (no Judge, no Groq). No code was changed after the run.", "",
-             f"External lookups in this run: {used}.", "",
-             "| kind | n | matched | right paper | flagged retracted | not retracted | not checked |",
-             "|---|---|---|---|---|---|---|"]
+             f"External lookups in this run: {used}. Rows with an OpenAlex rate-limit stop: "
+             f"{openalex_limits}; rows where Semantic Scholar was not asked or gave up: {s2_limits}.", "",
+             "| kind | n | matched | right paper (title) | right paper (DOI) | flagged retracted | not retracted | not checked |",
+             "|---|---|---|---|---|---|---|---|"]
     for kind in ("RETRACTED", "NORMAL"):
         n = sum(r["kind"] == kind for r in results)
-        lines.append(f"| {kind} | {n} | {count(kind, 'matched', 'yes')} | {count(kind, 'right_paper', 'yes')} | "
+        lines.append(f"| {kind} | {n} | {count(kind, 'matched', 'yes')} | {count(kind, 'right_paper', 'yes')} | {count(kind, 'right_doi', 'yes')} | "
                      f"{count(kind, 'retracted', 'flagged')} | {count(kind, 'retracted', 'not retracted')} | "
                      f"{count(kind, 'retracted', 'not checked')} |")
     lines += ["", f"**Pass rule (fixed before the run):** retracted flagged >= {MIN_FLAGGED}/15 and "

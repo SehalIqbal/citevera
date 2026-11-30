@@ -35,8 +35,16 @@ DOI = re.compile(r"\b10\.\d{4,9}/[^\s\"<>]+", re.IGNORECASE)
 QUOTED_TITLE = re.compile(r"[“\"]([^“”\"]{10,300}?)[,.?!]?[”\"]")
 # "Surname, A., Surname, B. Title" : the authors end at the last initial.
 INITIALS_AUTHORS = re.compile(r"^.*?[A-Z]\.(?:\s*[A-Z]\.)*(?=\s+[A-Z0-9][a-z0-9])")
-# Split after . ? ! but not after a one-letter initial like "N."
-PIECE_END = re.compile(r"(?<=[.?!])(?<!\b[A-Z]\.)\s+")
+# Split after . ? ! but not after a one-letter initial like "N.", and not after
+# "vs." or "v." (as in "variability vs. specificity": section 11, fix a).
+PIECE_END = re.compile(r"(?<=[.?!])(?<!\b[A-Z]\.)(?<!\bvs\.)(?<!\bVs\.)(?<!\bv\.)\s+")
+# Section 11, fix b: what title COMPARISON ignores (the stored title is not changed):
+# HTML tags like <i>...</i>, and a leading retraction label such as "RETRACTED:",
+# "RETRACTED ARTICLE:", "Retracted:" or "WITHDRAWN:".
+HTML_TAG = re.compile(r"<[^>]+>")
+TITLE_LABEL = re.compile(r"^\s*(?:RETRACTED ARTICLE|RETRACTED|Retracted|WITHDRAWN)\s*:\s*")
+# A guessed title must not start with "et al." (section 11, fix a).
+LEADING_ET_AL = re.compile(r"^et al\.?,?\s*")
 
 # U5 patterns for references written WITHOUT quotes around the title.
 # Springer: "Liu, X., Lin, D.: Title. In: Venue (2023)": ends with the year in brackets.
@@ -53,8 +61,11 @@ INITIALS_FIRST_NAME = r"(?:[A-Z]\.(?:-[A-Z]\.)?\s*)+[A-ZÀ-Ý][^\s,]*(?:\s+[A-Z�
 # be "and", "&", an initial like "D. " or a full name like "Michael Cogswell,".
 # This stops the list from ending one name early in the unquoted style
 # "A. Name, B. Name, and C. Name. Title" or in "A. Name, Bob Name, ...".
+# "et al." WITHOUT a comma after it ("…, M. Name, et al. Title.") is the unquoted
+# style, not this one, so the list may not end there (section 11, fix a).
 NAME_LIST_COMMA = re.compile(rf"^(?:{INITIALS_FIRST_NAME},\s*)+(?:et al\.,\s*)?"
-                             rf"(?=\S)(?!and\b|&|[A-Z]\.(?:-[A-Z]\.)?\s|[A-Z][a-z]+\s+[A-Z][\w'’-]+,)")
+                             rf"(?=\S)(?!and\b|&|et al\.(?!,)|[A-Z]\.(?:-[A-Z]\.)?\s"
+                             rf"|[A-Z][a-z]+\s+[A-Z][\w'’-]+,)")
 # Where the title of such a reference ends: ", in:" or ", In " or a typical venue
 # word or a year after a comma ("..., Title, Proceedings of ...", "..., Title, 2019.").
 TITLE_END_COMMA = re.compile(rf",\s+(?:in:|In\s|Proceedings|Proc\.|arXiv|CoRR|Journal|"
@@ -105,7 +116,14 @@ def name_list_title(entry: str) -> str:
 
 
 def guess_title(entry: str) -> str:
-    """Guess the title of the cited work. Returns "" if nothing fits."""
+    """Guess the title of the cited work. Returns "" if nothing fits.
+    A leading "et al." is never part of a title (section 11, fix a)."""
+    title = LEADING_ET_AL.sub("", read_title(entry))
+    return title if len(title.split()) >= 2 else ""
+
+
+def read_title(entry: str) -> str:
+    """The rules that read the title from one reference entry (see guess_title)."""
     entry = strip_number(entry)
     quoted = QUOTED_TITLE.search(entry)
     if quoted:
@@ -156,9 +174,16 @@ def find_doi(entry: str) -> str:
 # Scoring candidates
 # ---------------------------------------------------------------------------
 
+def comparable_title(title: str) -> str:
+    """The title as it is COMPARED: without HTML tags and without a leading
+    retraction label (section 11, fix b). Only for comparing; never stored."""
+    return TITLE_LABEL.sub("", HTML_TAG.sub(" ", title or ""))
+
+
 def title_similarity(a: str, b: str) -> float:
-    """How alike two titles are, from 0 to 1 (Python's difflib on the words)."""
-    left, right = " ".join(words(a)), " ".join(words(b))
+    """How alike two titles are, from 0 to 1 (Python's difflib on the words),
+    ignoring HTML tags and a leading "RETRACTED:"-style label."""
+    left, right = " ".join(words(comparable_title(a))), " ".join(words(comparable_title(b)))
     if not left or not right:
         return 0.0
     return round(difflib.SequenceMatcher(None, left, right).ratio(), 2)

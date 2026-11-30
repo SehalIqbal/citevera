@@ -628,3 +628,79 @@ step 2). The B2 runs are now at the end, and the v1 run stays exactly once.
   - a fix for the "vs." and "et al." title cuts;
   - removing "RETRACTED:"-style labels before comparing titles;
   - a second, separately planned run that uses PubMed's online date.
+
+## 11. Three Matcher fixes, then a FRESH retraction retest (plan fixed BEFORE any code change, 2026-11-30)
+
+- **Section 10 stays recorded as FAIL (10/15).** This is a new, separate test.
+- **Fixes (nothing else; no threshold changes):**
+  - a) `guess_title` must not cut a title at "vs." or "v.", and must not start a title
+    with "et al.".
+  - b) When titles are COMPARED, leading labels are ignored ("RETRACTED:",
+    "RETRACTED ARTICLE:", "WITHDRAWN:", "Retracted:") and so are `<i>` tags. This is
+    for the comparison only; the original title stays in the output.
+- **Safety checks (pass rules; if one fails, stop before the retest):**
+  - Set B (53 unique references) and B2 (41 unique references): the same matched or
+    not, and the same matched title, as before the fixes;
+  - U5 dev and held-out: right matches not fewer, per style, and no reference lost;
+  - synthetic: FABRICATED 0/30 and WRONG_DETAILS 0/30 still not matched, REAL at
+    least 29/30;
+  - all offline checks and pytest pass.
+- **Fresh retest:**
+  - 15 NEW retracted papers: the next qualifying papers (a DOI, a title, an author)
+    in the same seed-34 shuffle of the same PubMed list, after the 15 used in
+    section 10. None of those 15 is used again.
+  - The year in the reference: PubMed **epubdate** for positions 1–8, **pubdate**
+    for positions 9–15 (declared now, chosen by position). If a paper has no
+    epubdate, its pubdate is used and this is reported.
+  - DOI in the reference for odd positions (1, 3, …, 15 = 8 papers); title-only for
+    the other 7.
+  - The author formatting bug is fixed in the test builder: a suffix such as "Jr"
+    must not become an initial.
+  - Normals: 15 references with a non-arXiv DOI from Set B2 (35 qualify; seed 34).
+    "Not checked" is reported separately.
+- **Run:** Matcher + Retraction Checker only, once. No code change after the run.
+  The OpenAlex and Semantic Scholar rate-limit counts are reported.
+- **Pass rule:** retracted flagged ≥ 12/15 AND normal wrongly flagged ≤ 1/15.
+
+**Section 11 result (2026-11-30). Fixes made; safety checks PASSED; fresh retest FAIL (11/15).**
+
+- **Safety checks** (before the retest, all held; analysis/out/s11_safety.log):
+  - Set B 51/53 matched, B2 41/41: none lost, none changed to another paper;
+  - U5 dev 93/105 and held-out 60/60 right, the same per style;
+  - synthetic: FABRICATED 0/30, WRONG_DETAILS 0/30, REAL 29/30;
+  - offline checks 154/154, pytest 24 passed.
+- **Fresh retest** ([results/retraction_fresh.md](results/retraction_fresh.md)): 113
+  external lookups, 1962 s, no Groq. OpenAlex rate-limit stops on 3 rows; Semantic
+  Scholar was stopped (not asked) on 3 rows.
+
+  | kind | n | matched (right paper by DOI) | flagged retracted | checked, not retracted | not checked |
+  |---|---|---|---|---|---|
+  | RETRACTED | 15 | 11 (11) | **11** | 0 | 4 |
+  | NORMAL (B2) | 15 | 15 (15) | **0** | 15 | 0 |
+
+- **Pass rule:** flagged 11/15 < 12 → **FAIL**. Normal wrongly flagged 0/15, and all 15
+  normals were really checked.
+- **The checker:** again it flagged 11 of 11 matched retracted papers. All 4 misses
+  are Matcher misses.
+- **The year field decides it:**
+  - positions 1–8 (year = PubMed epubdate): **8/8 flagged**;
+  - positions 9–15 (year = pubdate, the print date): 3/7 flagged. The 3 flagged ones
+    are 1 year off, which the Matcher allows; the 4 misses are 2–3 years off, or have
+    the title cut.
+- **Why each was missed:**
+  - **F11:** year 2022 vs online 2019; OpenAlex rate limit; best score 0.78 (needed
+    0.80). The new note says the author and year do not fit.
+  - **F13:** title cut at "sp." ("… Lyngbya sp"; the full title is "… Lyngbya sp.
+    TAS07"). This is another abbreviation cut, not covered by fix (a). OpenAlex rate
+    limit.
+  - **F14:** year 2021 vs 2019; OpenAlex rate limit. Crossref found only the
+    retraction NOTICE ("Retraction: Dynamic changes …"; the author does not fit). The
+    label "Retraction:" is not in fix (b)'s list.
+  - **F15:** year 2021 vs 2019; DOI score 0.59, then "sources disagree".
+- **Not done** (no code change after the run):
+  - "sp." and other abbreviations in titles;
+  - the label "Retraction:";
+  - a rule for print-date years.
+  - Whether drafts cite the print year or the online year is not measured. The
+    retest shows that a 2–3-year gap together with one more problem is enough to
+    lose the match.

@@ -1,0 +1,130 @@
+before: external 1295 of 1700 groq 1165 stopped ['semanticscholar']
+F01: matched yes, flagged
+20:25:31 WARNING citecheck.rate_limit | rate limit (429): 30869 seconds asked, using the cap of 60 seconds
+20:25:31 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 1 of 3
+20:26:32 WARNING citecheck.rate_limit | rate limit (429): 30808 seconds asked, using the cap of 60 seconds
+20:26:32 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 2 of 3
+20:27:33 WARNING citecheck.rate_limit | rate limit (429): 30747 seconds asked, using the cap of 60 seconds
+20:27:33 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 3 of 3
+20:28:34 ERROR citecheck.rate_limit | rate limit (429): giving up after 3 retries
+F02: matched yes, flagged
+F03: matched yes, flagged
+20:28:48 WARNING citecheck.rate_limit | rate limit (429): 30673 seconds asked, using the cap of 60 seconds
+20:28:48 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 1 of 3
+20:29:49 WARNING citecheck.rate_limit | rate limit (429): 30612 seconds asked, using the cap of 60 seconds
+20:29:49 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 2 of 3
+20:30:50 WARNING citecheck.rate_limit | rate limit (429): 30551 seconds asked, using the cap of 60 seconds
+20:30:50 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 3 of 3
+20:31:51 ERROR citecheck.rate_limit | rate limit (429): giving up after 3 retries
+F04: matched yes, flagged
+F05: matched yes, flagged
+20:32:06 WARNING citecheck.rate_limit | rate limit (429): 30475 seconds asked, using the cap of 60 seconds
+20:32:06 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 1 of 3
+20:33:07 WARNING citecheck.rate_limit | rate limit (429): 30413 seconds asked, using the cap of 60 seconds
+20:33:07 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 2 of 3
+20:34:09 WARNING citecheck.rate_limit | rate limit (429): 30352 seconds asked, using the cap of 60 seconds
+20:34:09 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 3 of 3
+20:35:10 ERROR citecheck.rate_limit | rate limit (429): giving up after 3 retries
+F06: matched yes, flagged
+F07: matched yes, flagged
+20:35:24 WARNING citecheck.rate_limit | rate limit (429): 30277 seconds asked, using the cap of 60 seconds
+20:35:24 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 1 of 3
+20:36:25 WARNING citecheck.rate_limit | rate limit (429): 30216 seconds asked, using the cap of 60 seconds
+20:36:25 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 2 of 3
+20:37:26 WARNING citecheck.rate_limit | rate limit (429): 30155 seconds asked, using the cap of 60 seconds
+20:37:26 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 3 of 3
+20:38:27 ERROR citecheck.rate_limit | rate limit (429): giving up after 3 retries
+F08: matched yes, flagged
+F09: matched yes, flagged
+20:38:38 WARNING citecheck.rate_limit | rate limit (429): 30082 seconds asked, using the cap of 60 seconds
+20:38:38 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 1 of 3
+20:39:39 WARNING citecheck.rate_limit | rate limit (429): 30021 seconds asked, using the cap of 60 seconds
+20:39:39 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 2 of 3
+20:40:40 WARNING citecheck.rate_limit | rate limit (429): 29960 seconds asked, using the cap of 60 seconds
+20:40:40 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 3 of 3
+20:41:42 ERROR citecheck.rate_limit | rate limit (429): giving up after 3 retries
+F10: matched yes, flagged
+20:41:50 WARNING citecheck.rate_limit | rate limit (429): 29891 seconds asked, using the cap of 60 seconds
+20:41:50 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 1 of 3
+20:42:51 WARNING citecheck.rate_limit | rate limit (429): 29830 seconds asked, using the cap of 60 seconds
+20:42:51 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 2 of 3
+20:43:52 WARNING citecheck.rate_limit | rate limit (429): 29769 seconds asked, using the cap of 60 seconds
+20:43:52 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 3 of 3
+20:44:53 ERROR citecheck.rate_limit | rate limit (429): giving up after 3 retries
+F11: matched no, not checked
+20:44:58 WARNING citecheck.rate_limit | rate limit (429): 29703 seconds asked, using the cap of 60 seconds
+20:44:58 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 1 of 3
+20:45:59 WARNING citecheck.rate_limit | rate limit (429): 29642 seconds asked, using the cap of 60 seconds
+20:45:59 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 2 of 3
+20:47:00 WARNING citecheck.rate_limit | rate limit (429): 29581 seconds asked, using the cap of 60 seconds
+20:47:00 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 3 of 3
+20:48:01 ERROR citecheck.rate_limit | rate limit (429): giving up after 3 retries
+F12: matched yes, flagged
+20:48:12 WARNING citecheck.rate_limit | rate limit (429): 29509 seconds asked, using the cap of 60 seconds
+20:48:12 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 1 of 3
+20:49:13 WARNING citecheck.rate_limit | rate limit (429): 29448 seconds asked, using the cap of 60 seconds
+20:49:13 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 2 of 3
+20:50:14 WARNING citecheck.rate_limit | rate limit (429): 29387 seconds asked, using the cap of 60 seconds
+20:50:14 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 3 of 3
+20:51:15 ERROR citecheck.rate_limit | rate limit (429): giving up after 3 retries
+F13: matched no, not checked
+20:51:21 WARNING citecheck.rate_limit | rate limit (429): 29320 seconds asked, using the cap of 60 seconds
+20:51:21 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 1 of 3
+20:52:22 WARNING citecheck.rate_limit | rate limit (429): 29259 seconds asked, using the cap of 60 seconds
+20:52:22 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 2 of 3
+20:53:22 WARNING citecheck.rate_limit | rate limit (429): 29198 seconds asked, using the cap of 60 seconds
+20:53:22 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 3 of 3
+20:54:23 ERROR citecheck.rate_limit | rate limit (429): giving up after 3 retries
+F14: matched no, not checked
+20:54:28 WARNING citecheck.rate_limit | rate limit (429): 29133 seconds asked, using the cap of 60 seconds
+20:54:28 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 1 of 3
+20:55:28 WARNING citecheck.rate_limit | rate limit (429): 29073 seconds asked, using the cap of 60 seconds
+20:55:28 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 2 of 3
+20:56:29 WARNING citecheck.rate_limit | rate limit (429): 29012 seconds asked, using the cap of 60 seconds
+20:56:29 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 3 of 3
+20:57:30 ERROR citecheck.rate_limit | rate limit (429): giving up after 3 retries
+F15: matched no, not checked
+M01: matched yes, not retracted
+M02: matched yes, not retracted
+M03: matched yes, not retracted
+M04: matched yes, not retracted
+M05: matched yes, not retracted
+M06: matched yes, not retracted
+M07: matched yes, not retracted
+M08: matched yes, not retracted
+M09: matched yes, not retracted
+M10: matched yes, not retracted
+M11: matched yes, not retracted
+M12: matched yes, not retracted
+M13: matched yes, not retracted
+M14: matched yes, not retracted
+M15: matched yes, not retracted
+# FRESH retraction retest (section 11, after the Matcher fixes)
+
+The 15 retracted papers are the NEXT qualifying ones in the same seed-34 PubMed list (none from section 10). Positive set: 15 papers PubMed marks as 'Retracted Publication' (NCBI E-utilities, query '"Retracted Publication"[pt] AND 2016:2019[dp]', seed 34). The checker uses Crossref (which includes Retraction Watch), NOT PubMed; both go back to publisher notices, so the test is partly circular. Negative set: 15 Set B2 papers with a non-arXiv DOI. Only the Matcher and the Retraction Checker ran (no Judge, no Groq). No code was changed after the run.
+
+External lookups in this run: 113. Rows with an OpenAlex rate-limit stop: 3; rows where Semantic Scholar was not asked or gave up: 3.
+
+| kind | n | matched | right paper (title) | right paper (DOI) | flagged retracted | not retracted | not checked |
+|---|---|---|---|---|---|---|---|
+| RETRACTED | 15 | 11 | 6 | 11 | 11 | 0 | 4 |
+| NORMAL | 15 | 15 | 15 | 15 | 0 | 15 | 0 |
+
+**Pass rule (fixed before the run):** retracted flagged >= 12/15 and normal wrongly flagged <= 1/15. Result: flagged 11/15, wrongly flagged 0/15 -> **FAIL**.
+
+## Retracted papers that were NOT flagged
+
+- F11 (PMID 31613169, DOI in reference: yes): matched no (right paper no), not checked; notes: "the DOI in the entry points to a paper that does not match the reference well (openalex, score 0.78) | matcher: openalex: rate limit, gave up after retries | matcher: semanticscholar: NOT RUN (semanticscholar was stopped after repeated rate limits) | found a paper with this title in crossref ('Tempo"
+- F13 (PMID 30966761, DOI in reference: yes): matched no (right paper no), not checked; notes: 'the DOI in the entry points to a paper that does not match the reference well (openalex, score 0.53) | matcher: openalex: rate limit, gave up after retries | matcher: semanticscholar: NOT RUN (semanticscholar was stopped after repeated rate limits) | no paper in openalex, crossref, arxiv matches wel'
+- F14 (PMID 31525149, DOI in reference: no): matched no (right paper no), not checked; notes: "matcher: openalex: rate limit, gave up after retries | matcher: semanticscholar: NOT RUN (semanticscholar was stopped after repeated rate limits) | found a paper with this title in crossref ('Retraction: Dynamic changes in arterial pressure following high cervical transection in the decerebrate rat'"
+- F15 (PMID 31415720, DOI in reference: yes): matched no (right paper no), not checked; notes: 'the DOI in the entry points to a paper that does not match the reference well (openalex, score 0.59) | sources disagree: the DOI points to one paper (openalex), the title search finds another (crossref); none was taken'
+
+## Normal papers wrongly flagged
+
+- none
+
+## Normal papers not checked
+
+- none
+exit 0 seconds 1962
+after: external 1408 groq 1165 stopped ['semanticscholar']

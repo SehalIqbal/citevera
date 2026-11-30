@@ -845,3 +845,28 @@ both versions exist would help; not done.
   come from the Matcher (title cut at "vs." and after "et al.", labelled index
   titles, sources disagree), from OpenAlex rate limits, and from my test data (PubMed
   print date used as the year; one author-formatting error).
+
+## Section 11: three Matcher fixes and a fresh retraction retest (2026-11-30)
+
+- **Fixes in matcher.py** (thresholds unchanged), each with a comment:
+  - PIECE_END no longer splits after "vs.", "Vs." or "v.";
+  - the CEUR name-list rule rejects "et al." without a comma, and guess_title (now
+    a wrapper around read_title) removes a leading "et al.";
+  - title_similarity compares `comparable_title()`: no HTML tags and no leading
+    "RETRACTED ARTICLE:" / "RETRACTED:" / "Retracted:" / "WITHDRAWN:". Comparison
+    only; the stored title is unchanged.
+  - Offline check: check_vs_et_al_and_labels.
+- **Safety checks:** all held (Set B, B2, U5 dev and held-out, synthetic, all checks).
+  analysis/u5_measure.py got a `b2` mode for them.
+- **Fresh retest:** benchmark/build_retraction_fresh.py takes the next 15 qualifying
+  papers of the saved PubMed list (no new PubMed request); year = epubdate for
+  positions 1–8 and pubdate for 9–15.
+  - Builder fixes made before the run: a "Jr" suffix stays a suffix, and title labels
+    are removed in any letter case.
+  - Normals: 15 B2 references with a non-arXiv DOI.
+  - analysis/retraction_real.py got `--fresh`, a DOI-based "right paper" column and
+    the rate-limit counts.
+- **Result:** FAIL, 11/15 flagged (rule ≥ 12); 0/15 normals wrongly flagged. The
+  epubdate rows went 8/8, the pubdate rows 3/7. The misses: title cut at "sp.", the
+  retraction-notice label "Retraction:", print-year gaps, OpenAlex rate limits.
+  No code change after the run.
