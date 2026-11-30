@@ -30,6 +30,32 @@ In this table 'cannot tell' counts as ok (negative) for BOTH the gold label and 
 | meaning_only | 51 | 1.0 | n/a | n/a | n/a | 0.706 | 0.0 | 0 |
 | keyword_only | 51 | 0.98 | 0.0 | n/a | n/a | 0.529 | 0.0 | 0 |
 
+### U1: checked rows only (rows marked 'not checked: table or fragment' left out)
+- rows total 51, rows checked 51, rows not checked 0 []
+- Cross-check: the rule flags exactly the 0 old table ids.
+- 'Not checked' rows are never counted as correct or wrong.
+- The checked-rows score uses the SAME saved answers on fewer rows. When the rule flags exactly the 9 old ids, it equals the old --no-table-fragments result. This is NOT a model improvement.
+
+#### checked rows only, 'cannot tell' counted as a flag (positive)
+| system | n | accuracy | precision | recall | F1 | cannot tell | could not verify | errors |
+|---|---|---|---|---|---|---|---|---|
+| existence | 51 | 0.569 | n/a | 0.0 | n/a | 0.0 | 0.0 | 0 |
+| abstract_only | 51 | 0.706 | 0.606 | 0.909 | 0.727 | 0.647 | 0.0 | 0 |
+| no_critic | 51 | 0.843 | 0.769 | 0.909 | 0.833 | 0.49 | 0.0 | 0 |
+| full | 51 | 0.784 | 0.72 | 0.818 | 0.766 | 0.471 | 0.0 | 0 |
+| meaning_only | 51 | 0.647 | 0.556 | 0.909 | 0.69 | 0.706 | 0.0 | 0 |
+| keyword_only | 51 | 0.725 | 0.643 | 0.818 | 0.72 | 0.529 | 0.0 | 0 |
+
+#### checked rows only, 'cannot tell' counted as ok (negative)
+| system | n | accuracy | precision | recall | F1 | cannot tell | could not verify | errors |
+|---|---|---|---|---|---|---|---|---|
+| existence | 51 | 1.0 | n/a | n/a | n/a | 0.0 | 0.0 | 0 |
+| abstract_only | 51 | 1.0 | n/a | n/a | n/a | 0.647 | 0.0 | 0 |
+| no_critic | 51 | 0.98 | 0.0 | n/a | n/a | 0.49 | 0.0 | 0 |
+| full | 51 | 0.98 | 0.0 | n/a | n/a | 0.471 | 0.0 | 0 |
+| meaning_only | 51 | 1.0 | n/a | n/a | n/a | 0.706 | 0.0 | 0 |
+| keyword_only | 51 | 0.98 | 0.0 | n/a | n/a | 0.529 | 0.0 | 0 |
+
 ### passages compared with what the labellers saw
 - abstract_only: same passages as the labellers in 0 of 51 examples
 - no_critic: same passages as the labellers in 51 of 51 examples

@@ -198,7 +198,33 @@ def run_system(system: str, row: dict, services: dict) -> dict:
 
 SET_B_FILE = HERE / "to_label_labelled.csv"
 # The 9 table rows, fixed by the team before any Set B result (DECISIONS.md).
+# Since U1 this list is ONLY a cross-check: which rows are "not checked" is
+# decided by the Finder's rule (not_checked_reasons below).
 TABLE_FRAGMENT_IDS = {"B013", "B018", "B025", "B028", "B029", "B032", "B033", "B044", "B060"}
+NOT_A_MODEL_GAIN = ("The checked-rows score uses the SAME saved answers on fewer rows. "
+                    "When the rule flags exactly the 9 old ids, it equals the old "
+                    "--no-table-fragments result. This is NOT a model improvement.")
+
+
+def not_checked_reasons(rows: list[dict]) -> dict[str, str]:
+    """U1: {id: reason} for the rows that the Finder's rule marks as table text
+    or a fragment (finder.table_or_fragment on the sentence). These rows are
+    "not checked": never counted as correct or wrong."""
+    reasons = {}
+    for row in rows:
+        reason = finder.table_or_fragment(row["sentence"])
+        if reason:
+            reasons[row["id"]] = reason
+    return reasons
+
+
+def cross_check_line(rows: list[dict], flagged: dict) -> str:
+    """Does the rule flag exactly the old TABLE_FRAGMENT_IDS (among these rows)?"""
+    old = {row["id"] for row in rows} & TABLE_FRAGMENT_IDS
+    if set(flagged) == old:
+        return f"Cross-check: the rule flags exactly the {len(old)} old table ids."
+    return (f"Cross-check: the rule DIFFERS from the old table ids: only the rule "
+            f"{sorted(set(flagged) - old)}, only the old list {sorted(old - set(flagged))}.")
 
 
 def is_set_b(row: dict) -> bool:
@@ -220,7 +246,9 @@ def read_set_b(path: Path = SET_B_FILE, no_table_fragments: bool = False) -> tup
         sys.exit(f"{path.name}: some rows have no label_person_1")
     out_name = "set_b"
     if no_table_fragments:
-        rows = [r for r in rows if r["id"] not in TABLE_FRAGMENT_IDS]
+        flagged = not_checked_reasons(rows)      # U1: the Finder's rule, not the id list
+        print(cross_check_line(rows, flagged))
+        rows = [r for r in rows if r["id"] not in flagged]
         out_name += "_no_table_fragments"
     return rows, out_name
 
@@ -378,6 +406,7 @@ def report(rows: list[dict], run: dict, out_name: str) -> str:
             lines.append("| " + " | ".join([system] + [str(c) for c in cells]) + " |")
         lines.append("")
     if set_b:
+        lines.extend(checked_rows_tables(rows, run["answers"]))
         lines.extend(same_passage_tables(rows, run["answers"]))
     lines.append("### tokens and cost")
     for system, answers in run["answers"].items():
@@ -407,6 +436,41 @@ CANNOT_TELL_WORDING = {
            "are positive; if there are none, recall and F1 are n/a and accuracy is the "
            "share of citations the system does NOT flag.",
 }
+
+
+def score_table(rows: list[dict], all_answers: dict, positive: bool) -> list[str]:
+    """One scores table (one line per system)."""
+    lines = ["| system | n | accuracy | precision | recall | F1 | cannot tell | could not verify | errors |",
+             "|---|---|---|---|---|---|---|---|---|"]
+    for system, answers in all_answers.items():
+        m = score(rows, answers, positive)
+        cells = [m[k] if m[k] is not None else "n/a" for k in
+                 ("n", "accuracy", "precision", "recall", "f1", "cannot_tell_rate",
+                  "could_not_verify_rate", "errors")]
+        lines.append("| " + " | ".join([system] + [str(c) for c in cells]) + " |")
+    return lines
+
+
+def checked_rows_tables(rows: list[dict], all_answers: dict) -> list[str]:
+    """U1: Set B scored on the CHECKED rows only. Rows the Finder's rule marks
+    as table text or a fragment are "not checked" and never counted as correct
+    or wrong. The full tables above stay as they are, to compare with v1-baseline."""
+    flagged = not_checked_reasons(rows)
+    lines = ["### U1: checked rows only (rows marked 'not checked: table or fragment' left out)",
+             f"- rows total {len(rows)}, rows checked {len(rows) - len(flagged)}, "
+             f"rows not checked {len(flagged)} {sorted(flagged)}",
+             f"- {cross_check_line(rows, flagged)}",
+             "- 'Not checked' rows are never counted as correct or wrong.",
+             f"- {NOT_A_MODEL_GAIN}",
+             ""]
+    checked = {system: {i: a for i, a in answers.items() if i not in flagged}
+               for system, answers in all_answers.items()}
+    for positive in (True, False):
+        lines.append(f"#### checked rows only, 'cannot tell' counted as "
+                     f"{'a flag (positive)' if positive else 'ok (negative)'}")
+        lines.extend(score_table(rows, checked, positive))
+        lines.append("")
+    return lines
 
 
 def same_passage_tables(rows: list[dict], all_answers: dict) -> list[str]:

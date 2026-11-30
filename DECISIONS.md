@@ -663,3 +663,32 @@ both versions exist would help; not done.
 - How skipped rows are scored in evaluate.py: not decided yet (Part 2).
   evaluate.py is NOT changed. UPGRADE_PLAN.md says to count them as "not checked"
   and report them separately, never as correct.
+
+## U1 Part 2: scoring "not checked" rows in evaluate.py (2026-11-30)
+
+- **Who decides.** For Set B, `evaluate.not_checked_reasons(rows)` decides which
+  rows are "not checked: table or fragment". It runs
+  `finder.table_or_fragment(sentence)` on each row.
+  - `--no-table-fragments` now leaves out these rows.
+  - TABLE_FRAGMENT_IDS stays ONLY as a cross-check line ("the rule flags exactly
+    the 9 old table ids", or the differences). On Set B the rule flags exactly
+    the same 9 ids.
+- **How they are scored.** A "not checked" row is never counted as correct or wrong.
+  - The Set B report keeps the full 60-row tables unchanged, for comparison with
+    v1-baseline.
+  - It adds a "checked rows only" section: rows total / checked / not checked, the
+    cross-check line, and both "cannot tell" tables on the checked rows.
+  - The report says that the checked-rows score uses the SAME saved answers on
+    fewer rows, equals the old --no-table-fragments result, and is NOT a model
+    improvement.
+- **Run.**
+  - `--set b` and `--set b --no-table-fragments` were run with `--max-calls 0`.
+    All 6 x 60 answers came from backend/data/cache/eval/, so there were 0 Groq
+    requests (785 before and after).
+  - In both results .md files the old lines are unchanged; only the new section
+    was added. The 51-row tables are identical to the old
+    set_b_no_table_fragments.md tables.
+- **Not changed.** The cached answers of the 9 rows are still Judge answers from
+  v1. A NEW (uncached) system run would still call the Judge on such a row,
+  because evaluate.py's Set B path does not use the graph. Making evaluate.py skip
+  the Judge there is not done; it is not needed for scoring.

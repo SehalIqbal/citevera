@@ -172,13 +172,20 @@ def check_set_a_subsets() -> None:
         assert len(primary) % 2 == 0
 
 
+# TEST TEXT, made up: a results row, mostly numbers (U1 rule 3).
+TABLE_SENTENCE = ("TEST-Net [1] 12.10 3.40 TEST-Big 11.85 3.12 TEST-Small 14.02 4.51 "
+                  "TEST-Tiny 15.33 5.07 TEST-Huge 10.91 2.98 Table 9.")
+
+
 def set_b_rows(labels: list[str]) -> list[dict]:
-    """Made-up TEST rows in the Set B shape. B013 is one of the 9 table rows;
-    B103's paper title differs from what the fake Matcher finds."""
+    """Made-up TEST rows in the Set B shape. B013 has a table-like sentence
+    (U1: the Finder's rule marks it "not checked"); its claim stays a normal
+    TEST claim. B103's paper title differs from what the fake Matcher finds."""
     out = []
     for n, (example_id, label) in enumerate(zip(["B013", "B101", "B102", "B103"], labels), 1):
+        sentence = TABLE_SENTENCE if example_id == "B013" else f"TEST claim {n} [1]."
         out.append({"id": example_id, "paper_id": "0000.0000", "sentence_number": n,
-                    "sentence": f"TEST claim {n} [1].", "claim_checked": f"TEST claim {n} [1].",
+                    "sentence": sentence, "claim_checked": f"TEST claim {n} [1].",
                     "cited_reference": f"[1] TEST reference {n}.",
                     "matched_title": f"TEST paper {n}" if example_id != "B103" else "OTHER paper",
                     "matched_year": "", "matched_doi": "", "evidence_passages": "TEST passage",
@@ -260,6 +267,26 @@ def check_set_b() -> None:
     for system in evaluate.SYSTEMS:
         assert ({i: a["verdict"] for i, a in result["answers"][system].items()}
                 == {i: a["verdict"] for i, a in again["answers"][system].items()}), system
+    # U1: the checked-rows section (B013 is not checked; B103 is an error).
+    assert "- rows total 4, rows checked 3, rows not checked 1 ['B013']" in text, text
+    assert evaluate.NOT_A_MODEL_GAIN in text
+    assert "Cross-check: the rule flags exactly the 1 old table ids." in text
+    assert "| no_critic | 2 | 1.0 | 1.0 | 1.0 | 1.0 | 0.5 | 0.0 | 1 |" in text, text
+
+
+def check_set_b_rule_not_ids() -> None:
+    """U1: "not checked" is decided by the Finder's rule on the sentence, not by
+    the old id list: a normal sentence with an old table id stays in, a table-like
+    sentence with a new id is left out. The cross-check line says so."""
+    rows = [{"id": "B018", "sentence": "TEST claim one [1]."},       # old table id, normal text
+            {"id": "B999", "sentence": TABLE_SENTENCE}]              # new id, table text
+    flagged = evaluate.not_checked_reasons(rows)
+    assert list(flagged) == ["B999"] and "numbers" in flagged["B999"]
+    line = evaluate.cross_check_line(rows, flagged)
+    assert "DIFFERS" in line and "['B999']" in line and "['B018']" in line, line
+    same = [{"id": "B013", "sentence": TABLE_SENTENCE}, {"id": "B101", "sentence": "TEST [1]."}]
+    assert evaluate.cross_check_line(same, evaluate.not_checked_reasons(same)) == \
+        "Cross-check: the rule flags exactly the 1 old table ids."
 
 
 CHECKS = [
@@ -270,6 +297,7 @@ CHECKS = [
     ("price not set / price from prices.json", check_price_not_set),
     ("the switches really turn parts off", check_switches_turn_parts_off),
     ("Set B: reading, table rows, both tables, no gold use", check_set_b),
+    ("U1: Set B 'not checked' comes from the rule, not the id list", check_set_b_rule_not_ids),
 ]
 
 
