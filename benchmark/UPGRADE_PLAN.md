@@ -1,0 +1,205 @@
+# Upgrade plan (after v1-baseline)
+
+The code before any upgrade is tagged `v1-baseline` (commit b2fa1e1, local tag).
+The evidence for each upgrade is in [ERROR_ANALYSIS.md](ERROR_ANALYSIS.md).
+
+## 1. Rules: development set and test set
+
+| Set | Role | Rule |
+|---|---|---|
+| Set B (60 rows, to_label_labelled.csv) | **DEVELOPMENT** | May be used to design, debug and compare upgrades, as often as needed. |
+| Set B2 (to_label_b2.csv) | **TEST** | Must **not** be used for any design decision: no reading its rows to tune rules, prompts, thresholds or passage counts. |
+
+Rules for the test set:
+
+1. **Labels first.** B2 is labelled before any system is run on it. Labels are
+   frozen after that; no label is changed after results.
+2. **Version first.** Each final system version is fixed (git tag) before it is
+   run on B2.
+3. **Each final version is run on B2 once.** That includes v1-baseline itself, so
+   the comparison is on the same rows. A version that crashes may be re-run only
+   to finish the run, never to get better numbers.
+4. **Report every B2 run**, good or bad, with the version tag.
+5. **Scoring is the same as for Set B.** "cannot tell" is counted both ways, plus a
+   "same passages as the labellers" subset.
+6. **Set A** stays a secondary set (automatic labels, often too strong; see
+   ERROR_ANALYSIS.md section 8.2).
+
+## 2. How Set B2 was built
+
+The rules below were fixed before any B2 row was seen
+([build_set_b2.py](build_set_b2.py)):
+
+- **Papers:** 5 NEW arXiv papers, none of them in papers.json. They come from a
+  fixed query (cs.CL, July–December 2023; Set B used January–June 2023), in a
+  shuffled order with a fixed seed.
+- **arXiv check:** every arXiv id was checked with the arXiv API (id_list) before
+  use.
+- **Citation style:** only papers that the Finder reads as numbered style.
+- **Natural sentences:** at most 400 characters and no long-sentence note. These
+  are the same two rules as `single_citation_records` in build_benchmark.py.
+- **At most 10 rows per paper.** Set B had 47 of 60 rows from one survey.
+- **Same building method as Set B:** Finder → Matcher → Retriever (v1-baseline
+  code), and the labels are left empty. No Judge or other system was run on B2.
+
+**What the build did (2026-11-30, three runs, logs in analysis/out/b2_build*.log):**
+
+- **Papers used:**
+
+  | arXiv id | Title | Rows |
+  |---|---|---|
+  | 2307.00920 | Node-weighted Graph Convolutional Network for Depression Detection in Transcribed Clinical Interviews | 10 |
+  | 2307.00759 | Multilingual Contextual Adapters To Improve Custom Word Recognition In Low-resource Languages | 10 |
+  | 2307.00381 | Effective Matching of Patients to Clinical Trials using Entity Extraction and Neural Re-ranking | 10 |
+  | 2307.01214 | Automatic Counterfactual Augmentation for Robust Text Classification Based on Word-Group Search | 10 |
+  | 2307.00453 | Don't Stop Self-Supervision: Accent Adaptation of Speech Representations via Residual Adapters | 10 |
+
+  That gives 50 rows. All ids were confirmed by the arXiv API, none is in papers.json,
+  and 48 of the 50 rows have a DOI.
+- **Runs 1 and 2** used 2307.00610 in place of 2307.00453 and gave only 41 rows,
+  because 2307.00610 yielded 1 row.
+  - On 9 of its 15 references, the Matcher said "could not find a title in the
+    reference entry". These include very well-known papers (BERT, Adam). The paper
+    uses a reference format without quotes around titles.
+  - This is a **Matcher weakness for that reference format**. It is not tested
+    anywhere, and B2 cannot test it either, because unmatched references are left
+    out by the build method.
+- **Rule added after run 1:** "a paper with fewer than 8 rows is skipped". It is a
+  count rule only; no row content was used. Run 3 then took the next paper in the
+  fixed order (2307.00453). The 40 rows of the other 4 papers are the same in run 1
+  and run 3.
+- **Query window:** the query returns its first 100 results in date order, so all 5
+  papers are from early July 2023 (cs.CL).
+- **Of the 20 papers tried:** 17 were skipped because the Finder did not read them as
+  numbered style (0 usable sentences). 2 had too few usable sentences (2307.02377: 13,
+  2307.05329: 7), and 1 had too few rows (2307.00610).
+
+**Known limits of B2:**
+
+- **Passages:** the evidence passages come from the v1 Retriever. A labeller who
+  sees them gives labels that fit v1's passages best, the same bias as Set B
+  (ERROR_ANALYSIS.md section 4). This favours v1-baseline and any version that keeps
+  the same passages. U4 (more or other passages) must therefore also be reported on
+  the "same passages" subset, and that bias must be stated.
+- **Few table rows:** because of the 400-character rule, B2 has few or no table
+  rows. U1's gain on B2 will be small by design. U1 is mainly checked by its effect
+  on Set B and by a check that it does not drop real B2 sentences.
+- **Labels:** whoever labels B2 (AI or human) must be reported. A human check is
+  preferred (ERROR_ANALYSIS.md section 11, option 2).
+
+## 3. The upgrades
+
+Each upgrade is a separate change with its own check. Each is measured on Set B
+(development) first. Only the final combination is tagged and run on B2.
+
+### U1. Table and fragment detection (Finder)
+
+- **Change:** recognise table rows and text fragments (for example many numbers,
+  "Table N", no verb or sentence end). Report them as "not a sentence, not checked"
+  instead of judging them.
+- **Evidence:**
+  - 5 of the 13 no_critic errors are table/fragment rows (B018, B028, B029, B033,
+    B044).
+  - no_critic accuracy is 4/9 on those rows vs 43/51 on the others.
+  - Without the 9 rows, no_critic scores 0.843 (ERROR_ANALYSIS.md sections 2 and 5.2).
+- **Expected effect:** fewer flags on rows that are not real claims. The effect on
+  new drafts is unknown.
+- **Risk:** the rule is designed on 9 Set B rows and may overfit, or it may skip
+  real claims. How skipped rows are scored must be decided **before** running: count
+  them as "not checked" and report them separately, not as correct.
+- **Cost:** code only, no Groq calls to build.
+
+### U2. Claim cutting (Finder / Judge clause)
+
+- **Change:** cut the claim around this citation at more points than "," and ";".
+  For example: "and", "while", "whereas", or the words between this marker and the
+  next one.
+- **Evidence:**
+  - 42/60 Set B claims still hold other works' markers; error rate 10/42 = 24% vs
+    3/16 = 19% for claims with only their own marker.
+  - B015 and B045 are direct cases (ERROR_ANALYSIS.md sections 2 and 5.2).
+  - Today the cut is made only at "," and ";"
+    ([judge.py:50-63](../backend/citecheck/judge.py#L50-L63)).
+- **Expected effect:** unknown; the measured gap is small.
+- **Risk:** a cut that is too short loses meaning ("[525] and multilingual tasks").
+  Set B's claim_checked is fixed in the file, so U2 needs a Set B run that re-cuts
+  the claim, and the labels may then fit less well.
+- **Cost:** small code; one Set B run (about 60–120 Groq calls per system).
+
+### U3. "Partly supported" answer (Judge), counted as a flag
+
+- **Change:** add the Judge label "partly supported": the passages support part of
+  the claim but not all of it. **In scoring it counts as a flag (positive)**, like
+  "cannot tell" in the main table. The dashboard shows it as "please check".
+- **Evidence:**
+  - 6 of the 13 errors are about partial support: 4 where the Judge is stricter
+    than the label (B023, B030, B050, B059) and 2 where it is more lenient (B005,
+    B048). This grouping is my reading, not verified (section 5.2).
+  - In the Set A reading, 3/10 false alarms were "partial" (A0027, A0077, A0199;
+    section 8.2, a reading only).
+- **Expected effect:** unknown. Because it counts as a flag, it can only reduce
+  errors where the Judge said "supported" on partial evidence (B005, B048). It
+  cannot fix the "stricter" errors unless their gold label is also "partly
+  supported".
+- **Risk:**
+  - High: a prompt change tuned on Set B overfits to Set B's AI labels.
+  - Set B's gold labels have no "partly supported" value; adding it to gold would
+    be a label change, which is not allowed. On Set B, "partly supported" is scored
+    as a flag against the existing labels.
+  - B2 labelling must decide before labelling whether "partly supported" is a
+    label value.
+- **Cost:** a prompt and schema change (judge.py Verdict, reporter, dashboard), plus
+  a full Set B run.
+
+### U4. Reasoning effort and number of passages (Judge input)
+
+- **Change:**
+  - try the model's reasoning effort setting (low / medium / high);
+  - try the number of passages sent to the Judge: today TOP_PASSAGES = 5, at most
+    70 words each, prompt limit 1200 tokens
+    ([retriever.py:159-161](../backend/citecheck/retriever.py#L159-L161)).
+- **Evidence:**
+  - The model effect is real but limited: gpt-oss-20b scored 0.733 vs 0.783 for
+    gpt-oss-120b on the same passages, and 8 of the 13 errors stay with both models
+    (section 9).
+  - The Critic, which adds 5 more passages, changed only 4 Set B verdicts (1 right,
+    3 wrong) for +61% input tokens (section 6).
+  - Whether more passages help is **not measured**.
+- **Expected effect:** unknown.
+- **Risk:**
+  - The reasoning effort setting for gpt-oss on Groq, its token cost and its rate
+    limits were **not verified**; the code does not pass such a setting today.
+  - More passages means more tokens per call. The free tier is small (about 8K
+    tokens per minute, not verified for our account).
+  - More passages also means passages the labellers did not see (bias, section 2).
+- **Cost:** a setting plus Set B runs per setting (about 60–120 Groq calls each).
+  Test at most 2–3 settings, to keep Set B from being overfitted too.
+
+### U5. Title extraction for references without quotes (Matcher)
+
+- **Change:** find the title in a reference entry even when the title is not in
+  quotes (for example "Authors. Title. Venue, year."). Today the Matcher can say
+  "could not find a title in the reference entry" for such entries.
+- **Evidence:**
+  - 9 of the 15 references of 2307.00610 had no title found, including very
+    well-known papers (BERT, Adam). That paper gave only 1 B2 row and was skipped
+    (section 2, build logs in analysis/out/b2_build*.log).
+  - This weakness is not measured anywhere else.
+- **Where it is tested:** on 2307.00610's references and on Set B (to check that
+  nothing that matched before now fails). **Never on B2:** B2 left out unmatched
+  references by design, so it cannot show this effect, and it stays the test set.
+- **Expected effect:** fewer "could not verify" results on drafts with this
+  reference format. The size is unknown.
+- **Risk:** a looser title rule may pick the wrong text as the title and match the
+  wrong paper. The similarity threshold must stay unchanged.
+- **Cost:** code only; Matcher lookups (external calls), no Groq calls.
+
+## 4. Order of work
+
+1. Label B2 (labels frozen) before any system runs on it.
+2. Run v1-baseline on B2 once (the B2 baseline).
+3. Do U1 → U2 → U3 → U4 one at a time on Set B, each with its own check and Set B
+   result. U5 is checked on 2307.00610 and Set B (never on B2).
+4. Choose the final combination using Set B only, and tag it (for example
+   `v2-final`).
+5. Run v2-final on B2 once and report both B2 results side by side.

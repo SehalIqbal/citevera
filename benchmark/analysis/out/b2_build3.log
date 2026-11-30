@@ -1,0 +1,58 @@
+﻿.\backend\venv\Scripts\python.exe : Could not reach the Hub (Cannot reach 
+https://huggingface.co/api/models/sentence-transformers/all-mpnet-base-v2: offline mode is enabled. To disable it, 
+please unset the `HF_HUB_OFFLINE` environment variable.). Using cached commit hash for 
+'sentence-transformers/all-mpnet-base-v2'.
+At line:1 char:302
++ ... tch {} } }; .\backend\venv\Scripts\python.exe benchmark\build_set_b2. ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Could not reach...mpnet-base-v2'.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+query pool: 100 papers not in papers.json
+
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]
+Loading weights:   9%|▊         | 17/199 [00:00<00:01, 155.89it/s]
+Loading weights:  17%|█▋        | 33/199 [00:00<00:01, 150.72it/s]
+Loading weights:  25%|██▌       | 50/199 [00:00<00:00, 158.02it/s]
+Loading weights:  42%|████▏     | 83/199 [00:00<00:00, 215.51it/s]
+Loading weights: 100%|██████████| 199/199 [00:00<00:00, 453.33it/s]
+03:02:00 WARNING citecheck.rate_limit | rate limit (429): waiting 20 seconds, then retry 1 of 3
+03:02:21 WARNING citecheck.rate_limit | rate limit (429): waiting 20 seconds, then retry 2 of 3
+03:02:42 WARNING citecheck.rate_limit | rate limit (429): waiting 20 seconds, then retry 3 of 3
+03:03:04 ERROR citecheck.rate_limit | rate limit (429): giving up after 3 retries
+  use 2307.00920: Node-weighted Graph Convolutional Network for Depression Detection in Transcribed Clinical Interviews (42 candidates, 10 rows)
+  use 2307.00759: Multilingual Contextual Adapters To Improve Custom Word Recognition In Low-resource Languages (31 candidates, 10 rows)
+03:05:24 WARNING citecheck.rate_limit | rate limit (429): waiting 20 seconds, then retry 1 of 3
+03:05:45 WARNING citecheck.rate_limit | rate limit (429): waiting 20 seconds, then retry 2 of 3
+03:06:07 WARNING citecheck.rate_limit | rate limit (429): waiting 20 seconds, then retry 3 of 3
+03:06:30 WARNING citecheck.rate_limit | rate limit (429): waiting 20 seconds, then retry 1 of 3
+03:06:52 WARNING citecheck.rate_limit | rate limit (429): waiting 20 seconds, then retry 2 of 3
+03:07:12 WARNING citecheck.rate_limit | rate limit (429): waiting 20 seconds, then retry 3 of 3
+03:07:33 ERROR citecheck.rate_limit | rate limit (429): giving up after 3 retries
+03:07:34 WARNING citecheck.rate_limit | rate limit (429): waiting 20 seconds, then retry 1 of 3
+03:07:55 WARNING citecheck.rate_limit | rate limit (429): waiting 20 seconds, then retry 2 of 3
+03:08:16 WARNING citecheck.rate_limit | rate limit (429): waiting 20 seconds, then retry 3 of 3
+03:08:37 ERROR citecheck.rate_limit | rate limit (429): giving up after 3 retries
+  skip 2307.00610: only 1 rows built
+03:08:43 WARNING citecheck.finder | not a citation, skipped: [0000-0001-8290-9944]
+03:08:43 WARNING citecheck.finder | not a citation, skipped: [0000-0001-8327-5007]
+03:08:43 WARNING citecheck.finder | not a citation, skipped: [0000-0002-3676-4163]
+03:08:43 WARNING citecheck.finder | not a citation, skipped: [0000-0003-0548-7455]
+03:08:43 WARNING citecheck.finder | not a citation, skipped: [0000- 0001-5337-0636]
+03:08:43 WARNING citecheck.finder | not a citation, skipped: [0000-0003-0548-7455]
+03:08:43 WARNING citecheck.finder | not a citation, skipped: [ 0000-0002-7593-8007]
+03:08:45 WARNING citecheck.finder | not a citation, skipped: [0000−0002−1816−3823]
+03:08:45 WARNING citecheck.finder | not a citation, skipped: [0000−0003−1497−4001]
+03:08:45 WARNING citecheck.finder | not a citation, skipped: [0000−0002−7126−0905]
+03:08:45 WARNING citecheck.finder | not a citation, skipped: [0000−0001−8361−0282]
+03:08:45 WARNING citecheck.finder | not a citation, skipped: [0000−0003−1707−7525]
+03:08:47 WARNING citecheck.rate_limit | rate limit (429): waiting 20 seconds, then retry 1 of 3
+03:09:08 WARNING citecheck.rate_limit | rate limit (429): waiting 20 seconds, then retry 2 of 3
+03:09:29 WARNING citecheck.rate_limit | rate limit (429): waiting 20 seconds, then retry 3 of 3
+03:09:51 ERROR citecheck.rate_limit | rate limit (429): giving up after 3 retries
+  use 2307.00381: Effective Matching of Patients to Clinical Trials using Entity Extraction and Neural Re-ranking (59 candidates, 10 rows)
+03:10:54 WARNING citecheck.finder | no reference list found (heading 'References' or 'Bibliography'): returning an empty list
+  use 2307.01214: Automatic Counterfactual Augmentation for Robust Text Classification Based on Word-Group Search (86 candidates, 10 rows)
+  use 2307.00453: Don't Stop Self-Supervision: Accent Adaptation of Speech Representations via Residual Adapters (47 candidates, 10 rows)
+Set B2: 50 rows from 5 papers -> to_label_b2.csv (labels EMPTY)
+groq 785; external now 928 of 1331; stopped semanticscholar

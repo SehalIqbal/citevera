@@ -1,0 +1,114 @@
+{
+ "query": "cat:cs.CL AND submittedDate:[202307010000 TO 202312312359]",
+ "seed": 52,
+ "papers": [
+  {
+   "arxiv_id": "2307.00920",
+   "title": "Node-weighted Graph Convolutional Network for Depression Detection in Transcribed Clinical Interviews",
+   "why": "fixed-seed (52) shuffle of: cat:cs.CL AND submittedDate:[202307010000 TO 202312312359]; arXiv API id check passed",
+   "rows": 10
+  },
+  {
+   "arxiv_id": "2307.00759",
+   "title": "Multilingual Contextual Adapters To Improve Custom Word Recognition In Low-resource Languages",
+   "why": "fixed-seed (52) shuffle of: cat:cs.CL AND submittedDate:[202307010000 TO 202312312359]; arXiv API id check passed",
+   "rows": 10
+  },
+  {
+   "arxiv_id": "2307.00381",
+   "title": "Effective Matching of Patients to Clinical Trials using Entity Extraction and Neural Re-ranking",
+   "why": "fixed-seed (52) shuffle of: cat:cs.CL AND submittedDate:[202307010000 TO 202312312359]; arXiv API id check passed",
+   "rows": 10
+  },
+  {
+   "arxiv_id": "2307.01214",
+   "title": "Automatic Counterfactual Augmentation for Robust Text Classification Based on Word-Group Search",
+   "why": "fixed-seed (52) shuffle of: cat:cs.CL AND submittedDate:[202307010000 TO 202312312359]; arXiv API id check passed",
+   "rows": 10
+  },
+  {
+   "arxiv_id": "2307.00453",
+   "title": "Don't Stop Self-Supervision: Accent Adaptation of Speech Representations via Residual Adapters",
+   "why": "fixed-seed (52) shuffle of: cat:cs.CL AND submittedDate:[202307010000 TO 202312312359]; arXiv API id check passed",
+   "rows": 10
+  }
+ ],
+ "skipped": [
+  {
+   "arxiv_id": "2307.01503",
+   "why": "0 usable numbered sentences"
+  },
+  {
+   "arxiv_id": "2307.02377",
+   "why": "13 usable numbered sentences"
+  },
+  {
+   "arxiv_id": "2307.01488",
+   "why": "0 usable numbered sentences"
+  },
+  {
+   "arxiv_id": "2307.00610",
+   "why": "only 1 rows built (fewer than 8: references not matched)"
+  },
+  {
+   "arxiv_id": "2307.02502",
+   "why": "0 usable numbered sentences"
+  },
+  {
+   "arxiv_id": "2307.05329",
+   "why": "7 usable numbered sentences"
+  },
+  {
+   "arxiv_id": "2307.01540",
+   "why": "0 usable numbered sentences"
+  },
+  {
+   "arxiv_id": "2307.00209",
+   "why": "0 usable numbered sentences"
+  },
+  {
+   "arxiv_id": "2307.01609",
+   "why": "0 usable numbered sentences"
+  },
+  {
+   "arxiv_id": "2307.01453",
+   "why": "0 usable numbered sentences"
+  },
+  {
+   "arxiv_id": "2307.00569",
+   "why": "0 usable numbered sentences"
+  },
+  {
+   "arxiv_id": "2307.00470",
+   "why": "0 usable numbered sentences"
+  },
+  {
+   "arxiv_id": "2307.00933",
+   "why": "0 usable numbered sentences"
+  },
+  {
+   "arxiv_id": "2307.04761",
+   "why": "0 usable numbered sentences"
+  },
+  {
+   "arxiv_id": "2307.00852",
+   "why": "0 usable numbered sentences"
+  },
+  {
+   "arxiv_id": "2307.01377",
+   "why": "0 usable numbered sentences"
+  },
+  {
+   "arxiv_id": "2307.01226",
+   "why": "0 usable numbered sentences"
+  },
+  {
+   "arxiv_id": "2307.00524",
+   "why": "0 usable numbered sentences"
+  },
+  {
+   "arxiv_id": "2307.00866",
+   "why": "0 usable numbered sentences"
+  }
+ ]
+}
