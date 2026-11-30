@@ -87,6 +87,29 @@ The rules below were fixed before any B2 row was seen
 - **Labels:** whoever labels B2 (AI or human) must be reported. A human check is
   preferred (ERROR_ANALYSIS.md section 11, option 2).
 
+### Set B2 labels
+
+- **File:** [to_label_b2_labelled.csv](to_label_b2_labelled.csv), a copy of
+  to_label_b2.csv:
+  - label_person_1 = pass 1 ([labels_b2_pass1.csv](labels_b2_pass1.csv));
+  - label_person_2 = pass 2 ([labels_b2_pass2.csv](labels_b2_pass2.csv));
+  - notes = the pass 1 notes.
+- **Who labelled:** both passes are **AI labels**, from two separate Claude
+  sessions. Neither pass is a human label. Both were made blind, before any system
+  was run on B2.
+- **Working label:** pass 1 is the working (gold) label.
+- **Pass 2 bias:** the pass 2 prompt favoured "supported" for partial support.
+- **Agreement:**
+  - 45/50 = 90.0%, Cohen's kappa 0.776.
+  - The 5 rows that differ are B2-004, B2-025, B2-039, B2-043 and B2-047. In each
+    of them, pass 1 says "cannot tell" and pass 2 says "supported".
+  - Label counts: pass 1 has 31 supported and 19 cannot tell; pass 2 has 36
+    supported and 14 cannot tell. Neither pass has any "contradicted" or "paper
+    not found".
+- **Reporting:** B2 results are reported on all 50 rows **and** on the 45 rows where
+  both passes agree.
+- **Frozen:** no label is changed after results.
+
 ## 3. The upgrades
 
 Each upgrade is a separate change with its own check. Each is measured on Set B
