@@ -76,12 +76,72 @@ def not_checked(record: CitationRecord, why: str) -> CitationRecord:
     return record
 
 
+def crossref_title(work: dict) -> str:
+    """The title Crossref gives for a work ("" if none)."""
+    titles = (work.get("message") or work).get("title") or []
+    return " ".join(titles[0].split()) if titles else ""
+
+
+def add_update_notes(record: CitationRecord, updates: list[dict]) -> bool:
+    """Notes for the notices of one DOI. Returns True if one is a retraction."""
+    kinds = {}
+    for update in updates:
+        kinds.setdefault((update.get("type") or "update").lower(), []).append(update)
+    for kind, items in sorted(kinds.items()):
+        notices = ", ".join(sorted({u["notice"] for u in items if u["notice"]}))
+        origin = ", ".join(sorted({u.get("source") or "unknown" for u in items}))
+        if kind == "retraction":
+            record.notes.append(f"RETRACTED: retraction notice {notices} (source: {origin}). "
+                                "Please check the citation by hand.")
+        else:
+            label = kind.replace("_", " ")
+            record.notes.append(f"this paper has a {label} notice: {notices} (source: {origin})")
+    return "retraction" in kinds
+
+
+def check_reference_doi(record: CitationRecord, lookup: dict) -> CitationRecord:
+    """Section 12: the Matcher did NOT match the reference, but the reference has a
+    DOI. Check that DOI anyway. Only a retraction sets record.retracted (True);
+    otherwise it stays None ("not checked"), because the cited paper itself was
+    not verified. The verdict ("could not verify") is not changed."""
+    from citecheck import matcher   # here, on first use (as in published_version)
+    doi = matcher.find_doi(record.reference_text).lower()
+    if not doi:
+        return record   # no DOI either: nothing to check
+    try:
+        work = lookup["work"](doi)
+        if work is None:
+            return not_checked(record, f"the DOI {doi} in the reference is not registered "
+                                       "with Crossref")
+        updates = updates_for(doi, lookup["updates"](doi) or {})
+    except (budget.BudgetUsedUp, budget.ServiceStopped) as error:
+        return not_checked(record, f"NOT RUN ({error})")
+    except RateLimitGiveUp:
+        return not_checked(record, "Crossref rate limit, gave up after retries")
+    except (requests.RequestException, webcache.HttpStatusError, ValueError, KeyError) as error:
+        return not_checked(record, f"Crossref lookup failed ({type(error).__name__})")
+    title = crossref_title(work)
+    # Only retraction notices count here (other notices are about a paper that may
+    # not be the cited one, so they are not shown).
+    retractions = [u for u in updates if (u.get("type") or "").lower() == "retraction"]
+    if retractions:
+        record.retracted = add_update_notes(record, retractions)
+        record.notes.append(f"the DOI in your reference belongs to a retracted paper '{title}'; "
+                            "the reference details did not match, please check it is the "
+                            "paper you mean")
+        return record
+    return not_checked(record, f"the DOI in your reference belongs to '{title}' (Crossref "
+                               "lists no retraction for it); the reference details did not "
+                               "match, please check it is the paper you mean")
+
+
 def check_record(record: CitationRecord, lookup: dict | None = None) -> CitationRecord:
     """Set record.retracted. "lookup" can be fakes in tests (no network)."""
     lookup = lookup or DEFAULT_LOOKUP
     paper = record.matched_paper
     if paper is None:
-        return record   # nothing was matched, so there is nothing to check
+        # Nothing was matched: only a DOI written in the reference can be checked.
+        return check_reference_doi(record, lookup)
     doi = (paper.doi or "").lower()
     try:
         # An arXiv DOI (or none): look for the published version first.
@@ -105,17 +165,5 @@ def check_record(record: CitationRecord, lookup: dict | None = None) -> Citation
     except (requests.RequestException, webcache.HttpStatusError, ValueError, KeyError) as error:
         return not_checked(record, f"Crossref lookup failed ({type(error).__name__})")
 
-    kinds = {}
-    for update in updates:
-        kinds.setdefault((update.get("type") or "update").lower(), []).append(update)
-    record.retracted = "retraction" in kinds
-    for kind, items in sorted(kinds.items()):
-        notices = ", ".join(sorted({u["notice"] for u in items if u["notice"]}))
-        origin = ", ".join(sorted({u.get("source") or "unknown" for u in items}))
-        if kind == "retraction":
-            record.notes.append(f"RETRACTED: retraction notice {notices} (source: {origin}). "
-                                "Please check the citation by hand.")
-        else:
-            label = kind.replace("_", " ")
-            record.notes.append(f"this paper has a {label} notice: {notices} (source: {origin})")
+    record.retracted = add_update_notes(record, updates)
     return record

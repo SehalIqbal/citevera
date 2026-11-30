@@ -67,6 +67,29 @@ def check_no_doi() -> None:
     assert retraction_checker.check_record(nothing).retracted is None
 
 
+def check_unmatched_reference_doi() -> None:
+    """Section 12: not matched, but the reference has a DOI -> that DOI is checked.
+    Retracted: flag + notice + "belongs to a retracted paper" note. Not retracted or
+    unknown DOI: retracted stays None (the cited paper was not verified). The verdict
+    stays "could not verify". Saved REAL Crossref answers, no network."""
+    def unmatched(doi):
+        return CitationRecord(sentence="TEST [1].", verdict="could not verify",
+                              reference_text=f"[1] A. Test. A TEST title. Venue, 2020. doi: {doi}")
+    record = retraction_checker.check_record(unmatched(RETRACTED_DOI), saved_lookup())
+    assert record.retracted is True and record.verdict == "could not verify"
+    assert any(n.startswith("RETRACTED: retraction notice 10.1177/17588359211061903")
+               for n in record.notes), record.notes
+    assert any(n.startswith("the DOI in your reference belongs to a retracted paper '")
+               for n in record.notes), record.notes
+    normal = retraction_checker.check_record(unmatched(NORMAL_DOI), saved_lookup())
+    assert normal.retracted is None and normal.verdict == "could not verify"
+    note = next(n for n in normal.notes if "the DOI in your reference belongs to" in n)
+    assert "Deep Residual Learning" in note and "lists no retraction" in note, note
+    unknown = retraction_checker.check_record(unmatched(ARXIV_DOI), saved_lookup())
+    assert unknown.retracted is None
+    assert any("not registered with Crossref" in n for n in unknown.notes), unknown.notes
+
+
 def check_network_error() -> None:
     def broken(doi):
         raise requests.ConnectionError("TEST")
@@ -118,6 +141,7 @@ CHECKS = [
     ("network error or budget: not checked (None)", check_network_error),
     ("a correction gives a note, not a retraction", check_correction_note),
     ("arXiv DOI: the published version's DOI is used", check_published_version),
+    ("section 12: not matched, the reference DOI is still checked", check_unmatched_reference_doi),
 ]
 
 

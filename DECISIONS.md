@@ -870,3 +870,34 @@ both versions exist would help; not done.
   epubdate rows went 8/8, the pubdate rows 3/7. The misses: title cut at "sp.", the
   retraction-notice label "Retraction:", print-year gaps, OpenAlex rate limits.
   No code change after the run.
+
+## Section 12: DOI-first retraction check (2026-11-30)
+
+- **Change in retraction_checker.check_record:** when nothing was matched,
+  `check_reference_doi` checks a DOI written in the reference. The Matcher, the Judge
+  and the thresholds are untouched.
+  - Retracted → `retracted = True`, the usual notice note, plus "the DOI in your
+    reference belongs to a retracted paper '<Crossref title>'; the reference details
+    did not match, please check it is the paper you mean".
+  - Not retracted → `retracted` stays None, with a note giving the Crossref title.
+  - DOI unknown → "not checked".
+  - The verdict stays "could not verify". The notice notes now come from the shared
+    helper `add_update_notes`.
+  - Offline check: check_unmatched_reference_doi (saved real Crossref answers).
+- **Safety:**
+  - swapped DOIs 10/10 and made-up DOIs 10/10 OK (analysis/s12_safety.py `dois`);
+  - Set B + B2 compared between the code from before the change (git archive HEAD in
+    a scratch folder, with a fresh copy of the cache) and the code after it, both run
+    now. The matched paper and the retracted value are equal for all 94; 2 intended
+    notes were added (B003, B006).
+  - The rule was amended by the user to allow that note.
+  - The first snapshot's 2 differences were a failed lookup; the snapshots now save
+    the notes.
+- **Fresh test:** papers 31–45 of the PubMed list, all with a DOI and the print year;
+  15 B2 normals (seed 35) with their DOI. **PASS, 15/15** (2 of them only through the
+  new step), 0/15 wrongly flagged.
+  - Seen: the title guess fails on a non-A–Z initial ("Ö. Sen"), and a Crossref title
+    can be just "Withdrawal".
+- **The run script** (analysis/retraction_real.py) now always calls the Retraction
+  Checker after the Matcher, like the app's graph. This was changed before the run.
+- **Budget:** the external cap was raised 1700 → 2000; external use went 1408 → 1625.

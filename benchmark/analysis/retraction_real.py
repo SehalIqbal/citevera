@@ -23,7 +23,8 @@ from citecheck.record import CitationRecord  # noqa: E402
 
 # --fresh = the section 11 retest (other input and output files, same pass rule).
 FRESH = "--fresh" in sys.argv
-NAME = "retraction_fresh" if FRESH else "retraction_real"
+DOI_FIRST = "--doi" in sys.argv          # the section 12 fresh test
+NAME = "retraction_doi" if DOI_FIRST else "retraction_fresh" if FRESH else "retraction_real"
 IN = HERE.parent / f"{NAME}.csv"
 OUT_MD = HERE.parent / "results" / f"{NAME}.md"
 OUT_CSV = HERE.parent / "results" / f"{NAME}.csv"
@@ -44,8 +45,9 @@ def main() -> int:
     for row in rows:
         record = CitationRecord(sentence="RETRACTION TEST", reference_text=row["reference_text"])
         record = matcher.match_record(record)
-        if record.matched_paper is not None:
-            record = retraction_checker.check_record(record)
+        # Like the app's graph: the Retraction Checker always runs after the Matcher
+        # (since section 12 it can also check a DOI written in an unmatched reference).
+        record = retraction_checker.check_record(record)
         paper = record.matched_paper
         found = paper.title if paper else ""
         results.append({"id": row["id"], "kind": row["kind"], "source_id": row["source_id"],
@@ -67,11 +69,17 @@ def main() -> int:
     passed = flagged >= MIN_FLAGGED and wrong <= MAX_WRONG
     openalex_limits = sum("openalex: rate limit" in r["notes"] for r in results)
     s2_limits = sum("semanticscholar:" in r["notes"] for r in results)
-    title = ("# FRESH retraction retest (section 11, after the Matcher fixes)" if FRESH
+    title = ("# Section 12 fresh test: DOI-first retraction check (all references with a DOI, "
+             "year = pubdate)" if DOI_FIRST else
+             "# FRESH retraction retest (section 11, after the Matcher fixes)" if FRESH
              else "# Retraction Checker on real retracted papers")
-    negatives = "15 Set B2 papers with a non-arXiv DOI" if FRESH else "15 Set B papers"
+    negatives = ("15 Set B2 papers with a non-arXiv DOI, seed 35, DOI added to the reference "
+                 "when missing" if DOI_FIRST else
+                 "15 Set B2 papers with a non-arXiv DOI" if FRESH else "15 Set B papers")
     lines = [title, "",
-             ("The 15 retracted papers are the NEXT qualifying ones in the same seed-34 PubMed list "
+             ("The 15 retracted papers are qualifying papers 31-45 of the same seed-34 PubMed list "
+              "(none used before). " if DOI_FIRST else
+              "The 15 retracted papers are the NEXT qualifying ones in the same seed-34 PubMed list "
               "(none from section 10). " if FRESH else "") +
              "Positive set: 15 papers PubMed marks as 'Retracted Publication' (NCBI E-utilities, "
              f"query {build.QUERY!r}, seed {build.SEED}). The checker uses Crossref (which includes "

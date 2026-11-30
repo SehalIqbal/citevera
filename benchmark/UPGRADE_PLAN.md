@@ -704,3 +704,89 @@ step 2). The B2 runs are now at the end, and the v1 run stays exactly once.
   - Whether drafts cite the print year or the online year is not measured. The
     retest shows that a 2–3-year gap together with one more problem is enough to
     lose the match.
+
+## 12. DOI-first retraction check, then one fresh test (plan fixed BEFORE any code change, 2026-11-30)
+
+- **Change** (retraction_checker.check_record; no threshold change; the Matcher and
+  the Judge are untouched):
+  - when the Matcher did NOT match the reference but the reference text holds a DOI,
+    the Retraction Checker still checks that DOI in Crossref.
+  - **Retracted:** `retracted = True`, the usual "RETRACTED: retraction notice …" note
+    (so the report shows the notice DOI), and the note "the DOI in your reference
+    belongs to a retracted paper '<Crossref title>'; the reference details did not
+    match, please check it is the paper you mean".
+  - **Not retracted:** `retracted` stays empty ("not checked"), because the cited paper
+    itself was not verified. A note gives the title Crossref has for that DOI, so a
+    title mismatch is visible.
+  - **DOI not in Crossref:** "not checked", with a note.
+  - The verdict stays "could not verify" (not matched).
+- **Safety checks (pass rules; if one fails, stop before the fresh test):**
+  - Set B and B2: matched titles and retraction results the same as before (cache);
+  - all offline checks and pytest pass;
+  - **swapped DOIs:** 10 Set B2 normal references, each given the DOI of ANOTHER of
+    the 10 (rotated by one). None may be shown as retracted, and each must show the
+    title mismatch (a note with the other paper's title), or be matched to its own
+    paper without a retraction flag.
+  - **made-up DOIs:** 10 references with an invented title (the synthetic FABRICATED
+    references S002, S005, …, the first 10) and a made-up DOI `10.99999/citecheck-test-N`.
+    Each must give "not checked", never "not retracted". (A made-up DOI on a REAL
+    title would be matched by title and checked with the real DOI, which is correct
+    behaviour, so the made-up DOI test uses made-up titles.)
+- **Fresh test:**
+  - 15 NEW retracted papers: the next qualifying papers (positions 31–45) in the same
+    seed-34 list, after the 30 used in sections 10 and 11. All with a DOI in the
+    reference, and year = PubMed pubdate for all (the hard case). Same builder rules
+    as section 11 (labels removed in any letter case, "Jr" kept as a suffix).
+  - 15 normals: Set B2 papers with a non-arXiv DOI, a new seed **35**. The reference
+    as written, plus "doi: <the matched DOI>" when the text has no DOI (so the DOI
+    path is tested on normals too).
+  - Matcher + Retraction Checker only, once. No code change after the run.
+- **Pass rule:** retracted flagged ≥ 12/15 AND normals wrongly flagged ≤ 1/15.
+- **Amendment (before the fresh run):** two more PubMed title forms appear in this
+  list. "Retraction: X" (D03) and 'Retraction of "X"' (D07) are turned into the
+  original title X in the reference text, like the other labels. Builder only.
+- **Amendment to the safety rule "Set B and B2 unchanged" (2026-11-30, before the fresh test):**
+  - **Why:** the rule "… and the notes" was the user's wording and did not allow for
+    the new section-12 note. B003 and B006 (Set B, not matched, an arXiv DOI in the
+    reference) got that note: "retraction not checked: the DOI … in the reference is
+    not registered with Crossref".
+  - **Amended rule:** the matched paper and the retracted value are unchanged for all
+    94 references; the notes are unchanged except for the new section-12 note on
+    unmatched references that hold a DOI.
+  - **Result of the redo:** met. Both code versions were run now, on the same cache;
+    2 notes were added (B003, B006) and nothing else changed
+    (analysis/out/s12_safety_redo.log, s12_head_now.csv, s12_new_now.csv).
+  - **The first snapshot's 2 differences** (B2-021, B2-041: "not checked" → "not
+    retracted") were a failed lookup in that first snapshot. Running the code from
+    before the change and the code after it, both now, gives "not retracted" for
+    both. The snapshots now save the notes, so a failed lookup can be seen.
+
+**Section 12 result (2026-11-30): PASS (15/15 flagged, 0/15 wrongly flagged).** [results/retraction_doi.md](results/retraction_doi.md)
+
+- **Safety checks:**
+  - swapped DOIs 10/10 OK (none flagged, all show the other paper's title);
+  - made-up DOIs 10/10 "not checked";
+  - Set B + B2: the amended rule is met (above);
+  - offline checks 155/155, pytest 24 passed.
+- **Run:** 67 external lookups, 539 s, no Groq. OpenAlex rate-limit stops on 2 rows;
+  Semantic Scholar was stopped (not asked) on 2 rows.
+
+  | kind | n | matched (right paper by DOI) | flagged retracted | checked, not retracted | not checked |
+  |---|---|---|---|---|---|
+  | RETRACTED | 15 | 13 (13) | **15** | 0 | 0 |
+  | NORMAL (B2, seed 35) | 15 | 15 (15) | **0** | 15 | 0 |
+
+- **How the 15 were flagged:**
+  - 13 through the match (the DOI in every reference helps the Matcher even with the
+    print year);
+  - **2 only through the new DOI-first step** (D01, D11). Without the change the
+    result would have been 13/15, which also passes the rule.
+- **Seen in the 2 DOI-only rows (not fixed; no code change after the run):**
+  - **D01:** the Matcher's title guess was the author list ("Sen, S. Yilmaz, …"),
+    because the first author "Ö. Sen" has a non-A–Z initial. A title-guess weakness.
+  - **D11:** the note shows Crossref's CURRENT title for the DOI, which is the word
+    "Withdrawal" (the publisher replaced the title). The flag is right, but the title
+    in the note does not help the reader.
+- The results file has an empty "not flagged" list without the word "none" (the
+  report script prints nothing for an empty list there); this is cosmetic and was
+  not changed after the run.

@@ -1,0 +1,95 @@
+set,id,matched_title,retraction,notes
+Set B,B001,Maximizing Parallelism in Distributed Training for Huge Neural Networks,not checked,retraction not checked: the DOI 10.48550/arxiv.2105.14450 is not registered with Crossref (for example an arXiv DOI)
+Set B,B002,Multitask Prompted Training Enables Zero-Shot Task Generalization,not checked,retraction not checked: the DOI 10.48550/arxiv.2110.08207 is not registered with Crossref (for example an arXiv DOI)
+Set B,B003,,not checked,"the DOI in the entry points to a paper that does not match the reference well (openalex, score 0.75) | sources disagree: the DOI points to one paper (openalex), the title search finds another (arxiv); none was taken | retraction not checked: the DOI 10.48550/arxiv.2212.08073 in the reference is not registered with Crossref"
+Set B,B004,Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters,not checked,retraction not checked: the matched paper has no DOI
+Set B,B005,DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning,not retracted,
+Set B,B006,,not checked,"the DOI in the entry points to a paper that does not match the reference well (openalex, score 0.75) | sources disagree: the DOI points to one paper (openalex), the title search finds another (arxiv); none was taken | retraction not checked: the DOI 10.48550/arxiv.2305.06161 in the reference is not registered with Crossref"
+Set B,B007,Plug and Play Language Models: A Simple Approach to Controlled Text Generation,not checked,retraction not checked: the DOI 10.48550/arxiv.1912.02164 is not registered with Crossref (for example an arXiv DOI)
+Set B,B008,Finetuned Language Models Are Zero-Shot Learners,not checked,retraction not checked: the DOI 10.48550/arxiv.2109.01652 is not registered with Crossref (for example an arXiv DOI)
+Set B,B009,Least-to-Most Prompting Enables Complex Reasoning in Large Language Models,not checked,retraction not checked: the DOI 10.48550/arxiv.2205.10625 is not registered with Crossref (for example an arXiv DOI)
+Set B,B010,GLaM: Efficient Scaling of Language Models with Mixture-of-Experts,not checked,"matched paper: year differs by more than one, or is unknown | retraction not checked: the DOI 10.48550/arxiv.2112.06905 is not registered with Crossref (for example an arXiv DOI)"
+Set B,B011,Voyager: An Open-Ended Embodied Agent with Large Language Models,not checked,retraction not checked: the DOI 10.48550/arxiv.2305.16291 is not registered with Crossref (for example an arXiv DOI)
+Set B,B012,Take a Step Back: Evoking Reasoning via Abstraction in Large Language Models,not checked,retraction not checked: the DOI 10.48550/arxiv.2310.06117 is not registered with Crossref (for example an arXiv DOI)
+Set B,B013,KoLA: Carefully Benchmarking World Knowledge of Large Language Models,not checked,retraction not checked: the DOI 10.48550/arxiv.2306.09296 is not registered with Crossref (for example an arXiv DOI)
+Set B,B014,Recommendation as Instruction Following: A Large Language Model Empowered Recommendation Approach,not retracted,"openalex has 2 versions of this paper; used the one that fits the reference best | matched paper: year differs by more than one, or is unknown"
+Set B,B015,Automatic Chain of Thought Prompting in Large Language Models,not checked,retraction not checked: the DOI 10.48550/arxiv.2210.03493 is not registered with Crossref (for example an arXiv DOI)
+Set B,B016,Did Aristotle Use a Laptop? A Question Answering Benchmark with Implicit Reasoning Strategies,not retracted,
+Set B,B017,Simple synthetic data reduces sycophancy in large language models,not checked,retraction not checked: the DOI 10.48550/arxiv.2308.03958 is not registered with Crossref (for example an arXiv DOI)
+Set B,B018,Delving Deep into Rectifiers: Surpassing Human-Level Performance on ImageNet Classification,not retracted,
+Set B,B019,Dense Text Retrieval Based on Pretrained Language Models: A Survey,not retracted,
+Set B,B020,Diverse Beam Search for Improved Description of Complex Scenes,not retracted,
+Set B,B021,Dense Passage Retrieval for Open-Domain Question Answering,not retracted,
+Set B,B024,BLOOM: A 176B-Parameter Open-Access Multilingual Language Model,not checked,retraction not checked: the matched paper has no DOI
+Set B,B026,Big Bird: Transformers for Longer Sequences,not checked,retraction not checked: the DOI 10.48550/arxiv.2007.14062 is not registered with Crossref (for example an arXiv DOI)
+Set B,B027,GPT-4 Technical Report,not checked,retraction not checked: the DOI 10.48550/arxiv.2303.08774 is not registered with Crossref (for example an arXiv DOI)
+Set B,B028,Network In Network,not checked,retraction not checked: the DOI 10.48550/arxiv.1312.4400 is not registered with Crossref (for example an arXiv DOI)
+Set B,B029,Did Aristotle Use a Laptop? A Question Answering Benchmark with Implicit Reasoning Strategies,not retracted,
+Set B,B030,Understanding the difficulty of training deep feedforward neural networks,not checked,retraction not checked: the matched paper has no DOI
+Set B,B031,WebGPT: Browser-assisted question-answering with human feedback,not checked,retraction not checked: the matched paper has no DOI
+Set B,B032,Learning to Filter Context for Retrieval-Augmented Generation,not checked,retraction not checked: the DOI 10.48550/arxiv.2311.08377 is not registered with Crossref (for example an arXiv DOI)
+Set B,B033,Complexity-Based Prompting for Multi-Step Reasoning,not checked,retraction not checked: the DOI 10.48550/arxiv.2210.00720 is not registered with Crossref (for example an arXiv DOI)
+Set B,B034,Scaling Laws for Neural Language Models,not checked,retraction not checked: the DOI 10.48550/arxiv.2001.08361 is not registered with Crossref (for example an arXiv DOI)
+Set B,B036,Reasoning on Graphs: Faithful and Interpretable Large Language Model Reasoning,not checked,retraction not checked: the DOI 10.48550/arxiv.2310.01061 is not registered with Crossref (for example an arXiv DOI)
+Set B,B037,Scaling Laws of RoPE-based Extrapolation,not checked,retraction not checked: the DOI 10.48550/arxiv.2310.05209 is not registered with Crossref (for example an arXiv DOI)
+Set B,B038,Fine-Tuning Language Models from Human Preferences,not checked,retraction not checked: the matched paper has no DOI
+Set B,B039,LaMDA: Language Models for Dialog Applications,not checked,retraction not checked: the DOI 10.48550/arxiv.2201.08239 is not registered with Crossref (for example an arXiv DOI)
+Set B,B040,LoRA: Low-Rank Adaptation of Large Language Models,not checked,retraction not checked: the DOI 10.48550/arxiv.2106.09685 is not registered with Crossref (for example an arXiv DOI)
+Set B,B042,The Flan Collection: Designing Data and Methods for Effective Instruction Tuning,not checked,retraction not checked: the DOI 10.48550/arxiv.2301.13688 is not registered with Crossref (for example an arXiv DOI)
+Set B,B043,Mamba: Linear-Time Sequence Modeling with Selective State Spaces,not checked,retraction not checked: the DOI 10.48550/arxiv.2312.00752 is not registered with Crossref (for example an arXiv DOI)
+Set B,B044,Evaluating Large Language Models Trained on Code,not checked,retraction not checked: the DOI 10.48550/arxiv.2107.03374 is not registered with Crossref (for example an arXiv DOI)
+Set B,B045,Language Models are Multilingual Chain-of-Thought Reasoners,not checked,retraction not checked: the DOI 10.48550/arxiv.2210.03057 is not registered with Crossref (for example an arXiv DOI)
+Set B,B046,Training Compute-Optimal Large Language Models,not retracted,
+Set B,B047,UL2: Unifying Language Learning Paradigms,not checked,retraction not checked: the DOI 10.48550/arxiv.2205.05131 is not registered with Crossref (for example an arXiv DOI)
+Set B,B048,Walking Down the Memory Maze: Beyond Context Limit through Interactive Reading,not checked,retraction not checked: the DOI 10.48550/arxiv.2310.05029 is not registered with Crossref (for example an arXiv DOI)
+Set B,B049,Scaling Instruction-Finetuned Language Models,not checked,retraction not checked: the DOI 10.48550/arxiv.2210.11416 is not registered with Crossref (for example an arXiv DOI)
+Set B,B051,End-To-End Memory Networks,not checked,retraction not checked: the DOI 10.48550/arxiv.1503.08895 is not registered with Crossref (for example an arXiv DOI)
+Set B,B053,A survey on large language models for recommendation,not retracted,
+Set B,B054,Calibrate Before Use: Improving Few-Shot Performance of Language Models,not checked,retraction not checked: the DOI 10.48550/arxiv.2102.09690 is not registered with Crossref (for example an arXiv DOI)
+Set B,B055,A systematic evaluation of large language models of code,not retracted,openalex has 2 versions of this paper; used the one that fits the reference best
+Set B,B056,Empirical Evaluation of Gated Recurrent Neural Networks on Sequence Modeling,not checked,retraction not checked: the matched paper has no DOI
+Set B,B057,Teaching language models to support answers with verified quotes,not checked,retraction not checked: the DOI 10.48550/arxiv.2203.11147 is not registered with Crossref (for example an arXiv DOI)
+Set B,B058,Alignment of Language Agents,not checked,retraction not checked: the DOI 10.48550/arxiv.2103.14659 is not registered with Crossref (for example an arXiv DOI)
+Set B,B059,The Pile: An 800GB Dataset of Diverse Text for Language Modeling,not checked,retraction not checked: the DOI 10.48550/arxiv.2101.00027 is not registered with Crossref (for example an arXiv DOI)
+Set B,B060,InstructRetro: Instruction Tuning post Retrieval-Augmented Pretraining,not checked,retraction not checked: the DOI 10.48550/arxiv.2310.07713 is not registered with Crossref (for example an arXiv DOI)
+Set B2,B2-001,Towards automatic text-based estimation of depression through symptom prediction,not retracted,crossref has 2 versions of this paper; used the one that fits the reference best
+Set B2,B2-002,UMAP: Uniform Manifold Approximation and Projection,not retracted,
+Set B2,B2-003,Annotating Multi-media/Multi-modal Resources with ELAN,not retracted,
+Set B2,B2-004,Chatbots and Conversational Agents in Mental Health: A Review of the Psychiatric Landscape,not retracted,
+Set B2,B2-005,Decoupled Weight Decay Regularization,not checked,"matched paper: year differs by more than one, or is unknown | retraction not checked: the DOI 10.48550/arxiv.1711.05101 is not registered with Crossref (for example an arXiv DOI)"
+Set B2,B2-006,Affective Conditioning on Hierarchical Attention Networks Applied to Depression Detection from Transcribed Clinical Interviews,not retracted,
+Set B2,B2-007,"Psychological Aspects of Natural Language Use: Our Words, Our Selves",not retracted,
+Set B2,B2-008,Optuna: A Next-generation Hyperparameter Optimization Framework,not retracted,"openalex has 2 versions of this paper; used the one that fits the reference best | matched paper: year differs by more than one, or is unknown"
+Set B2,B2-009,Therapy language analysis using automatically generated psycholinguistic norms,not retracted,
+Set B2,B2-010,The Distress Analysis Interview Corpus of human and computer interviews,not retracted,"matched paper: year differs by more than one, or is unknown"
+Set B2,B2-011,"Massively Multilingual ASR: 50 Languages, 1 Model, 1 Billion Parameters",not retracted,
+Set B2,B2-012,Connectionist temporal classification: labelling unsegmented sequence data with recurrent neural networks,not retracted,"matched paper: year differs by more than one, or is unknown"
+Set B2,B2-013,ESPnet: End-to-End Speech Processing Toolkit,not retracted,
+Set B2,B2-014,Deep Context: End-to-end Contextual Speech Recognition,not retracted,"matched paper: year differs by more than one, or is unknown"
+Set B2,B2-015,"Multilingual Sequence-to-Sequence Speech Recognition: Architecture, Transfer Learning, and Language Modeling",not retracted,
+Set B2,B2-016,Personalization of CTC Speech Recognition Models,not retracted,"matched paper: year differs by more than one, or is unknown"
+Set B2,B2-018,Deep Shallow Fusion for RNN-T Personalization,not retracted,"matched paper: year differs by more than one, or is unknown"
+Set B2,B2-021,Computational challenges and human factors influencing the design and use of clinical research participant eligibility pre-screening tools,not retracted,
+Set B2,B2-022,A STATISTICAL INTERPRETATION OF TERM SPECIFICITY AND ITS APPLICATION IN RETRIEVAL,not retracted,openalex has 3 versions of this paper; used the one that fits the reference best
+Set B2,B2-024,Neural Query Synthesis and Domain-Specific Ranking Templates for Multi-Stage Clinical Trial Matching,not retracted,
+Set B2,B2-025,Automated clinical trial eligibility prescreening: increasing the efficiency of patient identification for clinical trials in the emergency department,not retracted,
+Set B2,B2-027,Trial2Vec: Zero-Shot Clinical Trial Document Similarity Search using Self-Supervision,not retracted,
+Set B2,B2-028,EliIE: An open-source information extraction system for clinical trial eligibility criteria,not retracted,
+Set B2,B2-029,Not a cute stroke: Analysis of Rule- and Neural Network-based Information Extraction Systems for Brain Radiology Reports,not retracted,
+Set B2,B2-030,Overview of the TREC 2015 Clinical Decision Support Track.,not retracted,retraction checked with the published version's DOI 10.6028/nist.sp.500-319.clinical-overview (found in Crossref by title and first author)
+Set B2,B2-031,MASKER: Masked Keyword Regularization for Reliable Text Classification,not retracted,"matched paper: year differs by more than one, or is unknown"
+Set B2,B2-032,Can contrastive learning avoid shortcut solutions?,not checked,"openalex has 2 versions of this paper; used the one that fits the reference best | matched paper: year differs by more than one, or is unknown | retraction not checked: the DOI 10.48550/arxiv.2106.11230 is not registered with Crossref (for example an arXiv DOI)"
+Set B2,B2-033,Beyond Accuracy: Behavioral Testing of NLP Models with Checklist (Extended Abstract),not retracted,"matched paper: year differs by more than one, or is unknown"
+Set B2,B2-034,A Simple Framework for Contrastive Learning of Visual Representations,not checked,"openalex has 2 versions of this paper; used the one that fits the reference best | matched paper: year differs by more than one, or is unknown | retraction not checked: the matched paper has no DOI"
+Set B2,B2-035,StereoSet: Measuring stereotypical bias in pretrained language models,not retracted,"matched paper: year differs by more than one, or is unknown"
+Set B2,B2-036,Robustness to Spurious Correlations in Text Classification via Automatically Generated Counterfactuals,not retracted,"matched paper: year differs by more than one, or is unknown"
+Set B2,B2-037,Learning What Makes a Difference from Counterfactual Examples and Gradient Supervision,not retracted,"matched paper: year differs by more than one, or is unknown"
+Set B2,B2-039,Towards Interpreting and Mitigating Shortcut Learning Behavior of NLU models,not retracted,"matched paper: year differs by more than one, or is unknown"
+Set B2,B2-041,BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding,not retracted,retraction checked with the published version's DOI 10.18653/v1/n19-1423 (found in Crossref by title and first author)
+Set B2,B2-042,SUPERB: Speech Processing Universal PERformance Benchmark,not retracted,"matched paper: year differs by more than one, or is unknown"
+Set B2,B2-043,WavLM: Large-Scale Self-Supervised Pre-Training for Full Stack Speech Processing,not retracted,
+Set B2,B2-044,Libri-Light: A Benchmark for ASR with Limited or No Supervision,not retracted,"matched paper: year differs by more than one, or is unknown"
+Set B2,B2-045,HuBERT: Self-Supervised Speech Representation Learning by Masked Prediction of Hidden Units,not retracted,
+Set B2,B2-047,Residual Adapters for Parameter-Efficient ASR Adaptation to Atypical and Accented Speech,not retracted,"matched paper: year differs by more than one, or is unknown"
+Set B2,B2-048,Robust Speech Recognition via Large-Scale Weak Supervision,not checked,retraction not checked: the DOI 10.48550/arxiv.2212.04356 is not registered with Crossref (for example an arXiv DOI)
+Set B2,B2-050,Wav2Letter++: A Fast Open-source Speech Recognition System,not retracted,"matched paper: year differs by more than one, or is unknown"
