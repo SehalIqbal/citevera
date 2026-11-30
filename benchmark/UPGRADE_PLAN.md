@@ -291,3 +291,54 @@ step 2). The B2 runs are now at the end, and the v1 run stays exactly once.
 - **Limits:**
   - Set B gold labels are AI labels made on v1's passages.
   - One run only, so the run-to-run spread is not measured.
+
+## 6. U3b: Judge scope rule, prompt variant J2 (rule fixed BEFORE the run, 2026-11-30)
+
+- **J2 = the v1 prompt plus ONE rule** (written before any row was looked at; no
+  second variant, no edits after the run):
+  > Judge only the part of the sentence that the citation is for. If the cited
+  > paper's passages support that part, answer supported, even if other parts of
+  > the sentence are the citing paper's own work or are cited elsewhere. Answer
+  > cannot tell only if the passages do not show the cited part.
+- **Setup:**
+  - process setting JUDGE_PROMPT=scope; the default prompt is unchanged;
+  - only no_critic, on the 51 checked Set B rows;
+  - the same paper and passages as v1;
+  - separate cache and results name.
+- **Noise first:** re-run v1 (default prompt and settings) on the same 51 rows into
+  a separate cache. The number of verdicts that differ from the saved v1 answers
+  is the run-to-run noise.
+- **Decision rule (fixed now, not changed after the results):** adopt J2 only if,
+  on the 51 checked rows:
+  - wins − losses ≥ 4 (win = J2 right and v1 wrong; loss = the other way round);
+  - AND recall ≥ 0.85 (gold flag, "cannot tell" = flag);
+  - AND tokens per row ≤ 1.5× v1.
+  - Otherwise keep the default prompt.
+
+**Result (2026-11-30, Set B only, 51 checked rows):**
+
+- **Runs:**
+  - `evaluate.py --set b --systems no_critic --rerun-v1 --multi-key` and the same with
+    `--judge-prompt scope`;
+  - 51 Groq requests each, about 510 s each, no 429 stops;
+  - same passages as v1: 51 of 51.
+- **Scores** (`cannot tell` = flag; [analysis/u3b_compare.py](analysis/u3b_compare.py),
+  output in analysis/out/u3b_compare.txt):
+
+  | system | n | accuracy | precision | recall | F1 |
+  |---|---|---|---|---|---|
+  | v1 no_critic (saved) | 51 | 0.843 | 0.769 | 0.909 | 0.833 |
+  | v1 re-run (noise) | 51 | 0.843 | 0.769 | 0.909 | 0.833 |
+  | J2 scope | 51 | 0.843 | 0.818 | 0.818 | 0.818 |
+
+- **Noise:** with the same prompt, passages and settings, **4 of 51 verdicts
+  differ** (B002, B005, B014, B050): 2 better, 2 worse, so the accuracy is the same.
+- **J2 against v1:** 6 rows changed.
+  - wins 3 (B015, B045, B050), losses 3 (B002, B006, B021), net 0;
+  - B002 and B050 also change in the noise run.
+- **Cost:** tokens per row 1227 vs 1129 (1.09×).
+- **Decision (rule fixed before the run):** net 0 < 4 and recall 0.818 < 0.85, so
+  **keep the default prompt.** The cost would have been allowed.
+- **What the noise means for earlier results:** a change of a few rows is within
+  run-to-run noise on this set. The U4a result (net −3) is also of that size, so
+  "high is worse" is not proven either; only "high is not clearly better" is.

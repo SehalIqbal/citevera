@@ -338,6 +338,37 @@ def check_judge_effort_run() -> None:
     assert missing["verdict"] == "error" and len(seen) == 1
 
 
+def check_prompt_variant_and_names() -> None:
+    """U3b: the prompt variant is a process setting only (default = v1 prompt,
+    "scope" = v1 prompt + the one scope rule, wrong name refused), and each
+    variant run gets its own cache/results name."""
+    import argparse
+    old = os.environ.pop(judge.PROMPT_FLAG, None)
+    try:
+        assert judge.current_prompt() == judge.PROMPT              # default: unchanged
+        os.environ[judge.PROMPT_FLAG] = "scope"
+        scope = judge.current_prompt()
+        assert scope.replace(judge.SCOPE_RULE, "") == judge.PROMPT    # only the rule is added
+        assert scope.count("Judge only the part of the sentence") == 1
+        assert '{{"label": "...", "quote": "...", "confidence": "..."}}' in scope  # JSON kept
+        os.environ[judge.PROMPT_FLAG] = "other"
+        try:
+            judge.current_prompt()
+            raise AssertionError("an unknown prompt name must be refused")
+        except ValueError:
+            pass
+    finally:
+        os.environ.pop(judge.PROMPT_FLAG, None)
+        if old is not None:
+            os.environ[judge.PROMPT_FLAG] = old
+    args = lambda **kw: argparse.Namespace(**{"judge_effort": "", "judge_prompt": "",  # noqa: E731
+                                              "rerun_v1": False, **kw})
+    assert evaluate.variant_name(args()) == ""
+    assert evaluate.variant_name(args(judge_effort="high")) == "effort_high"
+    assert evaluate.variant_name(args(judge_prompt="scope")) == "prompt_scope"
+    assert evaluate.variant_name(args(rerun_v1=True)) == "rerun_v1"
+
+
 CHECKS = [
     ("metrics on a tiny table with known answers (and zero division)", check_metrics_known_answers),
     ("Set A subsets: a_claims_v2, a_claims_both, --no-pilot", check_set_a_subsets),
@@ -349,6 +380,8 @@ CHECKS = [
     ("U1: Set B 'not checked' comes from the rule, not the id list", check_set_b_rule_not_ids),
     ("U4a: effort is a process setting; v1 passages reused; table rows not judged",
      check_judge_effort_run),
+    ("U3b: prompt variant is a process setting; variant run names",
+     check_prompt_variant_and_names),
 ]
 
 

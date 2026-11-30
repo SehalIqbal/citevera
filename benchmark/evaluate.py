@@ -38,7 +38,8 @@ from core.config import groq_key_list  # noqa: E402
 from citecheck.record import NOT_CHECKED, CitationRecord, MatchedPaper  # noqa: E402
 
 CACHE = ROOT / "backend" / "data" / "cache" / "eval"
-# The saved v1 answers. A --judge-effort run READS them (passages) but writes
+# The saved v1 answers. A variant run (--judge-effort, --judge-prompt,
+# --rerun-v1) READS them (passages) but writes
 # its own answers to a separate folder, so they are never overwritten.
 V1_CACHE = CACHE
 RESULTS = HERE / "results"
@@ -615,6 +616,18 @@ def select_rows(set_name: str, no_pilot: bool = False, folder: Path = HERE) -> t
     return rows, out_name
 
 
+def variant_name(args) -> str:
+    """The name of a Set B variant run ("" = a normal run). It names the separate
+    cache folder (eval_<name>) and the results file (set_b_<name>). One at a time."""
+    names = [f"effort_{args.judge_effort}" if args.judge_effort else "",
+             f"prompt_{args.judge_prompt}" if args.judge_prompt else "",
+             "rerun_v1" if args.rerun_v1 else ""]
+    names = [name for name in names if name]
+    if len(names) > 1:
+        sys.exit("use only one of --judge-effort, --judge-prompt, --rerun-v1")
+    return names[0] if names else ""
+
+
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="Evaluate the systems on the benchmark.")
@@ -632,16 +645,27 @@ def main() -> int:
     parser.add_argument("--judge-effort", choices=list(groq_keys.EFFORTS), default="",
                         help="Set B only: the Judge's reasoning effort for THIS run; no_critic "
                              "reuses v1's passages; separate cache and results name")
+    parser.add_argument("--judge-prompt", choices=[n for n in judge.PROMPTS if n], default="",
+                        help="Set B only: a Judge prompt variant for THIS run (U3b); no_critic "
+                             "reuses v1's passages; separate cache and results name")
+    parser.add_argument("--rerun-v1", action="store_true",
+                        help="Set B only: the default Judge again on v1's passages, to "
+                             "measure run-to-run noise; separate cache and results name")
     args = parser.parse_args()
     services = REAL_SERVICES
-    if args.judge_effort:
+    variant = variant_name(args)
+    if variant:
         if args.set != "b":
-            sys.exit("--judge-effort is for Set B only")
+            sys.exit("--judge-effort, --judge-prompt and --rerun-v1 are for Set B only")
         global CACHE
-        os.environ[groq_keys.EFFORT_FLAG] = args.judge_effort   # this process only
-        CACHE = CACHE.parent / f"eval_effort_{args.judge_effort}"  # never the v1 folder
+        # Process settings only (this process); the defaults in judge.py stay.
+        if args.judge_effort:
+            os.environ[groq_keys.EFFORT_FLAG] = args.judge_effort
+        if args.judge_prompt:
+            os.environ[judge.PROMPT_FLAG] = args.judge_prompt
+        CACHE = CACHE.parent / f"eval_{variant}"          # never the v1 folder
         services = {**REAL_SERVICES, "reuse_v1": read_v1_answer}
-        print(f"judge effort {args.judge_effort}: answers in {CACHE.name}/, v1 passages reused")
+        print(f"variant {variant}: answers in {CACHE.name}/, v1 passages reused")
     if args.multi_key:
         os.environ[groq_keys.FLAG] = "1"   # read by judge.make_llm (only in this process)
         # Only the key NUMBERS are printed, never the keys.
@@ -657,8 +681,8 @@ def main() -> int:
         if args.no_table_fragments:
             sys.exit("--no-table-fragments is for Set B only")
         rows, out_name = select_rows(args.set, args.no_pilot)
-    if args.judge_effort:
-        out_name += f"_effort_{args.judge_effort}"
+    if variant:
+        out_name += f"_{variant}"
     if args.limit:
         rows = rows[:args.limit]
         out_name += "_smoke"

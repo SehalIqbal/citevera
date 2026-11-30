@@ -17,6 +17,7 @@ Safety rules after the answer:
 - No passages = "cannot tell" without asking the model.
 """
 import json
+import os
 import re
 import threading
 import time
@@ -134,6 +135,28 @@ Answer as JSON: {{"label": "...", "quote": "...", "confidence": "..."}}
 """
 
 
+# U3b: prompt variant J2 ("scope"), chosen as a PROCESS setting (environment
+# variable JUDGE_PROMPT=scope, set by evaluate.py --judge-prompt). It is the
+# default prompt above plus ONE rule; everything else, and the JSON format, is
+# the same. Not set = the default prompt, exactly as in v1.
+PROMPT_FLAG = "JUDGE_PROMPT"
+SCOPE_RULE = """- Judge only the part of the sentence that the citation is for. If the cited
+  paper's passages support that part, answer supported, even if other parts of
+  the sentence are the citing paper's own work or are cited elsewhere. Answer
+  cannot tell only if the passages do not show the cited part.
+"""
+PROMPTS = {"": PROMPT,
+           "scope": PROMPT.replace("- quote: copy", SCOPE_RULE + "- quote: copy")}
+
+
+def current_prompt() -> str:
+    """The prompt for this process: the default, or a variant named by JUDGE_PROMPT."""
+    name = os.environ.get(PROMPT_FLAG, "")
+    if name not in PROMPTS:
+        raise ValueError(f"{PROMPT_FLAG} must be one of {sorted(PROMPTS)}, not {name!r}")
+    return PROMPTS[name]
+
+
 class Verdict(BaseModel):
     """The answer shape we ask for."""
     label: Literal["supported", "contradicted", "cannot tell"]
@@ -190,7 +213,7 @@ def ask(claim: str, passages: list[str], llm=None) -> dict:
     ("structured" or "fallback"). Rate-limit and budget errors are passed on."""
     llm = llm or make_llm()
     numbered = "\n".join(f"[{i}] {p}" for i, p in enumerate(passages, start=1))
-    prompt = PROMPT.format(claim=claim, passages=numbered)
+    prompt = current_prompt().format(claim=claim, passages=numbered)
     structured = llm.with_structured_output(Verdict, method="json_schema", strict=True)
     try:
         verdict = call_with_retry(lambda: one_call(lambda: structured.invoke(prompt)), sleep=SLEEP)

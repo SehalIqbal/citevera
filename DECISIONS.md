@@ -717,3 +717,23 @@ both versions exist would help; not done.
   the Judge (no Groq call). score() leaves these rows out and does not count them
   as errors. The saved v1 answers are still read from the cache, so the v1 reports
   do not change.
+
+## U3b: Judge scope rule, prompt variant J2 (2026-11-30)
+
+- **J2:**
+  - the v1 prompt plus ONE scope rule (judge.SCOPE_RULE), as a process setting:
+    JUDGE_PROMPT=scope, set by `evaluate.py --judge-prompt scope`;
+  - `judge.current_prompt()` gives the default prompt when the setting is not set,
+    so the default is unchanged;
+  - written before any row was looked at; no second variant, no edits after the run.
+- **Noise measure:** `evaluate.py --rerun-v1` runs the default Judge again on v1's
+  passages, into eval_rerun_v1/.
+  - Each variant has its own cache (eval_<variant>/) and results name
+    (set_b_<variant>); the saved v1 answers are only read.
+  - `evaluate.variant_name` allows one variant at a time.
+- **Rule fixed before the run:** adopt J2 only if, on the 51 checked rows,
+  wins − losses ≥ 4 AND recall ≥ 0.85 AND tokens per row ≤ 1.5× v1.
+- **Result:** wins 3, losses 3, net 0; recall 0.818; tokens 1.09×. **Not adopted.**
+- **Noise:** 4 of 51 verdicts differ between two v1 runs, so changes of a few rows
+  are within noise.
+- Groq cap raised 1000 → 1300 for this test.
