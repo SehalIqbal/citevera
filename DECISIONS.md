@@ -737,3 +737,31 @@ both versions exist would help; not done.
 - **Noise:** 4 of 51 verdicts differ between two v1 runs, so changes of a few rows
   are within noise.
 - Groq cap raised 1000 → 1300 for this test.
+
+## Made-up citation test for the Matcher (SYNTHETIC, 2026-11-30)
+
+- **Data:**
+  - benchmark/build_synthetic_refs.py writes benchmark/synthetic_refs.csv: 90 rows
+    marked synthetic = yes.
+  - 30 unique Set B references were taken with seed 31 (only those whose text holds
+    the matched title and a year: 50 of 53).
+  - REAL = unchanged. FABRICATED = an invented title written by hand (no model),
+    DOI and URLs removed. WRONG_DETAILS = the real title, another first author,
+    every year outside the title −4, DOI and URLs removed.
+- **Expectations** were written in UPGRADE_PLAN.md section 7 before the run.
+- **Run:** benchmark/analysis/synthetic_matcher.py runs ONLY matcher.match_record (no
+  Retriever, no Judge, no Groq): 149 external lookups, 614 s. The Matcher is not
+  changed.
+- **Reporting fix after the first run:** the script first counted every row with a
+  skipped source (Semantic Scholar NOT RUN) as "error". The app's verdict for these
+  rows is "could not verify", so the report now shows the app's verdict and a
+  separate "source skipped" column. It was rebuilt from the saved CSV
+  (`--report-only`), with no new lookups. The expectations were not changed.
+- **Result:**
+  - REAL 29/30 matched (S022: arXiv DOI and "sources disagree");
+  - FABRICATED 0/30 matched (best 0.77);
+  - WRONG_DETAILS 0/30 matched (always 0.60), with no author or year warning shown.
+- **Budget:** the stopped flags of semanticscholar and openalex were cleared (only
+  semanticscholar was stopped, give-ups 3). The external cap was raised 1331 → 1700.
+  External use went 928 → 1077. Semantic Scholar was stopped again during the run
+  (rate limit, no key).

@@ -342,3 +342,57 @@ step 2). The B2 runs are now at the end, and the v1 run stays exactly once.
 - **What the noise means for earlier results:** a change of a few rows is within
   run-to-run noise on this set. The U4a result (net −3) is also of that size, so
   "high is worse" is not proven either; only "high is not clearly better" is.
+
+## 7. Made-up citation test for the Matcher (SYNTHETIC; expectations fixed BEFORE the run, 2026-11-30)
+
+- **Data:** benchmark/synthetic_refs.csv, 90 rows, all SYNTHETIC tests and not natural
+  data.
+  - 30 unique cited references are taken from the Set B rows (development set),
+    seed **31**.
+  - Only references whose text holds the matched title and a year can be used:
+    50 of the 53 unique ones.
+- **Kinds:**
+  - **REAL:** the reference unchanged (control).
+  - **FABRICATED:** the same authors, year and venue style, but a title I invented
+    (realistic, not a real paper as far as I know; written by hand, no Groq). Any
+    DOI or URL is removed, because it would point to the real paper.
+  - **WRONG_DETAILS:** the real title, but the first author's surname is changed to
+    another name and every year outside the title is shifted by −4. Any DOI or URL
+    is removed.
+- **Expected outcomes:**
+  - REAL should match.
+  - FABRICATED should give "could not verify".
+  - WRONG_DETAILS should either not match, or match with a visible warning about the
+    author or year.
+  - From the scoring rule (0.6 title + 0.25 author + 0.15 year, accept at ≥ 0.80):
+    a wrong author and a wrong year give at most 0.60, so we expect
+    "could not verify" for WRONG_DETAILS.
+- **Only the Matcher runs** (matcher.match_record, the same code the app uses): no
+  Retriever, no Judge, no Groq. The Matcher is NOT changed for this test.
+
+**Result (2026-11-30, SYNTHETIC; [results/synthetic_matcher.md](results/synthetic_matcher.md)):**
+
+| kind | rows | matched | could not verify | errors | a source skipped |
+|---|---|---|---|---|---|
+| REAL | 30 | 29 | 1 | 0 | 0 |
+| FABRICATED | 30 | 0 | 30 | 0 | 30 |
+| WRONG_DETAILS | 30 | 0 | 30 | 0 | 30 |
+
+- **FABRICATED:** 0 of 30 matched, as expected.
+  - OpenAlex, Crossref and arXiv answered for every row.
+  - Best scores ranged from 0.27 to 0.77. The closest was S089 (0.77), because the
+    real authors and year add 0.40 by themselves; the title rule (similarity ≥ 0.80)
+    is what stops it.
+- **WRONG_DETAILS:** 0 of 30 matched, as expected. The best score was always 0.60:
+  the title was found, but the author and year did not fit.
+  - The app shows **no** author or year warning. The note only says "no paper in
+    openalex, crossref, arxiv matches well enough (best score 0.6, needed 0.8; …)".
+    A reader cannot tell that the title was found and the details were wrong.
+- **REAL:** 29 of 30 matched. S022 (StarCoder, arXiv DOI 10.48550/arXiv.2305.06161)
+  gave "could not verify": the DOI paper scored 0.75, and then "sources disagree"
+  (OpenAlex vs arXiv). This is a real Matcher weakness for arXiv DOIs (1 case).
+- **Limit:** Semantic Scholar was rate limited at the start (we have no key) and then
+  stopped. So "could not verify" for FABRICATED and WRONG_DETAILS rests on 3 of 4
+  sources, and no Semantic Scholar result is tested here.
+- **Possible upgrade (not done, the Matcher was not changed):** when the title
+  matches well but the author or year does not, say so in the note.

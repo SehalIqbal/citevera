@@ -95,7 +95,26 @@ def check_built_files_are_valid() -> None:
     load.summary(BENCHMARK)
 
 
+def check_synthetic_refs() -> None:
+    """The made-up reference builder: FABRICATED gets the new title and loses the
+    DOI; WRONG_DETAILS keeps the title, gets another first author and a year -4
+    outside the title (a year inside the title stays). TEST TEXT, made up."""
+    import build_synthetic_refs as synth
+    from citecheck import matcher
+    ref = ('[7] A. Testauthor, B. Second, and C. Third, "TEST methods for the 2019 TEST '
+           'challenge," in TEST Conference 2021, 2021. doi: 10.0000/test.1')
+    title = "TEST Methods for the 2019 TEST Challenge"
+    fake = synth.fabricated(ref, title, "An invented TEST title about nothing")
+    assert matcher.guess_title(fake) == "An invented TEST title about nothing", fake
+    assert "10.0000" not in fake and "A. Testauthor" in fake and "2021" in fake
+    wrong = synth.wrong_details(ref, title, "Z. Otherperson")
+    assert matcher.guess_title(wrong) == matcher.guess_title(ref) and "2019 TEST" in wrong
+    assert wrong.startswith("[7] Z. Otherperson, B. Second") and "10.0000" not in wrong
+    assert "Conference 2017, 2017" in wrong and matcher.entry_year(wrong) == 2017, wrong
+
+
 CHECKS = [
+    ("synthetic references: fabricated title, wrong author and year", check_synthetic_refs),
     ("pair maker: one supported and one swapped row per sentence", check_pair_maker),
     ("the swap never uses the same paper", check_swap_never_same_paper),
     ("the labelling file has no model output and empty labels", check_to_label_has_no_model_output),
