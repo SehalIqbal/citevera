@@ -800,3 +800,24 @@ both versions exist would help; not done.
 - **Budget:** the semanticscholar stop flag was cleared, and it was stopped again
   during the baseline (rate limit, no key). The external cap stayed at 1700;
   external use went 1077 → 1174.
+
+## v2-final and the one B2 run (2026-11-30)
+
+- **Tag:** `git tag v2-final` (local) on 1362c44: U1 + U5 + Judge defaults + Critic.
+  The U4a and U3b variants are not part of it.
+- **Plan:** written in UPGRADE_PLAN.md section 9 before the run.
+- **Offline input check:** for all 50 B2 rows, v1-baseline (code from the tag in a
+  scratch folder) and v2 give the same guessed title and the same table flag (0
+  differ). So one run stands for both.
+- **evaluate.py `--set b2`:**
+  - reads benchmark/to_label_b2_labelled.csv exactly like Set B;
+  - has its own cache folder (eval_b2/) and results names (set_b2*);
+  - its label note says two AI passes, the agreement (45/50) and no human check;
+  - adds a table on the rows where both passes agree.
+  - This is an evaluation-script change made after the tag; no system code changed.
+  - Offline check: check_set_b2_report.
+- **Run:** six systems, --multi-key: 225 Groq requests (940 → 1165, cap 1300 not
+  raised), 3076 s, no 429 stops, no errors.
+- **Result:** no_critic 0.62 on 50 rows (95% Wilson 0.48–0.74) vs 0.843 on Set B's 51
+  checked rows; 18 of 19 errors are "cannot tell" where both passes say "supported".
+  Details are in UPGRADE_PLAN.md section 9. No code change after the run.

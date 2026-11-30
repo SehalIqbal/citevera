@@ -202,6 +202,9 @@ def run_system(system: str, row: dict, services: dict) -> dict:
 # The gold label (label_person_1) is never read here: it is only for scoring.
 
 SET_B_FILE = HERE / "to_label_labelled.csv"
+# Set B2, the TEST set (UPGRADE_PLAN.md): read and scored exactly like Set B,
+# with its own cache folder (eval_b2/) and results names (set_b2*).
+SET_B2_FILE = HERE / "to_label_b2_labelled.csv"
 # The 9 table rows, fixed by the team before any Set B result (DECISIONS.md).
 # Since U1 this list is ONLY a cross-check: which rows are "not checked" is
 # decided by the Finder's rule (not_checked_reasons below).
@@ -242,14 +245,15 @@ def same_title(a: str, b: str) -> bool:
     return plain(a) == plain(b)
 
 
-def read_set_b(path: Path = SET_B_FILE, no_table_fragments: bool = False) -> tuple[list[dict], str]:
+def read_set_b(path: Path = SET_B_FILE, no_table_fragments: bool = False,
+               name: str = "set_b") -> tuple[list[dict], str]:
     """Return (rows, name for the results files). The rows are chosen by id
     only; the gold label is checked to be filled in, never used to choose."""
     with open(path, encoding="utf-8", newline="") as f:
         rows = list(csv.DictReader(f))
     if any(not r["label_person_1"].strip() for r in rows):
         sys.exit(f"{path.name}: some rows have no label_person_1")
-    out_name = "set_b"
+    out_name = name
     if no_table_fragments:
         flagged = not_checked_reasons(rows)      # U1: the Finder's rule, not the id list
         print(cross_check_line(rows, flagged))
@@ -425,7 +429,7 @@ def report(rows: list[dict], run: dict, out_name: str) -> str:
         lines.append("")
     set_b = bool(rows) and is_set_b(rows[0])
     if set_b:
-        lines.extend(set_b_header(rows))
+        lines.extend(set_b_header(rows, "Set B2" if out_name.startswith("set_b2") else "Set B"))
     else:
         lines.append("Set A labels are AUTOMATIC (by construction), not checked by a human.")
     lines.append("")
@@ -444,6 +448,7 @@ def report(rows: list[dict], run: dict, out_name: str) -> str:
             lines.append("| " + " | ".join([system] + [str(c) for c in cells]) + " |")
         lines.append("")
     if set_b:
+        lines.extend(agreed_rows_tables(rows, run["answers"]))
         lines.extend(checked_rows_tables(rows, run["answers"]))
         lines.extend(same_passage_tables(rows, run["answers"]))
     lines.append("### tokens and cost")
@@ -540,17 +545,43 @@ def same_passage_tables(rows: list[dict], all_answers: dict) -> list[str]:
     return lines
 
 
-def set_b_header(rows: list[dict]) -> list[str]:
-    """The lines above the Set B tables: where the labels come from, and the gold counts."""
+def both_passes(rows: list[dict]) -> bool:
+    """True when every row has a second label pass (Set B2; Set B has none)."""
+    return bool(rows) and all(r.get("label_person_2", "").strip() for r in rows)
+
+
+def agreed_rows_tables(rows: list[dict], all_answers: dict) -> list[str]:
+    """Set B2: the scores again on ONLY the rows where both label passes agree."""
+    if not both_passes(rows):
+        return []
+    agreed = {r["id"] for r in rows if r["label_person_1"] == r["label_person_2"]}
+    lines = [f"### rows where both label passes agree ({len(agreed)} of {len(rows)})", ""]
+    subset = {system: {i: a for i, a in answers.items() if i in agreed}
+              for system, answers in all_answers.items()}
+    for positive in (True, False):
+        lines.append(f"#### agreed rows only, 'cannot tell' counted as "
+                     f"{'a flag (positive)' if positive else 'ok (negative)'}")
+        lines.extend(score_table(rows, subset, positive))
+        lines.append("")
+    return lines
+
+
+def set_b_header(rows: list[dict], name: str = "Set B") -> list[str]:
+    """The lines above the Set B / B2 tables: where the labels come from, and the gold counts."""
     counts = {label: sum(gold_label(r) == label for r in rows)
               for label in ("supported", "cannot tell", "contradicted", "paper not found")}
-    lines = ["Set B labels are AI-labelled (one blind AI pass, compared with a second AI "
-             "pass, 90% agreement). No human check has been done.",
-             "",
+    if both_passes(rows):
+        agree = sum(r["label_person_1"] == r["label_person_2"] for r in rows)
+        source = (f"{name} labels are AI labels: two separate AI passes (pass 1 = the working "
+                  f"label), agreement {agree}/{len(rows)}. No human check has been done.")
+    else:
+        source = (f"{name} labels are AI-labelled (one blind AI pass, compared with a second AI "
+                  "pass, 90% agreement). No human check has been done.")
+    lines = [source, "",
              "Gold labels: " + ", ".join(f"{label} {n}" for label, n in counts.items()) + "."]
     for label in ("contradicted", "paper not found"):
         if counts[label] == 0:
-            lines.append(f"Note: Set B has 0 '{label}' rows, so this set cannot measure "
+            lines.append(f"Note: {name} has 0 '{label}' rows, so this set cannot measure "
                          f"whether the system finds '{label}' citations.")
     lines.append(f"Gold positives: {sum(gold_positive(gold_label(r), True) for r in rows)} "
                  f"of {len(rows)} when 'cannot tell' is a flag; "
@@ -631,7 +662,7 @@ def variant_name(args) -> str:
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="Evaluate the systems on the benchmark.")
-    parser.add_argument("--set", choices=list(SET_FILES) + ["b", "c"], default="a")
+    parser.add_argument("--set", choices=list(SET_FILES) + ["b", "b2", "c"], default="a")
     parser.add_argument("--no-pilot", action="store_true",
                         help="leave out rows with in_gate2_pilot = yes")
     parser.add_argument("--no-table-fragments", action="store_true",
@@ -652,12 +683,12 @@ def main() -> int:
                         help="Set B only: the default Judge again on v1's passages, to "
                              "measure run-to-run noise; separate cache and results name")
     args = parser.parse_args()
+    global CACHE
     services = REAL_SERVICES
     variant = variant_name(args)
     if variant:
         if args.set != "b":
             sys.exit("--judge-effort, --judge-prompt and --rerun-v1 are for Set B only")
-        global CACHE
         # Process settings only (this process); the defaults in judge.py stay.
         if args.judge_effort:
             os.environ[groq_keys.EFFORT_FLAG] = args.judge_effort
@@ -677,6 +708,11 @@ def main() -> int:
         if args.no_pilot:
             sys.exit("--no-pilot is for Set A only")
         rows, out_name = read_set_b(no_table_fragments=args.no_table_fragments)
+    elif args.set == "b2":
+        if args.no_pilot:
+            sys.exit("--no-pilot is for Set A only")
+        CACHE = CACHE.parent / "eval_b2"     # B2 has its own cache folder
+        rows, out_name = read_set_b(SET_B2_FILE, args.no_table_fragments, name="set_b2")
     else:
         if args.no_table_fragments:
             sys.exit("--no-table-fragments is for Set B only")

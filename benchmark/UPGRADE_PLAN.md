@@ -479,3 +479,75 @@ step 2). The B2 runs are now at the end, and the v1 run stays exactly once.
   - A first version named a different paper once (S003, title similarity 0.80). It
     was fixed by taking the best-fitting title; all 30 notes now name a paper with
     title similarity 1.0.
+
+## 9. v2-final and the ONE run on B2 (written BEFORE any B2 run, 2026-11-30)
+
+- **v2-final** = the current code:
+  - U1 (table/fragment rows "not checked") and U5 (titles without quotes, plus the
+    title-found note);
+  - Judge defaults: no reasoning_effort sent, the default prompt;
+  - the Critic as it is.
+  - The Judge effort and prompt variants (U4a, U3b) are NOT part of it; they were
+    not adopted.
+- **No code change after the B2 run.** Any bug found is reported, not fixed silently.
+- **B2 headline:**
+  - "cannot tell" = flag; the six systems as for Set B; working labels = pass 1
+    (label_person_1).
+  - Reported on all 50 rows and on the 45 rows where both label passes agree.
+  - Also reported: paired wins and losses between systems, and a 95% Wilson
+    interval for accuracy.
+  - This is ONE run. The run-to-run noise measured on Set B is about 4 of 51
+    verdicts (section 6).
+- **Why old vs new is not run on B2:**
+  - B2 holds only references that the v1 Matcher matched (the build left out
+    unmatched ones), so U5 cannot change anything there.
+  - Because of the 400-character rule, B2 has almost no table rows, so U1 cannot
+    change much either.
+  - Instead, an offline check compares v1-baseline and v2 on all 50 B2 rows: the
+    guessed title of each reference and the table/fragment flag. If none differ,
+    v1 and v2 give the same inputs on B2, and one run stands for both. If any
+    differ, we stop.
+
+**B2 result (one run, 2026-11-30; v2-final = tag at 1362c44).**
+
+- **Inputs:** the offline check found 0 of 50 rows where v1-baseline and v2 differ in
+  the guessed title or the table flag, so this run stands for v1 and v2 alike on B2.
+- **Run:** `evaluate.py --set b2 --multi-key --max-calls 330`, all six systems.
+  - 225 Groq requests (940 → 1165; cap 1300, not raised) and 6 external lookups;
+  - 3076 s, no 429 stops, no errors, no partial run.
+- **Tables:** [results/set_b2.md](results/set_b2.md) and
+  [analysis/out/b2_compare.txt](analysis/out/b2_compare.txt). "cannot tell" = flag,
+  pass-1 labels:
+
+  | system | B2 all 50: accuracy (95% Wilson) | B2 45 agreed: accuracy (95% Wilson) | B2 F1 (50) | Set B 51 checked: accuracy (95% Wilson) |
+  |---|---|---|---|---|
+  | existence | 0.62 (0.48–0.74) | 0.689 (0.54–0.81) | n/a | 0.569 (0.43–0.70) |
+  | abstract_only | 0.68 (0.54–0.79) | 0.644 (0.50–0.77) | 0.704 | 0.706 (0.57–0.81) |
+  | no_critic | 0.62 (0.48–0.74) | 0.60 (0.46–0.73) | 0.654 | 0.843 (0.72–0.92) |
+  | full | 0.60 (0.46–0.72) | 0.578 (0.43–0.71) | 0.63 | 0.784 (0.65–0.88) |
+  | meaning_only | 0.58 (0.44–0.71) | 0.556 (0.41–0.69) | 0.632 | 0.647 (0.51–0.76) |
+  | keyword_only | 0.62 (0.48–0.74) | 0.60 (0.46–0.73) | 0.642 | 0.725 (0.59–0.83) |
+
+- **What it shows (measured):**
+  - On B2, no_critic is NOT better than "existence", which never flags: 0.62 vs
+    0.62, with 18 wins and 18 losses between them.
+  - Its "cannot tell" rate is 72%, while the pass-1 labels have 38% "cannot tell".
+    No_critic has 19 wrong rows; 18 of them are "cannot tell" where BOTH label
+    passes say "supported". Recall is high (0.947) and precision low (0.50).
+  - Against no_critic: abstract_only wins 4 and loses 1, full wins 0 and loses 1,
+    meaning_only 0 and 2, keyword_only 3 and 3. All are within the noise of about
+    4/51.
+  - Same passages as the labellers: no_critic 50/50, full 24/50, meaning_only 11/50,
+    abstract_only 5/50, keyword_only 5/50.
+  - The Set B and B2 intervals for no_critic do not overlap (0.72–0.92 vs
+    0.48–0.74). The Set B score did not carry over.
+- **A reading, not verified:**
+  - 7 of the 18 misses are tool, method or component citations by their pass-1 note
+    (AdamW, Optuna, ESPnet, TF-IDF, BERT, HuBERT, Whisper). There the labeller judged
+    only the cited part, while the Judge judged the whole sentence. 10 of the 18 are
+    marked unsure in pass 1.
+  - This is the scope problem that J2 (U3b) was meant to address. J2 was not adopted
+    on Set B (net 0), and nothing is changed after this run.
+  - The labels are AI labels on B2, and the same AI wrote the system's design notes,
+    so a human check is the next honest step.
+- **One run only;** the Set B noise is about 4/51 verdicts.

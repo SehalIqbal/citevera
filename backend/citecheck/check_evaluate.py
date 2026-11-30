@@ -369,6 +369,39 @@ def check_prompt_variant_and_names() -> None:
     assert evaluate.variant_name(args(rerun_v1=True)) == "rerun_v1"
 
 
+def check_set_b2_report() -> None:
+    """--set b2: read like Set B with its own name, the label note says two AI passes
+    and their agreement, and the agreed-rows tables use only rows where both passes
+    agree. Fakes only (no Groq, temporary cache)."""
+    import csv
+    rows = set_b_rows(["supported", "cannot tell", "supported", "cannot tell"])
+    rows[1]["label_person_2"], rows[2]["label_person_2"] = "cannot tell", "cannot tell"
+    rows[0]["label_person_2"], rows[3]["label_person_2"] = "supported", "supported"
+    folder = Path(tempfile.mkdtemp())
+    with open(folder / "b2.csv", "w", encoding="utf-8", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+    read, name = evaluate.read_set_b(folder / "b2.csv", name="set_b2")
+    assert name == "set_b2" and len(read) == 4
+
+    def action():
+        calls = []
+        services = fake_services(calls)
+        services["match"] = lambda record: (setattr(record, "matched_paper", MatchedPaper(
+            title="TEST paper " + record.reference_text.split()[-1].strip("."))) or record)
+        services["abstract"] = lambda paper: "First TEST sentence."
+        result = evaluate.evaluate(read, ["no_critic"], services, max_calls=100)
+        return evaluate.report(read, result, "set_b2")
+    text = with_temp_state(action)
+    assert "Set B2 labels are AI labels: two separate AI passes" in text, text
+    assert "agreement 2/4. No human check has been done." in text, text
+    # Agreed rows: B101 (cannot tell / cannot tell) and B013 (table row, not checked)
+    assert "### rows where both label passes agree (2 of 4)" in text, text
+    assert "| no_critic | 1 | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 0.0 | 0 |" in text, text
+    assert "Note: Set B2 has 0 'contradicted' rows" in text
+
+
 CHECKS = [
     ("metrics on a tiny table with known answers (and zero division)", check_metrics_known_answers),
     ("Set A subsets: a_claims_v2, a_claims_both, --no-pilot", check_set_a_subsets),
@@ -382,6 +415,7 @@ CHECKS = [
      check_judge_effort_run),
     ("U3b: prompt variant is a process setting; variant run names",
      check_prompt_variant_and_names),
+    ("--set b2: own name, two-pass label note, agreed-rows tables", check_set_b2_report),
 ]
 
 
