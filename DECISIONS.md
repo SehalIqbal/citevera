@@ -765,3 +765,38 @@ both versions exist would help; not done.
   semanticscholar was stopped, give-ups 3). The external cap was raised 1331 → 1700.
   External use went 928 → 1077. Semantic Scholar was stopped again during the run
   (rate limit, no key).
+
+## U5: titles in references without quotes (2026-11-30)
+
+- **New rules in matcher.guess_title**, tried after the quoted-title rule and before
+  the older rules, each with a comment:
+  - `springer_title`: "Authors: Title. In: Venue (Year)". The authors must end with
+    an initial or be one short name.
+  - `name_list_title`: CEUR / Elsevier "A. Name, B. Name, Title, in: …". The title
+    ends at ", in:", a venue word or a year after a comma. The lookahead stops the
+    name list from ending one name early: the next text may not be "and", "&", an
+    initial, or a "First Last," name.
+  - an APA year in brackets right after an initial, at any position: long author
+    lists.
+- The thresholds (0.80) are unchanged. The held-out references and the 2307.00610
+  titles are not in the rules.
+- **Plan and pass rule** were fixed before the code change (UPGRADE_PLAN.md
+  section 8).
+- **Data:** benchmark/build_u5_refs.py writes benchmark/u5_dev.csv (15 natural
+  2307.00610 references + 30 synthetic REAL references × 3 styles) and
+  benchmark/u5_heldout.csv (the other 20 usable Set B references, seed 32, × 3
+  styles). Measured with benchmark/analysis/u5_measure.py (Matcher only).
+- **Result:** held-out right match 67% → 100% (+33 points; rule ≥ +15), 0 lost →
+  PASSED. Dev 52% → 89%. The safety checks hold: synthetic unchanged, Set B
+  unchanged, all checks pass.
+- **Product note** (verdicts unchanged): when the best-fitting title is ≥ 0.80 but
+  the match is not accepted, add "found a paper with this title in <source>
+  ('<title>', <year>), but the first author [and the year] … does not fit; please
+  check the reference".
+  - `choose` returns that candidate as "near" (the highest title similarity), and
+    `search_titles` keeps the best one over all sources.
+  - Note: a wrong YEAR alone with the right author scores 0.85 and is still accepted,
+    with the older "year differs" note.
+- **Budget:** the semanticscholar stop flag was cleared, and it was stopped again
+  during the baseline (rate limit, no key). The external cap stayed at 1700;
+  external use went 1077 → 1174.

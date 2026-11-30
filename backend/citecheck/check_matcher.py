@@ -69,6 +69,53 @@ def check_guess_title() -> None:
     assert matcher.entry_year(ENTRY) == 2020
 
 
+def check_guess_title_without_quotes() -> None:
+    """U5: Springer, APA with a long author list, CEUR "A. Name, Title, in:", and the
+    unquoted "and" style still right. TEST TEXT, made up."""
+    many = ", ".join(f"Test{n}, A." for n in range(40))          # a very long author list
+    cases = {
+        "Example, A., Test, B.: A TEST method for checking citations. In: Test Venue (2020)":
+            "A TEST method for checking citations",
+        "TESTorg: TEST report: a model card for nothing. In: arXiv (2023)":
+            "TEST report: a model card for nothing",
+        f"{many}, & Last, Z. (2021). A TEST title after many authors. Test Journal.":
+            "A TEST title after many authors",
+        "[4] A. Example, B. Q. Test, G. Da Test Name, The TEST lab: one, two, and three, in: "
+        "C. Editor (Eds.), Test Notes, 2023.": "The TEST lab: one, two, and three",
+        "[5] D. P. Test, J. Example, TEST: A method for stochastic testing, 2017. arXiv:0000.00000.":
+            "TEST: A method for stochastic testing",
+        "[6] N. Test, F. Example, Toward TEST checking: Detecting TEST claims, Proceedings of "
+        "the Test Conference, 2017.": "Toward TEST checking: Detecting TEST claims",
+        "[7] A. Test, B. Example, and C. Last. An unquoted TEST title. Test Venue, 2020.":
+            "An unquoted TEST title",
+        "[8] Z. Changed, Bob Example, Carl Test, and Dora Last. A TEST title. Venue, 2018.":
+            "A TEST title",
+    }
+    for entry, expected in cases.items():
+        assert matcher.guess_title(entry) == expected, (entry, matcher.guess_title(entry))
+
+
+def check_title_found_note() -> None:
+    """U5 product note: the title fits but the author and year do not -> the verdict
+    stays "could not verify", with a clear note. A plain miss gets no such note."""
+    impostor = work("A TEST method for checking citations", ["Zed Other"], 1990)
+    result = matcher.match_record(record(ENTRY), fake_search([impostor]))
+    assert result.verdict == "could not verify" and result.matched_paper is None
+    note = next(n for n in result.notes if n.startswith("found a paper with this title"))
+    assert "'A TEST method for checking citations', 1990" in note, note
+    assert "the first author and the year in the reference do not fit" in note, note
+    # Right year, wrong author: 0.75 < 0.80, not accepted. (A wrong year with the
+    # right author scores 0.85 and IS accepted, with the older "year differs" note.)
+    author_only = work("A TEST method for checking citations", ["Zed Other"], 2020)
+    result = matcher.match_record(record(ENTRY), fake_search([author_only]))
+    assert result.verdict == "could not verify"
+    assert any("but the first author in the reference does not fit" in n
+               for n in result.notes), result.notes
+    other = work("A completely different TEST paper about cooking", ["Anna Example"], 2020)
+    result = matcher.match_record(record(ENTRY), fake_search([other]))
+    assert not any(n.startswith("found a paper with this title") for n in result.notes)
+
+
 def check_good_match() -> None:
     good = work("A TEST method for checking citations", ["Anna Example", "Bob Test"], 2020,
                 doi="https://doi.org/10.0000/test")
@@ -231,6 +278,9 @@ def check_semantic_scholar_order() -> None:
 
 CHECKS = [
     ("title, author and year are read from entries", check_guess_title),
+    ("U5: titles without quotes (Springer, long APA, CEUR, unquoted)",
+     check_guess_title_without_quotes),
+    ("U5: clear note when the title fits but author or year do not", check_title_found_note),
     ("good match is accepted", check_good_match),
     ("wrong match is rejected", check_wrong_match_rejected),
     ("two different close papers = ambiguous", check_ambiguous),

@@ -1,0 +1,26 @@
+== dev / after: external lookups 4
+| group | n | title found | matched | right match |
+|---|---|---|---|---|
+| natural (2307.00610) | 15 | 15 (100%) | 12 (80%) | 11 (73%) |
+| unquoted | 30 | 30 (100%) | 28 (93%) | 28 (93%) |
+| apa | 30 | 28 (93%) | 28 (93%) | 28 (93%) |
+| springer | 30 | 30 (100%) | 26 (87%) | 26 (87%) |
+| ALL | 105 | 103 (98%) | 94 (90%) | 93 (89%) |
+matched before, not now (0): []
+matched before, now another paper (0): []
+== setb / after: external lookups 0
+| group | n | title found | matched | right match |
+|---|---|---|---|---|
+| Set B | 53 | 53 (100%) | 51 (96%) | 49 (92%) |
+| ALL | 53 | 53 (100%) | 51 (96%) | 49 (92%) |
+matched before, not now (0): []
+matched before, now another paper (0): []
+== heldout / after: external lookups 0
+| group | n | title found | matched | right match |
+|---|---|---|---|---|
+| unquoted | 20 | 20 (100%) | 20 (100%) | 20 (100%) |
+| apa | 20 | 20 (100%) | 20 (100%) | 20 (100%) |
+| springer | 20 | 20 (100%) | 20 (100%) | 20 (100%) |
+| ALL | 60 | 60 (100%) | 60 (100%) | 60 (100%) |
+matched before, not now (0): []
+matched before, now another paper (0): []

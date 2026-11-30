@@ -1,0 +1,61 @@
+id,group,title_guessed,matched,title_found,right,status,notes
+H001,unquoted,Alignment of language agents,yes,Alignment of Language Agents,yes,matched,
+H002,apa,Alignment of language agents,yes,Alignment of Language Agents,yes,matched,
+H003,springer,,no,,no,found,could not find a title in the reference entry
+H004,unquoted,Walking down the memory maze: Beyond context limit through interactive reading,yes,Walking Down the Memory Maze: Beyond Context Limit through Interactive Reading,yes,matched,
+H005,apa,Walking down the memory maze: Beyond context limit through interactive reading,yes,Walking Down the Memory Maze: Beyond Context Limit through Interactive Reading,yes,matched,
+H006,springer,,no,,no,found,could not find a title in the reference entry
+H007,unquoted,Reasoning on graphs: Faithful and interpretable large language model reasoning,yes,Reasoning on Graphs: Faithful and Interpretable Large Language Model Reasoning,yes,matched,
+H008,apa,Reasoning on graphs: Faithful and interpretable large language model reasoning,yes,Reasoning on Graphs: Faithful and Interpretable Large Language Model Reasoning,yes,matched,
+H009,springer,,no,,no,found,could not find a title in the reference entry
+H010,unquoted,Plug and play language models: A simple approach to controlled text generation,yes,Plug and Play Language Models: A Simple Approach to Controlled Text Generation,yes,matched,
+H011,apa,Plug and play language models: A simple approach to controlled text generation,yes,Plug and Play Language Models: A Simple Approach to Controlled Text Generation,yes,matched,
+H012,springer,"In: 8th International Conference on Learning Representations, ICLR , Addis Ababa, Ethiopia, April 26-30,",no,,no,found,"matcher: semanticscholar: NOT RUN (semanticscholar was stopped after repeated rate limits) | no paper in openalex, crossref, arxiv matches well enough (best score 0.28, needed 0.8; searched for: 'In: 8th International Conference on Learning Representations, ICLR , Addis Ababa')"
+H013,unquoted,A systematic evaluation of large language models of code,yes,A systematic evaluation of large language models of code,yes,matched,openalex has 2 versions of this paper; used the one that fits the reference best
+H014,apa,A systematic evaluation of large language models of code,yes,A systematic evaluation of large language models of code,yes,matched,openalex has 2 versions of this paper; used the one that fits the reference best
+H015,springer,,no,,no,found,could not find a title in the reference entry
+H016,unquoted,Mamba: Linear-time sequence modeling with selective state spaces,yes,Mamba: Linear-Time Sequence Modeling with Selective State Spaces,yes,matched,
+H017,apa,Mamba: Linear-time sequence modeling with selective state spaces,yes,Mamba: Linear-Time Sequence Modeling with Selective State Spaces,yes,matched,
+H018,springer,,no,,no,found,could not find a title in the reference entry
+H019,unquoted,Empirical evaluation of gated recurrent neural networks on sequence modeling,yes,Empirical Evaluation of Gated Recurrent Neural Networks on Sequence Modeling,yes,matched,
+H020,apa,Empirical evaluation of gated recurrent neural networks on sequence modeling,yes,Empirical Evaluation of Gated Recurrent Neural Networks on Sequence Modeling,yes,matched,
+H021,springer,,no,,no,found,could not find a title in the reference entry
+H022,unquoted,Calibrate before use: Improving few-shot performance of language models,yes,Calibrate Before Use: Improving Few-Shot Performance of Language Models,yes,matched,
+H023,apa,Calibrate before use: Improving few-shot performance of language models,yes,Calibrate Before Use: Improving Few-Shot Performance of Language Models,yes,matched,
+H024,springer,"In: Marina Meila and Tong Zhang (eds.), Proceedings of the 38th International Conference on Machine Learning, ICML , 18-24 July , Virtual Event, volume 139 of Proceedings of Machine Learning Research, pp",no,,no,found,"matcher: semanticscholar: NOT RUN (semanticscholar was stopped after repeated rate limits) | no paper in openalex, crossref, arxiv matches well enough (best score 0.33, needed 0.8; searched for: 'In: Marina Meila and Tong Zhang (eds.), Proceedings of the 38th International Co')"
+H025,unquoted,Learning to filter context for retrieval-augmented generation,yes,Learning to Filter Context for Retrieval-Augmented Generation,yes,matched,
+H026,apa,Learning to filter context for retrieval-augmented generation,yes,Learning to Filter Context for Retrieval-Augmented Generation,yes,matched,
+H027,springer,,no,,no,found,could not find a title in the reference entry
+H028,unquoted,Least-to-most prompting enables complex reasoning in large language models,yes,Least-to-Most Prompting Enables Complex Reasoning in Large Language Models,yes,matched,
+H029,apa,Least-to-most prompting enables complex reasoning in large language models,yes,Least-to-Most Prompting Enables Complex Reasoning in Large Language Models,yes,matched,
+H030,springer,,no,,no,found,could not find a title in the reference entry
+H031,unquoted,Constitutional AI: harmlessness from AI feedback,yes,Constitutional AI: Harmlessness from AI Feedback,yes,matched,
+H032,apa,Constitutional AI: harmlessness from AI feedback,yes,Constitutional AI: Harmlessness from AI Feedback,yes,matched,"matched paper: year differs by more than one, or is unknown"
+H033,springer,"In: CoRR, vol",no,,no,found,"matcher: semanticscholar: NOT RUN (semanticscholar was stopped after repeated rate limits) | no paper in openalex, crossref, arxiv matches well enough (best score 0.33, needed 0.8; searched for: 'In: CoRR, vol')"
+H034,unquoted,Ul2: Unifying language learning paradigms,yes,UL2: Unifying Language Learning Paradigms,yes,matched,
+H035,apa,Ul2: Unifying language learning paradigms,yes,UL2: Unifying Language Learning Paradigms,yes,matched,
+H036,springer,,no,,no,found,could not find a title in the reference entry
+H037,unquoted,Fine-tuning language models from human preferences,yes,Fine-Tuning Language Models from Human Preferences,yes,matched,
+H038,apa,Fine-tuning language models from human preferences,yes,Fine-Tuning Language Models from Human Preferences,yes,matched,
+H039,springer,,no,,no,found,could not find a title in the reference entry
+H040,unquoted,Maximizing parallelism in distributed training for huge neural networks,yes,Maximizing Parallelism in Distributed Training for Huge Neural Networks,yes,matched,
+H041,apa,Maximizing parallelism in distributed training for huge neural networks,yes,Maximizing Parallelism in Distributed Training for Huge Neural Networks,yes,matched,
+H042,springer,,no,,no,found,could not find a title in the reference entry
+H043,unquoted,A survey on large language models for recommendation,yes,A survey on large language models for recommendation,yes,matched,
+H044,apa,A survey on large language models for recommendation,yes,A survey on large language models for recommendation,yes,matched,
+H045,springer,,no,,no,found,could not find a title in the reference entry
+H046,unquoted,Simple synthetic data reduces sycophancy in large language models,yes,Simple synthetic data reduces sycophancy in large language models,yes,matched,
+H047,apa,Simple synthetic data reduces sycophancy in large language models,yes,Simple synthetic data reduces sycophancy in large language models,yes,matched,
+H048,springer,,no,,no,found,could not find a title in the reference entry
+H049,unquoted,Complexity-based prompting for multi-step reasoning,yes,Complexity-Based Prompting for Multi-Step Reasoning,yes,matched,
+H050,apa,Complexity-based prompting for multi-step reasoning,yes,Complexity-Based Prompting for Multi-Step Reasoning,yes,matched,
+H051,springer,,no,,no,found,could not find a title in the reference entry
+H052,unquoted,Finetuned language models are zero-shot learners,yes,Finetuned Language Models Are Zero-Shot Learners,yes,matched,
+H053,apa,Finetuned language models are zero-shot learners,yes,Finetuned Language Models Are Zero-Shot Learners,yes,matched,
+H054,springer,,no,,no,found,could not find a title in the reference entry
+H055,unquoted,Voyager: An open-ended embodied agent with large language models,yes,Voyager: An Open-Ended Embodied Agent with Large Language Models,yes,matched,
+H056,apa,Voyager: An open-ended embodied agent with large language models,yes,Voyager: An Open-Ended Embodied Agent with Large Language Models,yes,matched,
+H057,springer,,no,,no,found,could not find a title in the reference entry
+H058,unquoted,Scaling llm test-time compute optimally can be more effective than scaling model parameters,yes,Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters,yes,matched,
+H059,apa,Scaling llm test-time compute optimally can be more effective than scaling model parameters,yes,Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters,yes,matched,
+H060,springer,,no,,no,found,could not find a title in the reference entry

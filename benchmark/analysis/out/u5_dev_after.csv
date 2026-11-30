@@ -1,0 +1,106 @@
+id,group,title_guessed,matched,title_found,right,status,notes
+N001,natural (2307.00610),"The clef-2023 checkthat! lab: Checkworthiness, subjectivity, political bias, factuality, and authority",yes,"The CLEF-2023 CheckThat! Lab: Checkworthiness, Subjectivity, Political Bias, Factuality, and Authority",yes,matched,"matched paper: year differs by more than one, or is unknown"
+N002,natural (2307.00610),Toward automated fact-checking: Detecting check-worthy factual claims by claimbuster,yes,Toward Automated Fact-Checking: Detecting Check-worthy Factual Claims by ClaimBuster,yes,matched,
+N003,natural (2307.00610),A context-aware approach for detecting worth-checking claims in political debates,yes,A Context-Aware Approach for Detecting Worth-Checking Claims in Political Debates,yes,matched,"matched paper: year differs by more than one, or is unknown"
+N004,natural (2307.00610),The copenhagen team participation in the check-worthiness task of the competition of automatic identification and verification of claims in political debates of the clef-2018 checkthat! lab,yes,The Copenhagen Team Participation in the Check-Worthiness Task of the Competition of Automatic Identification and Verification of Claims in Political Debates of the CLEF-2018 CheckThat! Lab.,yes,matched,
+N005,natural (2307.00610),Neural weakly supervised fact checkworthiness detection with contrastive sampling-based ranking loss,yes,Neural Weakly Supervised Fact Check-Worthiness Detection with Contrastive Sampling-Based Ranking Loss.,no,matched,
+N006,natural (2307.00610),Nlp&ir@uned at checkthat! 2021: Checkworthiness estimation and fake news detection using transformer models,no,,no,found,"matcher: semanticscholar: NOT RUN (semanticscholar was stopped after repeated rate limits) | no paper in openalex, crossref, arxiv matches well enough (best score 0.34, needed 0.8; searched for: 'Nlp&ir@uned at checkthat! 2021: Checkworthiness estimation and fake news detecti')"
+N007,natural (2307.00610),AI rational at checkthat!-2022: Using transformer models for tweet classification,yes,AI Rational at CheckThat! 2022: Using transformer models for tweet classification,yes,matched,"matched paper: year differs by more than one, or is unknown"
+N008,natural (2307.00610),Logically at factify 2022: Multimodal fact verfication,no,,no,found,"matcher: semanticscholar: NOT RUN (semanticscholar was stopped after repeated rate limits) | no paper in openalex, crossref, arxiv matches well enough (best score 0.54, needed 0.8; searched for: 'Logically at factify 2022: Multimodal fact verfication')"
+N009,natural (2307.00610),pysentimiento: A python toolkit for sentiment analysis and socialnlp tasks,no,,no,found,"matcher: semanticscholar: NOT RUN (semanticscholar was stopped after repeated rate limits) | found a paper with this title in crossref ('pysentimiento: A Python Toolkit for Opinion Mining and Social NLP tasks', 2023), but the year in the reference does not fit; please check the reference | no paper in openalex, crossref, arxiv matches well enough (best score 0.75, needed 0.8; searched for: 'pysentimiento: A python toolkit for sentiment analysis and socialnlp tasks')"
+N010,natural (2307.00610),Bert: Pre-training of deep bidirectional transformers for language understanding,yes,BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding,yes,matched,openalex has 2 versions of this paper; used the one that fits the reference best
+N011,natural (2307.00610),Adam: A method for stochastic optimization,yes,Adam: A Method for Stochastic Optimization,yes,matched,"openalex has 2 versions of this paper; used the one that fits the reference best | matched paper: year differs by more than one, or is unknown"
+N012,natural (2307.00610),An image is worth 16x16 words: Transformers for image recognition at scale,yes,An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale,yes,matched,openalex has 2 versions of this paper; used the one that fits the reference best
+N013,natural (2307.00610),Efficientnet: Rethinking model scaling for convolutional neural networks,yes,EfficientNet: Rethinking Model Scaling for Convolutional Neural Networks,yes,matched,
+N014,natural (2307.00610),An end-to-end trainable neural network for image-based sequence recognition and its application to scene text recognition,yes,An End-to-End Trainable Neural Network for Image-Based Sequence Recognition and Its Application to Scene Text Recognition,yes,matched,
+N015,natural (2307.00610),Cross-lingual language model pretraining,yes,Cross-lingual Language Model Pretraining,yes,matched,
+D001,unquoted,Deepseek-r1: Incentivizing reasoning capability in llms via reinforcement learning,no,,no,found,"matcher: semanticscholar: NOT RUN (semanticscholar was stopped after repeated rate limits) | found a paper with this title in arxiv ('DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning', 2025), but the first author in the reference does not fit; please check the reference | no paper in openalex, crossref, arxiv matches well enough (best score 0.75, needed 0.8; searched for: 'Deepseek-r1: Incentivizing reasoning capability in llms via reinforcement learni')"
+D002,apa,Deepseek-r1: Incentivizing reasoning capability in llms via reinforcement learning,yes,DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning,yes,matched,
+D003,springer,Deepseek-r1: Incentivizing reasoning capability in llms via reinforcement learning,no,,no,found,"matcher: semanticscholar: NOT RUN (semanticscholar was stopped after repeated rate limits) | found a paper with this title in arxiv ('DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning', 2025), but the first author in the reference does not fit; please check the reference | no paper in openalex, crossref, arxiv matches well enough (best score 0.75, needed 0.8; searched for: 'Deepseek-r1: Incentivizing reasoning capability in llms via reinforcement learni')"
+D004,unquoted,Scaling laws of rope-based extrapolation,yes,Scaling Laws of RoPE-based Extrapolation,yes,matched,
+D005,apa,Scaling laws of rope-based extrapolation,yes,Scaling Laws of RoPE-based Extrapolation,yes,matched,
+D006,springer,Scaling laws of rope-based extrapolation,yes,Scaling Laws of RoPE-based Extrapolation,yes,matched,
+D007,unquoted,Automatic chain of thought prompting in large language models,yes,Automatic Chain of Thought Prompting in Large Language Models,yes,matched,
+D008,apa,Automatic chain of thought prompting in large language models,yes,Automatic Chain of Thought Prompting in Large Language Models,yes,matched,
+D009,springer,Automatic chain of thought prompting in large language models,yes,Automatic Chain of Thought Prompting in Large Language Models,yes,matched,
+D010,unquoted,Scaling laws for neural language models,yes,Scaling Laws for Neural Language Models,yes,matched,
+D011,apa,Scaling laws for neural language models,yes,Scaling Laws for Neural Language Models,yes,matched,
+D012,springer,Scaling laws for neural language models,yes,Scaling Laws for Neural Language Models,yes,matched,
+D013,unquoted,Diverse beam search for improved description of complex scenes,yes,Diverse Beam Search for Improved Description of Complex Scenes,yes,matched,
+D014,apa,Diverse beam search for improved description of complex scenes,yes,Diverse Beam Search for Improved Description of Complex Scenes,yes,matched,
+D015,springer,Diverse beam search for improved description of complex scenes,yes,Diverse Beam Search for Improved Description of Complex Scenes,yes,matched,
+D016,unquoted,The flan collection: Designing data and methods for effective instruction tuning,yes,The Flan Collection: Designing Data and Methods for Effective Instruction Tuning,yes,matched,
+D017,apa,The flan collection: Designing data and methods for effective instruction tuning,yes,The Flan Collection: Designing Data and Methods for Effective Instruction Tuning,yes,matched,
+D018,springer,The flan collection: Designing data and methods for effective instruction tuning,yes,The Flan Collection: Designing Data and Methods for Effective Instruction Tuning,yes,matched,
+D019,unquoted,Multitask prompted training enables zero-shot task generalization,yes,Multitask Prompted Training Enables Zero-Shot Task Generalization,yes,matched,
+D020,apa,Multitask prompted training enables zero-shot task generalization,yes,Multitask Prompted Training Enables Zero-Shot Task Generalization,yes,matched,"matched paper: year differs by more than one, or is unknown"
+D021,springer,Multitask prompted training enables zero-shot task generalization,yes,Multitask Prompted Training Enables Zero-Shot Task Generalization,yes,matched,"matched paper: year differs by more than one, or is unknown"
+D022,unquoted,Starcoder: may the source be with you,yes,StarCoder: may the source be with you!,yes,matched,
+D023,apa,,no,,no,found,could not find a title in the reference entry
+D024,springer,"In: !” CoRR, vol",no,,no,found,"matcher: semanticscholar: NOT RUN (semanticscholar was stopped after repeated rate limits) | no paper in openalex, crossref, arxiv matches well enough (best score 0.33, needed 0.8; searched for: 'In: !” CoRR, vol')"
+D025,unquoted,Lora: Low-rank adaptation of large language models,yes,LoRA: Low-Rank Adaptation of Large Language Models,yes,matched,
+D026,apa,Lora: Low-rank adaptation of large language models,yes,LoRA: Low-Rank Adaptation of Large Language Models,yes,matched,
+D027,springer,Lora: Low-rank adaptation of large language models,yes,LoRA: Low-Rank Adaptation of Large Language Models,yes,matched,
+D028,unquoted,BLOOM: A 176b-parameter open-access multilingual language model,yes,BLOOM: A 176B-Parameter Open-Access Multilingual Language Model,yes,matched,
+D029,apa,,no,,no,found,could not find a title in the reference entry
+D030,springer,"In: CoRR, vol",no,,no,found,"matcher: semanticscholar: NOT RUN (semanticscholar was stopped after repeated rate limits) | no paper in openalex, crossref, arxiv matches well enough (best score 0.33, needed 0.8; searched for: 'In: CoRR, vol')"
+D031,unquoted,Lamda: Language models for dialog applications,yes,LaMDA: Language Models for Dialog Applications,yes,matched,
+D032,apa,Lamda: Language models for dialog applications,yes,LaMDA: Language Models for Dialog Applications,yes,matched,"matched paper: year differs by more than one, or is unknown"
+D033,springer,Lamda: Language models for dialog applications,yes,LaMDA: Language Models for Dialog Applications,yes,matched,"matched paper: year differs by more than one, or is unknown"
+D034,unquoted,Scaling instruction-finetuned language models,yes,Scaling Instruction-Finetuned Language Models,yes,matched,
+D035,apa,Scaling instruction-finetuned language models,yes,Scaling Instruction-Finetuned Language Models,yes,matched,"matched paper: year differs by more than one, or is unknown"
+D036,springer,Scaling instruction-finetuned language models,yes,Scaling Instruction-Finetuned Language Models,yes,matched,"matched paper: year differs by more than one, or is unknown"
+D037,unquoted,Big bird: Transformers for longer sequences,yes,Big Bird: Transformers for Longer Sequences,yes,matched,
+D038,apa,Big bird: Transformers for longer sequences,yes,Big Bird: Transformers for Longer Sequences,yes,matched,
+D039,springer,Big bird: Transformers for longer sequences,yes,Big Bird: Transformers for Longer Sequences,yes,matched,"matched paper: year differs by more than one, or is unknown"
+D040,unquoted,Training compute-optimal large language models,yes,Training Compute-Optimal Large Language Models,yes,matched,
+D041,apa,Training compute-optimal large language models,yes,Training Compute-Optimal Large Language Models,yes,matched,"matched paper: year differs by more than one, or is unknown"
+D042,springer,Training compute-optimal large language models,yes,Training Compute-Optimal Large Language Models,yes,matched,"matched paper: year differs by more than one, or is unknown"
+D043,unquoted,Delving deep into rectifiers: Surpassing human-level performance on imagenet classification,yes,Delving Deep into Rectifiers: Surpassing Human-Level Performance on ImageNet Classification,yes,matched,
+D044,apa,Delving deep into rectifiers: Surpassing human-level performance on imagenet classification,yes,Delving Deep into Rectifiers: Surpassing Human-Level Performance on ImageNet Classification,yes,matched,
+D045,springer,Delving deep into rectifiers: Surpassing human-level performance on imagenet classification,yes,Delving Deep into Rectifiers: Surpassing Human-Level Performance on ImageNet Classification,yes,matched,
+D046,unquoted,Dense text retrieval based on pretrained language models: A survey,yes,Dense Text Retrieval Based on Pretrained Language Models: A Survey,yes,matched,
+D047,apa,Dense text retrieval based on pretrained language models: A survey,yes,Dense Text Retrieval Based on Pretrained Language Models: A Survey,yes,matched,
+D048,springer,Dense text retrieval based on pretrained language models: A survey,yes,Dense Text Retrieval Based on Pretrained Language Models: A Survey,yes,matched,
+D049,unquoted,Gpt-4 technical report,no,,no,found,"matcher: semanticscholar: NOT RUN (semanticscholar was stopped after repeated rate limits) | found a paper with this title in openalex ('GPT-4 Technical Report', 2023), but the first author in the reference does not fit; please check the reference | no paper in openalex, crossref, arxiv matches well enough (best score 0.75, needed 0.8; searched for: 'Gpt-4 technical report')"
+D050,apa,Gpt-4 technical report,yes,GPT-4 Technical Report,yes,matched,
+D051,springer,Gpt-4 technical report,no,,no,found,"matcher: semanticscholar: NOT RUN (semanticscholar was stopped after repeated rate limits) | found a paper with this title in openalex ('GPT-4 Technical Report', 2023), but the first author in the reference does not fit; please check the reference | no paper in openalex, crossref, arxiv matches well enough (best score 0.75, needed 0.8; searched for: 'Gpt-4 technical report')"
+D052,unquoted,End-to-end memory networks,yes,End-To-End Memory Networks,yes,matched,
+D053,apa,End-to-end memory networks,yes,End-To-End Memory Networks,yes,matched,
+D054,springer,End-to-end memory networks,yes,End-To-End Memory Networks,yes,matched,
+D055,unquoted,Kola: Carefully benchmarking world knowledge of large language models,yes,KoLA: Carefully Benchmarking World Knowledge of Large Language Models,yes,matched,
+D056,apa,Kola: Carefully benchmarking world knowledge of large language models,yes,KoLA: Carefully Benchmarking World Knowledge of Large Language Models,yes,matched,"matched paper: year differs by more than one, or is unknown"
+D057,springer,Kola: Carefully benchmarking world knowledge of large language models,yes,KoLA: Carefully Benchmarking World Knowledge of Large Language Models,yes,matched,"matched paper: year differs by more than one, or is unknown"
+D058,unquoted,Teaching language models to support answers with verified quotes,yes,Teaching language models to support answers with verified quotes,yes,matched,
+D059,apa,Teaching language models to support answers with verified quotes,yes,Teaching language models to support answers with verified quotes,yes,matched,
+D060,springer,Teaching language models to support answers with verified quotes,yes,Teaching language models to support answers with verified quotes,yes,matched,
+D061,unquoted,Understanding the difficulty of training deep feedforward neural networks,yes,Understanding the difficulty of training deep feedforward neural networks,yes,matched,
+D062,apa,Understanding the difficulty of training deep feedforward neural networks,yes,Understanding the difficulty of training deep feedforward neural networks,yes,matched,
+D063,springer,Understanding the difficulty of training deep feedforward neural networks,yes,Understanding the difficulty of training deep feedforward neural networks,yes,matched,
+D064,unquoted,Network in network,yes,Network In Network,yes,matched,
+D065,apa,Network in network,yes,Network In Network,yes,matched,
+D066,springer,Network in network,yes,Network In Network,yes,matched,
+D067,unquoted,The pile: An 800gb dataset of diverse text for language modeling,yes,The Pile: An 800GB Dataset of Diverse Text for Language Modeling,yes,matched,
+D068,apa,The pile: An 800gb dataset of diverse text for language modeling,yes,The Pile: An 800GB Dataset of Diverse Text for Language Modeling,yes,matched,
+D069,springer,The pile: An 800gb dataset of diverse text for language modeling,yes,The Pile: An 800GB Dataset of Diverse Text for Language Modeling,yes,matched,
+D070,unquoted,Take a step back: Evoking reasoning via abstraction in large language models,yes,Take a Step Back: Evoking Reasoning via Abstraction in Large Language Models,yes,matched,
+D071,apa,Take a step back: Evoking reasoning via abstraction in large language models,yes,Take a Step Back: Evoking Reasoning via Abstraction in Large Language Models,yes,matched,
+D072,springer,Take a step back: Evoking reasoning via abstraction in large language models,yes,Take a Step Back: Evoking Reasoning via Abstraction in Large Language Models,yes,matched,
+D073,unquoted,Recommendation as instruction following: A large language model empowered recommendation approach,yes,Recommendation as Instruction Following: A Large Language Model Empowered Recommendation Approach,yes,matched,"openalex has 2 versions of this paper; used the one that fits the reference best | matched paper: year differs by more than one, or is unknown"
+D074,apa,Recommendation as instruction following: A large language model empowered recommendation approach,yes,Recommendation as Instruction Following: A Large Language Model Empowered Recommendation Approach,yes,matched,"openalex has 2 versions of this paper; used the one that fits the reference best | matched paper: year differs by more than one, or is unknown"
+D075,springer,Recommendation as instruction following: A large language model empowered recommendation approach,yes,Recommendation as Instruction Following: A Large Language Model Empowered Recommendation Approach,yes,matched,"openalex has 2 versions of this paper; used the one that fits the reference best | matched paper: year differs by more than one, or is unknown"
+D076,unquoted,Webgpt: Browser-assisted question-answering with human feedback,yes,WebGPT: Browser-assisted question-answering with human feedback,yes,matched,
+D077,apa,Webgpt: Browser-assisted question-answering with human feedback,yes,WebGPT: Browser-assisted question-answering with human feedback,yes,matched,
+D078,springer,Webgpt: Browser-assisted question-answering with human feedback,yes,WebGPT: Browser-assisted question-answering with human feedback,yes,matched,"matched paper: year differs by more than one, or is unknown"
+D079,unquoted,Instructretro: Instruction tuning post retrieval-augmented pretraining,yes,InstructRetro: Instruction Tuning post Retrieval-Augmented Pretraining,yes,matched,
+D080,apa,Instructretro: Instruction tuning post retrieval-augmented pretraining,yes,InstructRetro: Instruction Tuning post Retrieval-Augmented Pretraining,yes,matched,
+D081,springer,Instructretro: Instruction tuning post retrieval-augmented pretraining,yes,InstructRetro: Instruction Tuning post Retrieval-Augmented Pretraining,yes,matched,
+D082,unquoted,Evaluating large language models trained on code,yes,Evaluating Large Language Models Trained on Code,yes,matched,
+D083,apa,Evaluating large language models trained on code,yes,Evaluating Large Language Models Trained on Code,yes,matched,"matched paper: year differs by more than one, or is unknown"
+D084,springer,Evaluating large language models trained on code,yes,Evaluating Large Language Models Trained on Code,yes,matched,"matched paper: year differs by more than one, or is unknown"
+D085,unquoted,Language models are multilingual chain-of-thought reasoners,yes,Language Models are Multilingual Chain-of-Thought Reasoners,yes,matched,
+D086,apa,Language models are multilingual chain-of-thought reasoners,yes,Language Models are Multilingual Chain-of-Thought Reasoners,yes,matched,
+D087,springer,Language models are multilingual chain-of-thought reasoners,yes,Language Models are Multilingual Chain-of-Thought Reasoners,yes,matched,
+D088,unquoted,Dense passage retrieval for open-domain question answering,yes,Dense Passage Retrieval for Open-Domain Question Answering,yes,matched,
+D089,apa,Dense passage retrieval for open-domain question answering,yes,Dense Passage Retrieval for Open-Domain Question Answering,yes,matched,
+D090,springer,Dense passage retrieval for open-domain question answering,yes,Dense Passage Retrieval for Open-Domain Question Answering,yes,matched,

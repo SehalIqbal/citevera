@@ -38,6 +38,28 @@ INITIALS_AUTHORS = re.compile(r"^.*?[A-Z]\.(?:\s*[A-Z]\.)*(?=\s+[A-Z0-9][a-z0-9]
 # Split after . ? ! but not after a one-letter initial like "N."
 PIECE_END = re.compile(r"(?<=[.?!])(?<!\b[A-Z]\.)\s+")
 
+# U5 patterns for references written WITHOUT quotes around the title.
+# Springer: "Liu, X., Lin, D.: Title. In: Venue (2023)": ends with the year in brackets.
+SPRINGER_END = re.compile(rf"\({YEAR}[a-z]?\)\.?\s*$")
+# APA: "... Lin, D. (2023). Title. Venue." : the year in brackets comes right after
+# an initial (the end of the author list), however long the author list is.
+APA_YEAR = re.compile(rf"(?<=[A-Z]\.)\s*\({YEAR}[a-z]?\)\.\s+")
+# One name written initials first: "A. Barrón-Cedeño", "J. M. Struss", "M.-W. Chang",
+# "G. Da San Martino". Initials, then one to three capitalised words.
+INITIALS_FIRST_NAME = r"(?:[A-Z]\.(?:-[A-Z]\.)?\s*)+[A-ZÀ-Ý][^\s,]*(?:\s+[A-ZÀ-Ý][^\s,]*){0,2}"
+# CEUR / Elsevier: "A. Name, B. Name, Title, in: Venue": a list of such names, each
+# followed by a comma, and then text that is NOT another name. The title must
+# start right there ((?=\S): the list may not give back a space), and it may not
+# be "and", "&", an initial like "D. " or a full name like "Michael Cogswell,".
+# This stops the list from ending one name early in the unquoted style
+# "A. Name, B. Name, and C. Name. Title" or in "A. Name, Bob Name, ...".
+NAME_LIST_COMMA = re.compile(rf"^(?:{INITIALS_FIRST_NAME},\s*)+(?:et al\.,\s*)?"
+                             rf"(?=\S)(?!and\b|&|[A-Z]\.(?:-[A-Z]\.)?\s|[A-Z][a-z]+\s+[A-Z][\w'’-]+,)")
+# Where the title of such a reference ends: ", in:" or ", In " or a typical venue
+# word or a year after a comma ("..., Title, Proceedings of ...", "..., Title, 2019.").
+TITLE_END_COMMA = re.compile(rf",\s+(?:in:|In\s|Proceedings|Proc\.|arXiv|CoRR|Journal|"
+                             rf"Transactions|Advances in|{YEAR}\b)")
+
 
 # ---------------------------------------------------------------------------
 # Reading the reference entry
@@ -54,12 +76,50 @@ def strip_number(entry: str) -> str:
     return re.sub(r"^\s*(?:\[\d+\]|\d+\.)\s*", "", entry)
 
 
+def springer_title(entry: str) -> str:
+    """U5, Springer style "Authors: Title. In: Venue (Year)". The authors end at the
+    first ": " and must look like authors: they END with an initial ("Lin, D.:"),
+    or they are one short name such as an organisation ("OpenAI:"). The title
+    ends at ". In: " or, without "In:", at the first sentence end."""
+    if not SPRINGER_END.search(entry) or ": " not in entry:
+        return ""
+    authors, rest = entry.split(": ", 1)
+    if not (re.search(r"\b[A-Z]\.$", authors.strip())
+            or (len(authors) <= 40 and " " not in authors.strip())):
+        return ""
+    title = rest.split(". In: ", 1)[0] if ". In: " in rest else PIECE_END.split(rest, maxsplit=1)[0]
+    return title.strip(" .")
+
+
+def name_list_title(entry: str) -> str:
+    """U5, CEUR / Elsevier style "A. Name, B. Name, Title, in: Venue" (names with
+    the initials first, all followed by commas). The title is the text after the
+    last name, up to ", in:", a venue word or a year after a comma."""
+    names = NAME_LIST_COMMA.match(entry)
+    if not names:
+        return ""
+    rest = entry[names.end():]
+    end = TITLE_END_COMMA.search(rest)
+    title = rest[:end.start()] if end else PIECE_END.split(rest, maxsplit=1)[0]
+    return title.strip(" .,")
+
+
 def guess_title(entry: str) -> str:
     """Guess the title of the cited work. Returns "" if nothing fits."""
     entry = strip_number(entry)
     quoted = QUOTED_TITLE.search(entry)
     if quoted:
         return quoted.group(1).strip()
+    # U5: styles without quotes, tried before the older rules below.
+    for rule in (springer_title, name_list_title):
+        title = rule(entry)
+        if len(title.split()) >= 2:
+            return title
+    apa = APA_YEAR.search(entry)           # U5: APA, also with very long author lists
+    if apa:
+        title = PIECE_END.split(entry[apa.end():].strip(), maxsplit=1)[0].strip(" .")
+        if len(title.split()) >= 2:
+            return title
     year_in_brackets = re.search(rf"\({YEAR}[a-z]?\)\.?\s*", entry[:300])
     if year_in_brackets:                         # "Smith, A. (2020). Title. ..."
         rest = entry[year_in_brackets.end():]
@@ -170,7 +230,12 @@ def choose(entry: str, title: str, works: list[dict]) -> dict:
     candidates.sort(key=lambda c: c["score"], reverse=True)
     good = [c for c in candidates if accepted(c)]
     if not good:
-        return {"kind": "none", "best": candidates[0]["score"] if candidates else 0}
+        # The candidate whose TITLE fits best (at least MIN_TITLE), kept for a
+        # clearer note (it was not accepted, so the author or the year is wrong).
+        fitting = [c for c in candidates if c["title"] >= MIN_TITLE]
+        near = max(fitting, key=lambda c: c["title"]) if fitting else None
+        return {"kind": "none", "best": candidates[0]["score"] if candidates else 0,
+                "near": near}
 
     best, others = good[0], good[1:]
     versions = [c for c in others if same_paper(best, c)]
@@ -267,7 +332,23 @@ def search_titles(record, entry: str, title: str, sources: list, doi_hit, state:
                             f"the title search finds another ({name}); none was taken")
             return accept(record, result, name, state["real"])
         state["best"] = max(state["best"], result["best"])
+        # Keep the best-fitting title over all sources (for the note only).
+        if result.get("near") and (not state.get("near")
+                                   or result["near"]["title"] > state["near"][1]["title"]):
+            state["near"] = (name, result["near"])
     return None
+
+
+def title_found_note(source: str, near: dict) -> str:
+    """The note for a paper whose title fits but whose first author or year does
+    not (the verdict stays "could not verify"; this only explains why)."""
+    work = near["work"]
+    wrong = [part for part, fits in (("first author", near["author"]), ("year", near["year"]))
+             if not fits]
+    return (f"found a paper with this title in {source} ({work.get('display_name', '')!r}, "
+            f"{work.get('publication_year') or 'year unknown'}), but the "
+            f"{' and the '.join(wrong)} in the reference {'do' if len(wrong) > 1 else 'does'} "
+            "not fit; please check the reference")
 
 
 def match_record(record: CitationRecord, search: dict | None = None,
@@ -325,6 +406,8 @@ def match_record(record: CitationRecord, search: dict | None = None,
         record.notes.append("matcher failed: no source could be asked")
         return record
     searched = ", ".join(dict.fromkeys(state["answered"]))
+    if state.get("near"):   # product note only: the verdict is the same
+        record.notes.append(title_found_note(*state["near"]))
     return could_not_verify(
         record, f"no paper in {searched} matches well enough (best score {state['best']}, "
                 f"needed {MIN_SCORE}; searched for: {title[:80]!r})")

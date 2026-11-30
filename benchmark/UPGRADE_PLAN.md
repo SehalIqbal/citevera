@@ -396,3 +396,86 @@ step 2). The B2 runs are now at the end, and the v1 run stays exactly once.
   sources, and no Semantic Scholar result is tested here.
 - **Possible upgrade (not done, the Matcher was not changed):** when the title
   matches well but the author or year does not, say so in the note.
+
+## 8. U5: finding the title in references without quotes (plan fixed BEFORE code changes, 2026-11-30)
+
+- **Development data (used to design the fix):**
+  - (a) the 15 references of arXiv 2307.00610: natural data, and today a title is
+    found in only 6 of 15. These are the references of its usable numbered
+    sentences (`build_set_b2.candidates`). The paper was skipped for B2, so it is not
+    B2 data.
+  - (b) the 30 REAL references of the synthetic test (seed 31), each rewritten in 3
+    other styles = 90 references:
+    - unquoted "Authors. Title. Venue, Year.";
+    - APA "Authors (Year). Title. Venue.";
+    - Springer "Authors: Title. In: Venue (Year)".
+- **Held-out data** (run ONCE, after the fix, and not used to design it): the
+  OTHER 20 unique Set B references.
+  - These are the 50 usable references (title and year in the text) minus the 30
+    synthetic ones; that leaves exactly 20, so all 20 are used. They are taken in the
+    order of a shuffle with seed **32**.
+  - Each is written in the same 3 styles = 60 references.
+- **Metrics:**
+  - title found = the share of references where guess_title gives a title;
+  - right match = the share whose matched paper has exactly the same title (letters
+    and digits) as the Set B matched title (for 2307.00610: the title written in the
+    reference).
+- **Rules for the fix:**
+  - simple, readable rules in matcher.guess_title, with a comment for each style;
+  - the 0.80 thresholds are NOT changed;
+  - the held-out references and the 2307.00610 titles are not used in the rules.
+- **Pass rule (fixed now):** on the held-out data, the right-match rate must rise by
+  **at least 15 points** over the current Matcher, AND no held-out reference that
+  matched before may stop matching.
+- **Safety checks (all must hold):**
+  - the synthetic test again: FABRICATED 0/30 matched, WRONG_DETAILS 0/30, REAL at
+    least 29/30;
+  - every Set B row that matched before keeps the same matched title;
+  - all checks and pytest pass.
+- **Separate product step (not about accuracy):** when the title fits well (≥ 0.80)
+  but the author or year does not, add a clear note. The verdicts do not change.
+
+**U5 result (2026-11-30). PASSED. Details in analysis/out/u5_final_runs.log and u5_*.csv.**
+
+- **Note on the plan:** the natural 2307.00610 references give 5 of 15 titles today,
+  not 6 as the plan said. The B2 build counted citing sentences; here I count the 15
+  unique references.
+
+| data | style | n | title found before → after | right match before → after |
+|---|---|---|---|---|
+| dev | natural (2307.00610) | 15 | 5 → 15 | 1 → 11 |
+| dev | unquoted | 30 | 30 → 30 | 28 → 28 |
+| dev | APA | 30 | 28 → 28 | 26 → 28 |
+| dev | Springer | 30 | 10 → 30 | 0 → 26 |
+| dev | all | 105 | 73 → 103 | 55 (52%) → 93 (89%) |
+| **held-out** (run once) | unquoted / APA / Springer | 20 / 20 / 20 | 20/20/3 → 20/20/20 | 20/20/0 → 20/20/20 |
+| **held-out** | all | 60 | 43 → 60 | **40 (67%) → 60 (100%)** |
+
+- **Pass rule:** the held-out right-match rate rose by **+33 points** (needed +15),
+  and 0 references that matched before stopped matching. **PASS.**
+  - The held-out baseline table was seen before the fix (it is needed for the
+    rule), but no held-out row was used to design the rules.
+- **Safety checks (all hold):**
+  - synthetic: REAL 29/30, FABRICATED 0/30, WRONG_DETAILS 0/30 matched (the same as
+    before);
+  - Set B: 51/53 matched, 0 lost, 0 changed to another paper; no guessed Set B title
+    changed;
+  - all checks 152/152 and pytest 24 passed.
+- **Development references that still fail (12):**
+  - N005: the right paper WAS found ("Check-Worthiness" vs "checkworthiness"); the
+    metric is strict about letters.
+  - N006, N008: CEUR workshop papers that the sources do not have well (best scores
+    0.34 and 0.54).
+  - N009: the index title and year differ ("Opinion Mining …", 2023).
+  - D001, D003, D049, D051: the author is an organisation (DeepSeek-AI, OpenAI) and
+    does not match the paper's author list (score 0.75).
+  - D023, D024, D029, D030: errors in MY style rewriting ("H. d." for "de Vries",
+    "al, e." for "et al.", a left-over "!”"), not in the Matcher.
+- **Product note:** when a title fits (≥ 0.80) but is not accepted, the note now says
+  "found a paper with this title in <source> ('<title>', <year>), but the first
+  author [and the year] in the reference do[es] not fit; please check the
+  reference". This appears on all 30 WRONG_DETAILS rows, and the verdicts did not
+  change.
+  - A first version named a different paper once (S003, title similarity 0.80). It
+    was fixed by taking the best-fitting title; all 30 notes now name a paper with
+    title similarity 1.0.
