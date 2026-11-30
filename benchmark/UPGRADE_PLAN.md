@@ -551,3 +551,80 @@ step 2). The B2 runs are now at the end, and the v1 run stays exactly once.
   - The labels are AI labels on B2, and the same AI wrote the system's design notes,
     so a human check is the next honest step.
 - **One run only;** the Set B noise is about 4/51 verdicts.
+
+## 10. Retraction Checker on real retracted papers (plan fixed BEFORE the run, 2026-11-30)
+
+- **What the checker uses:** Crossref's REST API (`/works/{doi}` and
+  `filter=updates:{doi}`), which INCLUDES the Retraction Watch database. So a test
+  built from Retraction Watch would be circular.
+- **Positive set, 15 retracted papers:**
+  - Source: **PubMed**, publication type "Retracted Publication", fetched with the
+    NCBI E-utilities (esearch + esummary). NLM indexers assign that type; it does not
+    come from Crossref's data.
+  - The test is still **partly circular**: both PubMed and Crossref go back to the
+    publisher's retraction notice.
+  - Fixed query: `"Retracted Publication"[pt] AND 2016:2019[dp]`, first 100 PMIDs,
+    shuffled with seed **34**. The first 15 that have a DOI, a title and at least one
+    author are taken.
+  - Every title, author list, year, journal and DOI is copied from the PubMed record;
+    nothing is invented.
+- **Negative set, 15 normal papers:** unique Set B references (development set) with
+  a non-arXiv DOI in the labellers' match, shuffled with seed 34; the first 15 are
+  taken.
+  - The reference is used as written in the paper (natural). Arxiv DOIs are left out
+    because the checker cannot check them, so "not flagged" would mean nothing.
+- **References for the 15 retracted papers:** normal style
+  "A. Surname, B. Surname, and C. Surname. Title. Journal, Year." The 8 with an even
+  position in the sample also get "doi: <DOI>"; the other 7 are title-only.
+- **Run:** ONLY the Matcher and the Retraction Checker (the same code as the app); no
+  Retriever, no Judge, no Groq. No code change after the run.
+- **Pass rule:** retracted papers flagged ≥ 12 of 15 (80%) AND normal papers wrongly
+  flagged ≤ 1 of 15.
+  - A retracted paper that is not matched, or not checked, counts as missed.
+- **Amendment (before any checker run, after building the data):**
+  - Set B has only 8 unique references with a non-arXiv DOI (of 53: 43 have no DOI
+    in the labellers' match, 2 have an arXiv DOI).
+  - The negative set is therefore those 8 plus 7 more Set B references (seed 34)
+    from the other 45.
+  - For those 7, the checker may still find a DOI through the Matcher or through its
+    published-version search, or it may answer "not checked".
+  - "Not checked" negatives are reported on their own: they cannot be wrongly
+    flagged, but they do not test the checker either.
+  - The pass rule is unchanged.
+
+**Result (one run, 2026-11-30): FAIL.** [results/retraction_real.md](results/retraction_real.md)
+
+| kind | n | matched | matched to the exact PubMed / Set B DOI | flagged retracted | checked, not retracted | not checked |
+|---|---|---|---|---|---|---|
+| RETRACTED | 15 | 10 | 10 | **10** | 0 | 5 |
+| NORMAL | 15 | 15 | 15 | **0** | 7 | 8 |
+
+- **Pass rule:** retracted flagged 10/15 < 12 → **FAIL**. Normal papers wrongly
+  flagged: 0/15, but only 7 normal papers could really be checked; 8 have an arXiv
+  DOI or no DOI.
+- **The checker itself:** it flagged 10 of the 10 retracted papers that were matched,
+  each with a publisher / Retraction Watch notice from Crossref. All 5 misses happen
+  BEFORE the checker: the Matcher did not match the reference.
+- **"Right paper"** in the results file counts exact titles: 6/10 and 14/15. The
+  index titles carry "RETRACTED:" labels and `<i>` tags. By DOI, all 25 matches are
+  the right paper.
+- **Why the 5 were missed** (from the notes):
+  - **R02, R07, R09: wrong year in MY reference.** I copied PubMed's `pubdate` (the
+    print date), not the online date that authors cite: 2023 vs 2017, 2025 vs 2016,
+    2020 vs 2016. The value was copied from PubMed, not invented, but it was the
+    wrong field.
+  - **R01:** the Matcher cut the title at "vs." ("A test of the variability vs"), a
+    title-guess weakness.
+  - **R02:** the guessed title starts with "et al. The Association …", a title-guess
+    weakness in "…, et al. Title." references.
+  - **R06:** my formatting of "Kivlighan DM Jr" gave "J. r. Kivlighan DM", and the
+    title guess became "Kivlighan DM" (my data error).
+  - **R07, R09:** the index titles carry "WITHDRAWN:" / "RETRACTED ARTICLE:", which
+    lowers the title score; then "sources disagree" (OpenAlex DOI vs Crossref title
+    search).
+  - **R01, R02, R06:** OpenAlex was rate limited ("gave up after retries");
+    Semantic Scholar was stopped.
+- **Not done** (no code change after the run):
+  - a fix for the "vs." and "et al." title cuts;
+  - removing "RETRACTED:"-style labels before comparing titles;
+  - a second, separately planned run that uses PubMed's online date.

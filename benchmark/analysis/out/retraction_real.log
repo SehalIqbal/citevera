@@ -1,0 +1,130 @@
+16:17:19 WARNING citecheck.rate_limit | rate limit (429): 45761 seconds asked, using the cap of 60 seconds
+16:17:19 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 1 of 3
+16:18:20 WARNING citecheck.rate_limit | rate limit (429): 45701 seconds asked, using the cap of 60 seconds
+16:18:20 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 2 of 3
+16:19:20 WARNING citecheck.rate_limit | rate limit (429): 45640 seconds asked, using the cap of 60 seconds
+16:19:20 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 3 of 3
+16:20:21 ERROR citecheck.rate_limit | rate limit (429): giving up after 3 retries
+R01: matched no, not checked
+16:20:25 WARNING citecheck.rate_limit | rate limit (429): 45576 seconds asked, using the cap of 60 seconds
+16:20:25 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 1 of 3
+16:21:25 WARNING citecheck.rate_limit | rate limit (429): 45515 seconds asked, using the cap of 60 seconds
+16:21:25 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 2 of 3
+16:22:26 WARNING citecheck.rate_limit | rate limit (429): 45455 seconds asked, using the cap of 60 seconds
+16:22:26 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 3 of 3
+16:23:26 ERROR citecheck.rate_limit | rate limit (429): giving up after 3 retries
+R02: matched no, not checked
+R03: matched yes, flagged
+16:23:34 WARNING citecheck.rate_limit | rate limit (429): 45386 seconds asked, using the cap of 60 seconds
+16:23:34 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 1 of 3
+16:24:35 WARNING citecheck.rate_limit | rate limit (429): 45325 seconds asked, using the cap of 60 seconds
+16:24:35 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 2 of 3
+16:25:36 WARNING citecheck.rate_limit | rate limit (429): 45265 seconds asked, using the cap of 60 seconds
+16:25:36 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 3 of 3
+16:26:36 ERROR citecheck.rate_limit | rate limit (429): giving up after 3 retries
+R04: matched yes, flagged
+R05: matched yes, flagged
+16:26:45 WARNING citecheck.rate_limit | rate limit (429): 45195 seconds asked, using the cap of 60 seconds
+16:26:45 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 1 of 3
+16:27:46 WARNING citecheck.rate_limit | rate limit (429): 45135 seconds asked, using the cap of 60 seconds
+16:27:46 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 2 of 3
+16:28:46 WARNING citecheck.rate_limit | rate limit (429): 45074 seconds asked, using the cap of 60 seconds
+16:28:46 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 3 of 3
+16:29:47 ERROR citecheck.rate_limit | rate limit (429): giving up after 3 retries
+R06: matched no, not checked
+16:29:52 WARNING citecheck.rate_limit | rate limit (429): 45009 seconds asked, using the cap of 60 seconds
+16:29:52 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 1 of 3
+16:30:52 WARNING citecheck.rate_limit | rate limit (429): 44948 seconds asked, using the cap of 60 seconds
+16:30:52 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 2 of 3
+16:31:53 WARNING citecheck.rate_limit | rate limit (429): 44888 seconds asked, using the cap of 60 seconds
+16:31:53 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 3 of 3
+16:32:53 ERROR citecheck.rate_limit | rate limit (429): giving up after 3 retries
+R07: matched no, not checked
+16:32:56 WARNING citecheck.rate_limit | rate limit (429): 44824 seconds asked, using the cap of 60 seconds
+16:32:56 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 1 of 3
+16:33:57 WARNING citecheck.rate_limit | rate limit (429): 44764 seconds asked, using the cap of 60 seconds
+16:33:57 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 2 of 3
+16:34:57 WARNING citecheck.rate_limit | rate limit (429): 44703 seconds asked, using the cap of 60 seconds
+16:34:57 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 3 of 3
+16:35:58 ERROR citecheck.rate_limit | rate limit (429): giving up after 3 retries
+R08: matched yes, flagged
+16:36:09 WARNING citecheck.rate_limit | rate limit (429): waiting 11 seconds, then retry 1 of 3
+16:36:21 WARNING citecheck.rate_limit | rate limit (429): waiting 12 seconds, then retry 2 of 3
+16:36:34 WARNING citecheck.rate_limit | rate limit (429): 44607 seconds asked, using the cap of 60 seconds
+16:36:34 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 3 of 3
+16:37:35 ERROR citecheck.rate_limit | rate limit (429): giving up after 3 retries
+R09: matched no, not checked
+16:37:40 WARNING citecheck.rate_limit | rate limit (429): 44541 seconds asked, using the cap of 60 seconds
+16:37:40 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 1 of 3
+16:38:40 WARNING citecheck.rate_limit | rate limit (429): waiting 15 seconds, then retry 2 of 3
+16:38:56 WARNING citecheck.rate_limit | rate limit (429): 44464 seconds asked, using the cap of 60 seconds
+16:38:56 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 3 of 3
+16:39:56 ERROR citecheck.rate_limit | rate limit (429): giving up after 3 retries
+R10: matched yes, flagged
+R11: matched yes, flagged
+16:40:10 WARNING citecheck.rate_limit | rate limit (429): 44390 seconds asked, using the cap of 60 seconds
+16:40:10 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 1 of 3
+16:41:11 WARNING citecheck.rate_limit | rate limit (429): waiting 11 seconds, then retry 2 of 3
+16:41:23 WARNING citecheck.rate_limit | rate limit (429): waiting 12 seconds, then retry 3 of 3
+16:41:36 ERROR citecheck.rate_limit | rate limit (429): giving up after 3 retries
+R12: matched yes, flagged
+R13: matched yes, flagged
+16:41:50 WARNING citecheck.rate_limit | rate limit (429): waiting 11 seconds, then retry 1 of 3
+16:42:01 WARNING citecheck.rate_limit | rate limit (429): 44279 seconds asked, using the cap of 60 seconds
+16:42:01 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 2 of 3
+16:43:02 WARNING citecheck.rate_limit | rate limit (429): 44218 seconds asked, using the cap of 60 seconds
+16:43:02 WARNING citecheck.rate_limit | rate limit (429): waiting 60 seconds, then retry 3 of 3
+16:44:03 ERROR citecheck.rate_limit | rate limit (429): giving up after 3 retries
+R14: matched yes, flagged
+R15: matched yes, flagged
+N01: matched yes, not retracted
+N02: matched yes, not retracted
+N03: matched yes, not retracted
+N04: matched yes, not retracted
+N05: matched yes, not retracted
+N06: matched yes, not retracted
+N07: matched yes, not retracted
+N08: matched yes, not checked
+N09: matched yes, not checked
+N10: matched yes, not checked
+N11: matched yes, not checked
+N12: matched yes, not checked
+N13: matched yes, not checked
+N14: matched yes, not checked
+N15: matched yes, not checked
+# Retraction Checker on real retracted papers
+
+Positive set: 15 papers PubMed marks as 'Retracted Publication' (NCBI E-utilities, query '"Retracted Publication"[pt] AND 2016:2019[dp]', seed 34). The checker uses Crossref (which includes Retraction Watch), NOT PubMed; both go back to publisher notices, so the test is partly circular. Negative set: 15 Set B papers. Only the Matcher and the Retraction Checker ran (no Judge, no Groq). No code was changed after the run.
+
+External lookups in this run: 108.
+
+| kind | n | matched | right paper | flagged retracted | not retracted | not checked |
+|---|---|---|---|---|---|---|
+| RETRACTED | 15 | 10 | 6 | 10 | 0 | 5 |
+| NORMAL | 15 | 15 | 14 | 0 | 7 | 8 |
+
+**Pass rule (fixed before the run):** retracted flagged >= 12/15 and normal wrongly flagged <= 1/15. Result: flagged 10/15, wrongly flagged 0/15 -> **FAIL**.
+
+## Retracted papers that were NOT flagged
+
+- R01 (PMID 31272696, DOI in reference: yes): matched no (right paper no), not checked; notes: 'the DOI in the entry points to a paper that does not match the reference well (openalex, score 0.68) | matcher: openalex: rate limit, gave up after retries | matcher: semanticscholar: NOT RUN (semanticscholar was stopped after repeated rate limits) | no paper in openalex, crossref, arxiv matches wel'
+- R02 (PMID 28151028, DOI in reference: no): matched no (right paper no), not checked; notes: "matcher: openalex: rate limit, gave up after retries | matcher: semanticscholar: NOT RUN (semanticscholar was stopped after repeated rate limits) | found a paper with this title in crossref ('RETRACTED ARTICLE: The Association of Interleukin-16 Gene Polymorphisms with IL-16 Serum Levels and Risk of "
+- R06 (PMID 31382841, DOI in reference: no): matched no (right paper no), not checked; notes: "matcher: openalex: rate limit, gave up after retries | matcher: semanticscholar: NOT RUN (semanticscholar was stopped after repeated rate limits) | no paper in crossref, arxiv matches well enough (best score 0.13, needed 0.8; searched for: 'Kivlighan DM')"
+- R07 (PMID 27852510, DOI in reference: yes): matched no (right paper no), not checked; notes: 'the DOI in the entry points to a paper that does not match the reference well (openalex, score 0.75) | sources disagree: the DOI points to one paper (openalex), the title search finds another (crossref); none was taken'
+- R09 (PMID 27913892, DOI in reference: yes): matched no (right paper no), not checked; notes: 'the DOI in the entry points to a paper that does not match the reference well (openalex, score 0.72) | sources disagree: the DOI points to one paper (openalex), the title search finds another (crossref); none was taken'
+
+## Normal papers wrongly flagged
+
+- none
+
+## Normal papers not checked
+
+- N08 (B049): matched yes; 'retraction not checked: the DOI 10.48550/arxiv.2210.11416 is not registered with Crossref (for example an arXiv DOI)'
+- N09 (B039): matched yes; 'retraction not checked: the DOI 10.48550/arxiv.2201.08239 is not registered with Crossref (for example an arXiv DOI)'
+- N10 (B059): matched yes; 'retraction not checked: the DOI 10.48550/arxiv.2101.00027 is not registered with Crossref (for example an arXiv DOI)'
+- N11 (B056): matched yes; 'retraction not checked: the matched paper has no DOI'
+- N12 (B058): matched yes; 'retraction not checked: the DOI 10.48550/arxiv.2103.14659 is not registered with Crossref (for example an arXiv DOI)'
+- N13 (B009): matched yes; 'retraction not checked: the DOI 10.48550/arxiv.2205.10625 is not registered with Crossref (for example an arXiv DOI)'
+- N14 (B030): matched yes; 'retraction not checked: the matched paper has no DOI'
+- N15 (B044): matched yes; 'retraction not checked: the DOI 10.48550/arxiv.2107.03374 is not registered with Crossref (for example an arXiv DOI)'
+exit 0 seconds 1674

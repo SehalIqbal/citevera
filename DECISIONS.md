@@ -821,3 +821,27 @@ both versions exist would help; not done.
 - **Result:** no_critic 0.62 on 50 rows (95% Wilson 0.48–0.74) vs 0.843 on Set B's 51
   checked rows; 18 of 19 errors are "cannot tell" where both passes say "supported".
   Details are in UPGRADE_PLAN.md section 9. No code change after the run.
+
+## Retraction Checker on real retracted papers (2026-11-30)
+
+- **Positive source:** PubMed "Retracted Publication" (NCBI E-utilities), not the
+  Crossref / Retraction Watch data the checker uses. Partly circular: both go back
+  to publisher notices.
+  - benchmark/build_retraction_real.py asks PubMed itself (counted in the budget as
+    "pubmed", plain user agent, raw answers saved in
+    benchmark/retraction_real_pubmed.json), because webcache has a fixed list of
+    services and system code was not to be changed.
+  - Query `"Retracted Publication"[pt] AND 2016:2019[dp]`, first 100 PMIDs, seed 34,
+    the first 15 with a DOI, a title and an author. 8 references with DOI, 7
+    title-only. PubMed's "RETRACTED…:" title labels are left out of the reference
+    text, which cites the original title.
+- **Negatives:** 15 Set B papers, one per paper. Plan amendment before the run: only
+  8 unique Set B references have a non-arXiv DOI, so 7 more Set B references were
+  added (seed 34).
+- **Run:** Matcher + Retraction Checker only (analysis/retraction_real.py): 108
+  external lookups, 1674 s, no Groq. No code change after the run.
+- **Result:** FAIL. Retracted flagged 10/15 (rule ≥ 12); normal wrongly flagged 0/15
+  (only 7 checkable). The checker flagged all 10 matched retracted papers. The misses
+  come from the Matcher (title cut at "vs." and after "et al.", labelled index
+  titles, sources disagree), from OpenAlex rate limits, and from my test data (PubMed
+  print date used as the year; one author-formatting error).
