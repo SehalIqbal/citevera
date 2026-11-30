@@ -158,6 +158,42 @@ def check_sentence_notes() -> None:
         assert [r.notes for r in records] == [[finder.MANY_CITATIONS_NOTE]] * 3
 
 
+# U1: TEST TEXT, made up. Table-like "sentences" and normal sentences.
+TABLE_LIKE = [
+    # results row: mostly numbers
+    "TEST-Net [1] 12.10 3.40 TEST-Big [2] 11.85 3.12 TEST-Small 14.02 4.51 TEST-Tiny 15.33 "
+    "5.07 TEST-Huge 10.91 2.98 Table 9.",
+    # table cells with check marks
+    "Method Retrieval Augment TEST-A [1] ✓ - ✓ TEST-B [2] ✓ ✓ -",
+    # a list of works, one bracket after another
+    "Model Source " + " ".join(f"TEST-{n} [{n}] Web" for n in range(1, 13)) + ".",
+    # figure text glued into one very long "sentence"
+    "Overview " + "TEST box label " * 55 + "[1].",
+]
+NORMAL = [
+    "TEST-Net improves accuracy by 2.5% on the TEST benchmark [1].",
+    "As shown in Table 3, TEST-Net beats the baseline of [2] by 0.4 points.",
+    "We train for 90 epochs with a batch size of 256 and a learning rate of 0.1 [3].",
+    "Several TEST models exist, including TEST-A [1], TEST-B [2], TEST-C [3] and TEST-D [4].",
+    "A TEST symbol ✓ marks the best result [5].",   # one mark only
+]
+
+
+def check_table_or_fragment() -> None:
+    for sentence in TABLE_LIKE:
+        assert finder.table_or_fragment(sentence), sentence
+    for sentence in NORMAL:
+        assert finder.table_or_fragment(sentence) == "", sentence
+
+
+def check_table_record_is_not_checkable() -> None:
+    table = run(TABLE_LIKE[0])
+    assert table and all(not r.checkable and r.not_checkable_reason for r in table)
+    assert all(finder.NOT_CHECKABLE_NOTE in " ".join(r.notes) for r in table)
+    normal = run(NORMAL[0])
+    assert normal[0].checkable and normal[0].not_checkable_reason == ""
+
+
 # ------------------------- author-year cases --------------------------------
 
 # TEST TEXT, made up. These authors and works do not exist.
@@ -474,6 +510,9 @@ CHECKS = [
     ("empty cases return an empty list", check_empty_cases),
     ("author-year draft is detected", check_author_year_detected),
     ("notes for long sentences and several citations", check_sentence_notes),
+    ("U1: table-like text flagged, normal sentences not", check_table_or_fragment),
+    ("U1: a table record is marked not checkable, with a reason",
+     check_table_record_is_not_checkable),
     ("author-year: all citation forms", check_author_year_forms),
     ("author-year: several citations in one sentence", check_several_in_one_sentence),
     ("author-year: no matching entry gives a note", check_no_matching_entry),

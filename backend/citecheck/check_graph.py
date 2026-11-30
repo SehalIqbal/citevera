@@ -11,7 +11,7 @@ import threading
 import time
 
 from citecheck import budget, graph
-from citecheck.record import MatchedPaper
+from citecheck.record import NOT_CHECKED, MatchedPaper
 
 # TEST TEXT, made up for checking the pipeline. [1] and [2] are real, well-known
 # papers; [3] is a made-up entry that should give "could not verify".
@@ -90,11 +90,30 @@ def check_no_citations() -> None:
     assert graph.run_pipeline("", fake_services()) == []
 
 
+def check_table_skips_judge() -> None:
+    """U1: a table-like "sentence" is matched but never retrieved or judged."""
+    calls = {"retrieve": 0, "judge": 0}
+    services = fake_services()
+    for step in ("retrieve", "judge"):
+        def counted(record, step=step, real=services[step]):
+            calls[step] += 1
+            return real(record)
+        services[step] = counted
+    draft = ("TEST claim one [1]. TEST-Net [2] 12.10 3.40 TEST-Big 11.85 3.12 TEST-Small 14.02 "
+             "4.51 TEST-Tiny 15.33 5.07 TEST-Huge 10.91 2.98 Table 9.\n\nReferences\n"
+             "[1] Author 1. TEST entry 1. Venue, 2000.\n[2] Author 2. TEST entry 2. Venue, 2000.\n")
+    records = graph.run_pipeline(draft, services)
+    assert [r.verdict for r in records] == ["supported", NOT_CHECKED], [r.verdict for r in records]
+    assert calls == {"retrieve": 1, "judge": 1}, calls            # only the normal sentence
+    assert records[1].matched_paper is not None and records[1].not_checkable_reason
+
+
 CHECKS = [
     ("graph runs with all services faked, order kept", check_all_fake),
     ("an error in one citation does not stop the others", check_one_error_does_not_stop_others),
     ("at most 3 citations run at the same time", check_parallel_limit),
     ("draft without citations gives an empty list", check_no_citations),
+    ("U1: table text is matched but not judged", check_table_skips_judge),
 ]
 
 

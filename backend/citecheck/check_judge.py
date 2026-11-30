@@ -17,7 +17,7 @@ import groq
 import httpx
 
 from citecheck import budget, finder, judge, retriever
-from citecheck.record import CitationRecord
+from citecheck.record import NOT_CHECKED, CitationRecord
 
 PILOT = Path(__file__).resolve().parents[2] / "pilot"
 REGRESSION_FILE = PILOT / "judge_regression_results.csv"
@@ -175,8 +175,19 @@ def check_library_retries_off() -> None:
     assert llm.temperature < 1e-6                   # the library stores 0 as 1e-08
 
 
+def check_not_checkable_skips_model() -> None:
+    """U1: a record marked as table text gets NOT_CHECKED and no model call."""
+    llm = FakeLLM({"label": "supported", "quote": "a model that classifies images of cats",
+                   "confidence": "high"})
+    table = record()
+    table.checkable, table.not_checkable_reason = False, "TEST reason"
+    result = judge.judge_record(table, llm)
+    assert result.verdict == NOT_CHECKED and llm.calls == 0 and result.rounds == 0
+
+
 CHECKS = [
     ("good answer is used", check_good_answer),
+    ("U1: not checkable record skips the model", check_not_checkable_skips_model),
     ("broken answer gives status error, not a guess", check_broken_answer),
     ("plain-text fallback answer is read", check_plain_text_answer),
     ("bad quote is dropped; contradicted needs a quote", check_bad_quote),

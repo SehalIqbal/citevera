@@ -4,6 +4,7 @@ const COUNT_LABELS = [
   ['contradicted', 'Contradicted'],
   ['cannot tell', 'Cannot tell'],
   ['could not verify', 'Could not verify'],
+  ['not checked: table or fragment', 'Not checked: table or fragment'],
   ['retracted', 'Retracted'],
   ['retraction not checked', 'Retraction not checked'],
   ['error', 'Error'],

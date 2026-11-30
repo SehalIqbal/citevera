@@ -621,3 +621,45 @@ both versions exist would help; not done.
   abstract_only, meaning_only, keyword_only, or the Critic's second round) the
   gold label may not fit, because it judged only the labellers' passages.
 - The Set B report also scores each system on ONLY the rows where its passages equal the labellers' passages (row count per system shown). For "full", a row with a Critic round counts as different passages. These subset scores are the fairest comparison with the gold labels, but on fewer rows.
+
+## U1: table and fragment detection in the Finder (2026-11-30, Part 1)
+
+- New: `finder.table_or_fragment(sentence)` returns a reason, or "" for a normal
+  sentence. Four general rules, checked in this order:
+  1. at least 2 check or cross marks (✓ ✔ ✗ ✘);
+  2. at least 10 citation brackets in one sentence;
+  3. at least 10 numbers outside the brackets, and they are at least 30% of the words;
+  4. more than 150 words.
+- Limits were set by looking at DEVELOPMENT data only: Set B, its 9 table ids and Set A.
+  Set B2 (the test set) was not opened. There is no list of ids and no exact words in
+  the code.
+- Signs NOT used, because normal sentences have them too:
+  - bullets "•" (normal rows B035, B043, B058);
+  - "Table N" / "Fig. N" (normal B007, B037, A0015, A0097);
+  - starting with a lowercase letter (no row did).
+- A flagged record has `checkable = False` and `not_checkable_reason`, plus a note.
+  - In the graph it is still matched and checked for retraction. It is not retrieved
+    or judged, so there is no Groq call. Its verdict is "not checked: table or
+    fragment".
+  - A "could not verify" from the Matcher is kept.
+  - judge_record also skips the model for such a record.
+- Reporter:
+  - The new verdict has its own count. It is never counted as supported or
+    contradicted, and it is not in the "cannot tell" rate.
+  - The review reason shows the rule's reason.
+  - The dashboard has a label for it.
+- Measured with no model calls (benchmark/analysis/u1_measure.py):
+  - Set B: 9 rows flagged, all 9 table ids;
+  - Set A claims (98 rows) and all Set A pairs (200 rows): 0 flagged;
+  - all 1,747 citing sentences of the development papers (cache only): 22 flagged,
+    all table or figure text by my reading (not checked by a person).
+- Known limits:
+  - When a real sentence is glued to a table (for example B028, "On this dataset we
+    use identity shortcuts ..."), the whole piece is skipped, so that real part is
+    not checked.
+  - Table text below the limits is not caught, and how much of it exists is not
+    measured.
+  - The limits may overfit to these papers.
+- How skipped rows are scored in evaluate.py: not decided yet (Part 2).
+  evaluate.py is NOT changed. UPGRADE_PLAN.md says to count them as "not checked"
+  and report them separately, never as correct.

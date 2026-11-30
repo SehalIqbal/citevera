@@ -8,6 +8,8 @@ const VERDICTS = {
   contradicted: { label: 'Contradicted', css: 'bad' },
   'cannot tell': { label: 'Cannot tell', css: 'unsure' },
   'could not verify': { label: 'Could not verify', css: 'missing' },
+  // U1: table text or a fragment, the Judge did not check it.
+  'not checked: table or fragment': { label: 'Not checked: table or fragment', css: 'missing' },
 };
 
 function verdictOf(item) {

@@ -22,7 +22,7 @@ from langgraph.types import Send
 from citecheck import (critic, finder, finder_backup, judge, matcher, retraction_checker,
                        retriever)
 from citecheck.log import get_logger
-from citecheck.record import CitationRecord
+from citecheck.record import NOT_CHECKED, CitationRecord
 
 logger = get_logger("graph")
 
@@ -66,10 +66,17 @@ def check_node(branch: dict) -> dict:
     """Matcher -> Retraction Checker -> Retriever -> Judge for ONE citation. Never raises."""
     record: CitationRecord = branch["record"]
     services = branch["services"]
+    steps = ["match", "retraction", "retrieve", "judge"]
+    if not record.checkable:
+        # U1: table text or a fragment. The paper is still matched and checked
+        # for retraction, but there is no claim to judge: no passages, no Groq call.
+        steps = ["match", "retraction"]
     try:
-        for step in ("match", "retraction", "retrieve", "judge"):
+        for step in steps:
             if step in services:
                 record = services[step](record)
+        if not record.checkable and record.verdict is None and record.status != "error":
+            record.verdict = NOT_CHECKED   # a "could not verify" from the Matcher is kept
     except Exception as error:   # one bad citation must not stop the others
         record.status = "error"
         record.notes.append(f"pipeline error in this citation: {type(error).__name__}")

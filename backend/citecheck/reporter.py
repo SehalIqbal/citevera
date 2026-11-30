@@ -10,11 +10,13 @@ The results are flags for a human to review, never an accusation.
 """
 import re
 
-from citecheck.record import CitationRecord
+from citecheck.record import NOT_CHECKED, CitationRecord
 
 NOTICE = ("These results are automatic flags for a human to review. They are not a "
           "judgement about any author, and a flag can be wrong.")
-VERDICTS = ["supported", "contradicted", "cannot tell", "could not verify"]
+# NOT_CHECKED (U1) is counted on its own: never as supported or contradicted,
+# and not in the "cannot tell" rate.
+VERDICTS = ["supported", "contradicted", "cannot tell", "could not verify", NOT_CHECKED]
 
 
 def review_reason(record: CitationRecord) -> tuple[int, str]:
@@ -31,6 +33,8 @@ def review_reason(record: CitationRecord) -> tuple[int, str]:
         return 4, "the verdict has low confidence"
     if record.verdict == "cannot tell":
         return 5, "the available text does not settle it"
+    if record.verdict == NOT_CHECKED:
+        return 5, f"not a checkable claim: {record.not_checkable_reason}"
     return 6, ""
 
 
@@ -79,6 +83,7 @@ def item(index: int, record: CitationRecord) -> dict:
             "links": links(paper)},
         "match_score": record.match_score,
         "verdict": record.verdict,
+        "not_checkable_reason": record.not_checkable_reason,
         "confidence": record.confidence,
         "evidence_quote": record.evidence_quote,
         "passages": record.passages,

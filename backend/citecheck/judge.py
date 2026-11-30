@@ -27,7 +27,7 @@ from pydantic import BaseModel
 from citecheck import author_year, budget, finder, groq_keys
 from citecheck.log import get_logger
 from citecheck.rate_limit import RateLimitGiveUp, call_with_retry
-from citecheck.record import CitationRecord
+from citecheck.record import NOT_CHECKED, CitationRecord
 
 logger = get_logger("judge")
 
@@ -293,6 +293,9 @@ def judge_record(record: CitationRecord, llm=None) -> CitationRecord:
     """Fill verdict, evidence_quote and confidence of one record."""
     if record.verdict or record.status == "error":
         return record   # already decided ("could not verify") or failed earlier
+    if not record.checkable:
+        record.verdict = NOT_CHECKED   # U1: table text or a fragment, no model call
+        return record
     result = decide(claim_for(record), record.passages, llm)
     record.notes.extend(result["notes"])
     if result["problem"] == "rate limit":

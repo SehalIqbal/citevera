@@ -79,6 +79,21 @@ EARLIER_LIST_NOTE = ("this sentence comes after an earlier reference list headin
 SEVERAL_LISTS_NOTE = ("the draft has more than one reference list: only the last one "
                       "was used, please check the reference")
 
+# U1: signs that a "sentence" is table text or a fragment, not a claim.
+# The limits were set by looking at Set B and Set A (development data only).
+# In those sets, a normal sentence had at most 4 citation brackets, at most 9
+# numbers, at most 17% numbers and at most 125 words.
+TABLE_MARKS = re.compile(r"[✓✔✗✘]")   # check and cross marks used in table cells
+MIN_TABLE_MARKS = 2                  # one mark could be a symbol in a sentence
+MANY_BRACKETS = 10                   # citation brackets in one sentence
+MANY_NUMBERS = 10                    # numbers outside the citation brackets
+NUMBER_SHARE = 0.30                  # ...and at least this share of all words
+MAX_WORDS = 150                      # longer than any normal sentence we saw
+# A number such as 28.07, -3, 2.5M or 54% that stands alone (not part of a word
+# like "ResNet-50" or "GPT-2", and not a section number glued to a word).
+NUMBER = re.compile(r"(?<![\w.])[-+]?\d+(?:\.\d+)?[%MBK]?(?!\w)")
+NOT_CHECKABLE_NOTE = "not a checkable claim: table or fragment"
+
 
 # ---------------------------------------------------------------------------
 # Step 1: split the draft into body and reference list
@@ -278,12 +293,46 @@ def parse_references(reference_part: str) -> dict[int, str]:
 # Step 5: build the records
 # ---------------------------------------------------------------------------
 
+def table_or_fragment(sentence: str) -> str:
+    """U1: why this "sentence" looks like table text or a fragment and not a
+    claim. Returns the reason, or "" for a normal sentence. Only general signs
+    are used, never the words of a known example."""
+    words = sentence.split()
+    # Rule 1: two or more check or cross marks. Tables use them in their cells;
+    # normal sentences almost never do.
+    marks = len(TABLE_MARKS.findall(sentence))
+    if marks >= MIN_TABLE_MARKS:
+        return f"{marks} check or cross marks, as in a table"
+    # Rule 2: very many citation brackets. A table row or a list of works cites
+    # many papers one after another; a normal sentence cites a few.
+    brackets = len(BRACKET.findall(sentence))
+    if brackets >= MANY_BRACKETS:
+        return f"{brackets} citation brackets in one sentence, as in a table or list"
+    # Rule 3: mostly numbers (outside the citation brackets). A row of results
+    # such as "28.07 9.33 24.27 7.38" is not a sentence.
+    without_brackets = BRACKET.sub(" ", sentence)
+    numbers = len(NUMBER.findall(without_brackets))
+    share = numbers / max(1, len(without_brackets.split()))
+    if numbers >= MANY_NUMBERS and share >= NUMBER_SHARE:
+        return f"{numbers} numbers ({share:.0%} of the words), as in a table of results"
+    # Rule 4: far too long for one sentence. This happens when table or figure
+    # text has no full stops, so the Finder glues it into one "sentence".
+    if len(words) > MAX_WORDS:
+        return f"{len(words)} words, too long for one sentence (table or figure text?)"
+    return ""
+
+
 def add_sentence_notes(record: CitationRecord, different_citations: int) -> None:
     """Notes about the citing sentence, used for both styles."""
     if len(record.sentence) > LONG_SENTENCE:
         record.notes.append(LONG_SENTENCE_NOTE)
     if different_citations >= MANY_CITATIONS:
         record.notes.append(MANY_CITATIONS_NOTE)
+    reason = table_or_fragment(record.sentence)
+    if reason:   # U1: the Judge will skip this record
+        record.checkable = False
+        record.not_checkable_reason = reason
+        record.notes.append(f"{NOT_CHECKABLE_NOTE} ({reason})")
 
 
 def build_records(sentences: list[str], entries: dict[int, str]) -> list[CitationRecord]:

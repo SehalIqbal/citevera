@@ -7,6 +7,10 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+# The verdict for a "sentence" that the Finder marked as table text or a fragment
+# (U1): it is not a claim, so the Judge does not check it.
+NOT_CHECKED = "not checked: table or fragment"
+
 # validate_assignment: also check values that are changed after creation.
 # extra="forbid": reject misspelled field names instead of ignoring them.
 STRICT = ConfigDict(validate_assignment=True, extra="forbid")
@@ -41,7 +45,12 @@ class CitationRecord(BaseModel):
     # How similar the reference and the matched paper are (0 to 1), empty until matched.
     match_score: float | None = Field(default=None, ge=0, le=1)
     # The result, empty until decided.
-    verdict: Literal["supported", "contradicted", "cannot tell", "could not verify"] | None = None
+    verdict: Literal["supported", "contradicted", "cannot tell", "could not verify",
+                     "not checked: table or fragment"] | None = None
+    # False = the Finder found that the "sentence" is table text or a fragment,
+    # not a checkable claim; the reason says which sign it saw.
+    checkable: bool = True
+    not_checkable_reason: str = ""
     # Short quote from the paper that backs the verdict.
     evidence_quote: str = ""
     # Short pieces of the paper's text that were looked at as evidence.

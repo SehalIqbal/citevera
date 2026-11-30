@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 
 from citecheck import api, budget, reporter
 from citecheck.check_graph import FAKE_DRAFT, LIVE_DRAFT, fake_services
-from citecheck.record import CitationRecord
+from citecheck.record import NOT_CHECKED, CitationRecord
 
 MAX_LIVE_CALLS = 12
 
@@ -120,7 +120,7 @@ def check_report_fields() -> None:
     report = reporter.make_report(records, {"groq": 3, "external": 7})
     assert [i["sentence"] for i in report["items"]] == ["d", "e", "c", "f", "b", "a"]
     assert report["counts"] == {"supported": 2, "contradicted": 1, "cannot tell": 1,
-                                "could not verify": 1, "retracted": 1,
+                                "could not verify": 1, NOT_CHECKED: 0, "retracted": 1,
                                 "retraction not checked": 0, "error": 1}
     assert report["cannot_tell_rate"] == 0.25          # 1 of 4 judged
     assert report["stopped_by_rate_limit_or_budget"] == 1 and report["warning"]
@@ -159,8 +159,26 @@ def check_cors_only_local() -> None:
     assert "access-control-allow-origin" not in other.headers
 
 
+def check_report_not_checked() -> None:
+    """U1: table text is counted on its own, with its reason, and is not in the
+    "cannot tell" rate."""
+    records = [
+        CitationRecord(sentence="a", reference_text="r", verdict="supported", status="judged",
+                       confidence="high"),
+        CitationRecord(sentence="t", reference_text="r", verdict=NOT_CHECKED, checkable=False,
+                       not_checkable_reason="TEST reason", status="matched"),
+    ]
+    report = reporter.make_report(records)
+    assert report["counts"][NOT_CHECKED] == 1 and report["counts"]["supported"] == 1
+    assert report["counts"]["contradicted"] == 0 and report["cannot_tell_rate"] == 0.0
+    table = next(i for i in report["items"] if i["sentence"] == "t")
+    assert table["verdict"] == NOT_CHECKED and table["not_checkable_reason"] == "TEST reason"
+    assert "TEST reason" in table["review_reason"]
+
+
 CHECKS = [
     ("text upload: job runs and gives a report", check_text_upload),
+    ("U1: table text shown as not checked, with its reason", check_report_not_checked),
     (".docx and .txt file upload", check_docx_upload),
     ("empty, too large, wrong type and broken input are refused", check_bad_input),
     ("unknown job id gives 404", check_unknown_job),

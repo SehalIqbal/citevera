@@ -7,4 +7,5 @@ export const VERDICT_FILTERS = [
   ['error', 'Error'],
   ['cannot tell', 'Cannot tell'],
   ['supported', 'Supported'],
+  ['not checked: table or fragment', 'Not checked (table or fragment)'],
 ];
