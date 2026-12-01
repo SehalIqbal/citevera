@@ -185,6 +185,23 @@ def check_cors_setting() -> None:
             os.environ["CITECHECK_ALLOWED_ORIGINS"] = old
 
 
+def check_zero_citations_message() -> None:
+    """F2 point 1: a draft without citations gives the clear message; a normal
+    report has an empty message."""
+    empty = reporter.make_report([])
+    assert empty["citations"] == 0 and empty["message"] == reporter.ZERO_CITATIONS
+    assert "References" in empty["message"] and "[1]" in empty["message"]
+    one = reporter.make_report([CitationRecord(sentence="a", reference_text="r",
+                                               verdict="supported", status="judged")])
+    assert one["message"] == ""
+    # Through the API (the test client finishes the job before it returns; no
+    # citation is found, so no service is called).
+    status, answer = start({"text": "A TEST draft without citations."})
+    assert status == 200, answer
+    report = client().get(f"/api/citecheck/jobs/{answer['job_id']}/report").json()
+    assert report["citations"] == 0 and report["message"] == reporter.ZERO_CITATIONS
+
+
 def check_report_not_checked() -> None:
     """U1: table text is counted on its own, with its reason, and is not in the
     "cannot tell" rate."""
@@ -205,6 +222,7 @@ def check_report_not_checked() -> None:
 CHECKS = [
     ("text upload: job runs and gives a report", check_text_upload),
     ("U1: table text shown as not checked, with its reason", check_report_not_checked),
+    ("F2.1: zero citations give the clear message", check_zero_citations_message),
     (".docx and .txt file upload", check_docx_upload),
     ("empty, too large, wrong type and broken input are refused", check_bad_input),
     ("unknown job id gives 404", check_unknown_job),

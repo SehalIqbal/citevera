@@ -139,6 +139,10 @@ export default function CheckPage() {
               TEST MODE: these results come from FAKE services and are made up.
             </p>
           )}
+          {report.citations === 0 ? (
+            <p className="check-warning" role="alert">{report.message}</p>
+          ) : (
+            <>
           <SummaryPanel report={report} />
           <section className="stamped" aria-labelledby="stamped-title">
             <h2 id="stamped-title" className="section-title">Your stamped citations</h2>
@@ -160,6 +164,8 @@ export default function CheckPage() {
               </button>
             )}
           </section>
+            </>
+          )}
         </>
       )}
     </div>

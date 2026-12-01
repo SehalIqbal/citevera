@@ -14,6 +14,9 @@ from citecheck.record import NOT_CHECKED, CitationRecord
 
 NOTICE = ("These results are automatic flags for a human to review. They are not a "
           "judgement about any author, and a flag can be wrong.")
+# F2: shown when the Finder found no citation at all.
+ZERO_CITATIONS = ("No citations found. Does your draft end with a 'References' heading? "
+                  "We read numbered [1] or author-year references after it.")
 # NOT_CHECKED (U1) is counted on its own: never as supported or contradicted,
 # and not in the "cannot tell" rate.
 VERDICTS = ["supported", "contradicted", "cannot tell", "could not verify", NOT_CHECKED]
@@ -114,5 +117,6 @@ def make_report(records: list[CitationRecord], requests_used: dict | None = None
         "warning": (f"{limited} citation(s) were not fully checked because a rate limit or "
                     "the request budget stopped a step." if limited else ""),
         "requests_used": requests_used or {},
+        "message": "" if records else ZERO_CITATIONS,   # F2: why there is nothing to show
         "items": items,
     }
