@@ -14,6 +14,10 @@ from citecheck.record import NOT_CHECKED, CitationRecord
 
 NOTICE = ("These results are automatic flags for a human to review. They are not a "
           "judgement about any author, and a flag can be wrong.")
+# The review reason of a citation that is retracted only through the DOI in its
+# reference (the reference did not match a paper).
+DOI_RETRACTED_REASON = ("The DOI in your reference belongs to a retracted paper. Please check "
+                        "that it is the paper you mean.")
 # F2: shown when the Finder found no citation at all.
 ZERO_CITATIONS = ("No citations found. Does your draft end with a 'References' heading? "
                   "We read numbered [1] or author-year references after it.")
@@ -24,6 +28,10 @@ VERDICTS = ["supported", "contradicted", "cannot tell", "could not verify", NOT_
 
 def review_reason(record: CitationRecord) -> tuple[int, str]:
     """(order, reason): lower order = look at it first."""
+    if record.retracted and record.matched_paper is None:
+        # Retracted only through the DOI written in the reference (section 12): the
+        # reference itself did not match a paper.
+        return 0, DOI_RETRACTED_REASON
     if record.retracted:
         return 0, "the cited paper was retracted"
     if record.verdict == "contradicted":
@@ -158,6 +166,10 @@ def category(record: CitationRecord) -> str:
         return record.verdict
     if record.status == "error":
         return "error"
+    if record.verdict == "supported" and record.confidence == "low":
+        # Counted as "Needs a look" in the summary only; the verdict and confidence in
+        # the data, the card (SUPPORTED (LOW CONFIDENCE)) and the filter do not change.
+        return "cannot tell"
     if record.verdict in ("supported", NOT_CHECKED):
         return record.verdict
     return "cannot tell"              # "cannot tell", or not judged at all

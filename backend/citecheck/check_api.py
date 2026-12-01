@@ -252,6 +252,14 @@ def check_counted_once() -> None:
             counts["cannot tell"], counts[NOT_CHECKED]) == (1, 1, 1, 1, 1), counts
     assert sum(counts[name] for name in reporter.CATEGORY_ORDER) == len(records)
     assert (counts["need_attention"], counts["look_fine"], counts["skipped"]) == (5, 2, 1)
+    # A low-confidence "supported" is counted under "Needs a look" (summary only); the
+    # data keeps verdict "supported" and confidence "low". Retracted still wins.
+    low = rec("supported", confidence="low")
+    retracted_low = rec("supported", confidence="low", retracted=True)
+    counts = reporter.make_report([low, retracted_low, rec("supported", confidence="high")])["summary_counts"]
+    assert (counts["cannot tell"], counts["retracted"], counts["supported"]) == (1, 1, 1), counts
+    assert (counts["need_attention"], counts["look_fine"]) == (2, 1), counts
+    assert low.verdict == "supported" and low.confidence == "low"
 
 
 def check_time_tokens_cost() -> None:
@@ -301,6 +309,14 @@ def check_fake_demo_draft() -> None:
             assert record.matched_paper.authors == [author] and record.matched_paper.year == year
             assert author in record.reference_text and str(year) in record.reference_text
     report = reporter.make_report(records)
+    items = {fakes.number_of(CitationRecord(sentence="-", reference_text=i["reference_text"])): i
+             for i in report["items"] if not i["not_checkable_reason"]}
+    # Retracted only through the reference's DOI: the new reason; the note box text
+    # (the section-12 note) is unchanged. A normal retracted card keeps its reason.
+    assert items["7"]["review_reason"] == reporter.DOI_RETRACTED_REASON
+    assert items["5"]["review_reason"] == "the cited paper was retracted"
+    counts = report["summary_counts"]
+    assert (counts["need_attention"], counts["look_fine"], counts["skipped"]) == (7, 1, 1), counts
     shown = {reporter.category(r) for r in records}
     assert shown == set(reporter.CATEGORY_ORDER), shown       # every category once or more
     demo = Path(__file__).resolve().parents[2] / "docs" / "demo_draft.txt"

@@ -1011,3 +1011,20 @@ values are unchanged; only words on screen changed.
     - The old upload route stays.
     - This behaviour inside the React page has no automatic test (no browser test
       setup); the route and the service function are tested.
+
+## Summary counting and review reason fixes (2026-12-01)
+
+- **Low confidence in the summary:** a "supported" verdict with confidence "low" (and
+  not retracted) is counted under "Needs a look" in `summary_counts` and in the "N need
+  attention, M look fine" line (reporter.category).
+  - The verdict and confidence in the data do not change.
+  - The card still shows SUPPORTED (LOW CONFIDENCE) and stays in the Supported filter.
+  - A retracted paper is still counted as Retracted.
+- **Retracted only through the reference's DOI** (retracted, no matched paper): the
+  review reason, shown on the card as "Why a human should look", is "The DOI in your
+  reference belongs to a retracted paper. Please check that it is the paper you mean."
+  (reporter.DOI_RETRACTED_REASON).
+  - The note box text is unchanged.
+  - A normal retracted card keeps "the cited paper was retracted".
+- **TEST demo** (docs/demo_draft.txt, unchanged text): the summary is now "7 need
+  attention, 1 look fine, 1 skipped" (checked in check_fake_demo_draft).
