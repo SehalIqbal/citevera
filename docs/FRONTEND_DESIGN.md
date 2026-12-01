@@ -36,9 +36,9 @@ The border and text color is the stamp; the tint is the note box behind it.
 | NEEDS A LOOK | `cannot tell` (the Judge's answer) | `#8A5300` | `#FBEBC0` |
 | CONTRADICTED | `contradicted` | `#7A1E5C` | `#F4DDEB` |
 | RETRACTED | `retracted = true` (shown instead of the verdict stamp) | `#B3261E` | `#F8DEDB` |
-| NO MATCH | `could not verify` | `#34406B` | `#E3E7F5` |
+| COULD NOT VERIFY (was NO MATCH) | `could not verify` | `#34406B` | `#E3E7F5` |
 | SKIPPED | `not checked: table or fragment` | `#4A5568` | `#ECE8DC` |
-| ERROR | `status = error` | the NO MATCH style, with the word ERROR | |
+| ERROR | `status = error` | the COULD NOT VERIFY style, with the word ERROR | |
 
 **Contrast** (checked; WCAG needs 4.5:1 for normal text):
 - every stamp color is at least 5.1:1 on its tint and at least 6.2:1 on the card;
@@ -62,6 +62,12 @@ The border and text color is the stamp; the tint is the note box behind it.
 4. **"Your stamped citations":** the cards, the ones that need attention first.
 5. **Footer:** "Citevera points out citations for a human to check. It never accuses
    anyone."
+
+### Fixed texts (F2)
+
+- **COULD NOT VERIFY note:** "We could not match this reference to a paper. The paper may
+  be real: please check the reference. A data source may also have been rate limited
+  (see the notes)."
 
 ## Citation card
 

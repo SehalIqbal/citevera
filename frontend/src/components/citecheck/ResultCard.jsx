@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { VERDICT_WORDS, stampOf } from './verdicts';
+import { COULD_NOT_VERIFY_NOTE, VERDICT_WORDS, stampOf } from './verdicts';
 import './ResultCard.css';
 
 // The Retraction Checker's note for a DOI that belongs to a retracted paper even
@@ -29,7 +29,7 @@ function NoticeLink({ doi }) {
 // Does the note box have text of its own (else it shows the review reason)?
 function noteHasOwnText(item) {
   return item.retracted === true || item.verdict === 'not checked: table or fragment'
-    || Boolean(item.evidence_quote);
+    || item.verdict === 'could not verify' || Boolean(item.evidence_quote);
 }
 
 // The tinted note box: the retraction text, the reason a row was skipped, the
@@ -53,6 +53,9 @@ function NoteBox({ item, stamp }) {
         {item.not_checkable_reason ? ` (${item.not_checkable_reason})` : ''}.
       </p>,
     );
+  }
+  if (item.verdict === 'could not verify' && item.retracted !== true) {
+    lines.push(<p key="unverified">{COULD_NOT_VERIFY_NOTE}</p>);
   }
   if (item.evidence_quote) {
     lines.push(
