@@ -901,3 +901,38 @@ both versions exist would help; not done.
 - **The run script** (analysis/retraction_real.py) now always calls the Retraction
   Checker after the Matcher, like the app's graph. This was changed before the run.
 - **Budget:** the external cap was raised 1700 → 2000; external use went 1408 → 1625.
+
+## F1: Stamp Desk frontend and names (2026-12-01)
+
+- **Design:** "Stamp Desk", chosen by the team, specified in docs/FRONTEND_DESIGN.md
+  (fonts, colors, stamps, page order, card, rules). All spec color pairs were checked:
+  every text and background pair is at least 4.5:1; the lowest is 5.1:1 (RETRACTED red
+  on its tint).
+- **Name:** "citevera" is a working name, kept in frontend/src/brand.js. index.html
+  holds the same name as plain text for the browser tab (it cannot read brand.js);
+  rename both together. Backend strings were not touched in this step.
+- **Home page:** the check page is "/" (and still "/check"). The Research, History and
+  Evaluation pages are no longer in the menu or the routes; their files are kept.
+- **Words on screen:**
+  - "cannot tell" → "Needs a look" (stamp, summary tile, filter, the rate line);
+  - "could not verify" → "No match"; "not checked: table or fragment" → "Skipped".
+  - The internal verdict values are unchanged (frontend/src/components/citecheck/verdicts.js).
+  - A retracted paper gets the RETRACTED stamp first; its support verdict is shown next
+    to it as "Support check: …".
+- **Retraction text on the card:** the note box shows "Retracted." plus the Retraction
+  Checker's note "the DOI in your reference belongs to a retracted paper …" when it
+  exists (else "The cited paper was retracted."), and the notice DOI link. The full
+  notes stay under "Show notes".
+- **Kept behaviour:**
+  - the same API calls, paste and .txt / .docx upload, the progress line, the filters,
+    the order, the links, "Show notes", the warnings and the TEST MODE banner;
+  - the file input is a hidden real `<input type=file>` opened by a real `<button>`.
+    A chosen file can now be removed again (new small "Remove file" button).
+- **Accessibility:** a visible keyboard focus ring (the old global CSS had removed it),
+  links underlined, buttons and links at least 44px, filter buttons with
+  `aria-pressed`, the progress area with `aria-live`.
+- **Not done or not checked:**
+  - the page was not looked at in a browser by Claude Code (no browser here); only the
+    build, the API check script and a demo run through the API were checked;
+  - the ERROR style and the section-12 DOI note cannot be produced by the fake services;
+  - 2 old lint errors remain in unlinked old files (CritiquePanel.jsx, HistoryPage.jsx).
