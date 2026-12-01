@@ -68,6 +68,21 @@ The border and text color is the stamp; the tint is the note box behind it.
 - **COULD NOT VERIFY note:** "We could not match this reference to a paper. The paper may
   be real: please check the reference. A data source may also have been rate limited
   (see the notes)."
+- **Low confidence:** a "supported" verdict with confidence "low" shows the stamp
+  "SUPPORTED (LOW CONFIDENCE)" and "We could not fully confirm this: please read the
+  paper." (display only; it stays in the Supported filter).
+- **Retraction not checked:** for an arXiv DOI, "Not checked: arXiv papers have no
+  retraction data in our source. This does not mean the paper is fine or retracted."
+  (There are similar sentences for another unknown DOI and for no DOI.)
+- **No citations:** "No citations found. Does your draft end with a 'References'
+  heading? We read numbered [1] or author-year references after it."
+- **"How to read this":** a box that opens and closes, with one line per stamp (in
+  verdicts.js, HOW_TO_READ).
+- **Summary:** each citation is counted once (Retracted > Contradicted > Could not
+  verify > Error > Needs a look > Supported > Skipped), the line "N need attention, M
+  look fine", and the run time, model tokens (when reported) and "cost: price not set".
+- **Limit:** a visible message when a draft has more citations than the per-run limit;
+  those citations show SKIPPED, "over the limit of N per run".
 
 ## Citation card
 

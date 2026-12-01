@@ -961,3 +961,51 @@ both versions exist would help; not done.
   no allow header for a random origin) and check_cors_setting (the setting replaces
   the default list). Real preflights against the fixed app on a test port gave the
   same results.
+
+## F2: trust and safety in the app (2026-12-01)
+
+No change to the Judge, Critic, Matcher thresholds or benchmark code. Internal verdict
+values are unchanged; only words on screen changed.
+
+1. **Zero citations:** reporter.ZERO_CITATIONS goes in `report["message"]`; the page
+   shows it instead of empty tiles.
+2. **COULD NOT VERIFY** replaces NO MATCH (same style), with the fixed note.
+3. **Named sources:** `reporter.source_problems` reads the real note texts in three
+   forms (rate limited / stopped after earlier rate limits / request budget used up).
+   Each source counts once per citation. `report["warning"]` lists them ("Semantic
+   Scholar was not asked (stopped after earlier rate limits) for 2 citations."); the
+   old general warning stays only when no source can be named.
+4. **Counted once:** `report["summary_counts"]` puts each citation in one category:
+   Retracted > Contradicted > Could not verify > Error > Needs a look > Supported >
+   Skipped. Error is not in the team's list; it was placed after Could not verify
+   because it needs a human.
+   - Plus `need_attention` / `look_fine` / `skipped`.
+   - The old `counts` stay in the report (used by checks and the Node script) but are
+     not shown.
+   - The API adds `seconds`, `model_tokens` (LangChain usage callback; None when the
+     model reported nothing) and `cost: "price not set"`.
+   - The token count was shown to work inside LangGraph branches with a model that
+     names itself (ChatGroq does); it has not been measured in a real Groq run of the
+     app.
+5. **Low confidence**, 6. **retraction not checked in plain words**, 7. **"How to read
+   this"**: display rules in verdicts.js, checked by frontend/scripts/check_display.mjs.
+8. **Per-run limit:** `CITECHECK_MAX_CITATIONS` (default 30), read once in graph.py.
+   - Records over the limit get `over_limit = True` (a new record field) and skip
+     EVERY step (no lookups, no model calls); the verdict is "not checked", with the
+     reason "over the limit of N per run".
+   - `report["limit_message"]` is shown at the top of the results.
+   - The Finder's LLM backup (author-year citations it cannot read) still runs before
+     the limit is applied.
+9. **TEST fakes:** [6] makes the fake Matcher fail (an ERROR card); [7] is unmatched,
+   with a DOI that is "retracted" (the same two notes as the real section-12 checker).
+   The fake papers take their author and year from the reference. docs/demo_draft.txt
+   equals fakes.DEMO_DRAFT (checked).
+10. **File into the box:** new route `POST /api/citecheck/extract` (it only reads a
+    .txt or .docx file and starts no check; same limits). The page puts the text in
+    the box and always checks the box text.
+    - "Remove file" clears only the label.
+    - The button is disabled when the box is empty (and while a check runs or a file is
+      being read).
+    - The old upload route stays.
+    - This behaviour inside the React page has no automatic test (no browser test
+      setup); the route and the service function are tested.
