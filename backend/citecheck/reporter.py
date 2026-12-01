@@ -49,6 +49,49 @@ def stopped_by_limits(record: CitationRecord) -> bool:
     return "not run" in text or "gave up" in text
 
 
+# F2 point 3: which data source was rate limited, stopped or not asked. The notes
+# come from the Matcher, Retriever, Retraction Checker and Judge; three forms:
+#   "<source> rate limit, gave up" / "matcher: <source>: rate limit, gave up"
+#   "<source> was stopped after repeated rate limits"   (so it was not asked)
+#   "the <groq|external> budget of N requests is used up"  (so it was not asked)
+SOURCE_NAMES = {"openalex": "OpenAlex", "crossref": "Crossref", "semanticscholar": "Semantic Scholar",
+                "arxiv": "arXiv", "groq": "The model (Groq)", "pdf": "The full-text download",
+                "external": "The external data sources"}
+RATE_LIMITED = re.compile(r"(?:matcher: (\w+): rate limit|(\w+) rate limit), gave up", re.IGNORECASE)
+STOPPED = re.compile(r"(\w+) was stopped after repeated rate limits")
+BUDGET_USED_UP = re.compile(r"the (groq|external) budget of \d+ requests is used up")
+PLURAL_SOURCES = {"external"}
+PROBLEM_WORDS = {"rate limited": "was rate limited",
+                 "stopped": "was not asked (stopped after earlier rate limits)",
+                 "budget": "was not asked (the request budget was used up)"}
+
+
+def source_problems(records: list[CitationRecord]) -> list[str]:
+    """Plain sentences such as "Semantic Scholar was not asked (stopped after
+    earlier rate limits) for 2 citations." Each source counts once per citation."""
+    found = {}   # (source, problem) -> number of citations
+    for record in records:
+        pairs = set()
+        for note in record.notes:
+            for match in RATE_LIMITED.finditer(note):
+                pairs.add(((match.group(1) or match.group(2)).lower(), "rate limited"))
+            for match in STOPPED.finditer(note):
+                pairs.add((match.group(1).lower(), "stopped"))
+            for match in BUDGET_USED_UP.finditer(note):
+                pairs.add((match.group(1).lower(), "budget"))
+        for pair in pairs:
+            found[pair] = found.get(pair, 0) + 1
+    lines = []
+    for (source, problem), count in sorted(found.items()):
+        name = SOURCE_NAMES.get(source, source)
+        words = PROBLEM_WORDS[problem]
+        if source in PLURAL_SOURCES:      # "The external data sources were ..."
+            words = words.replace("was ", "were ", 1)
+        lines.append(f"{name} {words} for {count} "
+                     f"citation{'' if count == 1 else 's'}.")
+    return lines
+
+
 def links(paper) -> dict:
     """Web links for the matched paper (only the ones that exist)."""
     found = {}
@@ -106,6 +149,14 @@ def make_report(records: list[CitationRecord], requests_used: dict | None = None
     counts["error"] = sum(r.status == "error" for r in records)
     judged = counts["supported"] + counts["contradicted"] + counts["cannot tell"]
     limited = sum(stopped_by_limits(r) for r in records)
+    problems = source_problems(records)
+    if problems:   # F2 point 3: name the sources instead of the general warning
+        warning = "Not every data source answered: " + " ".join(problems)
+    elif limited:
+        warning = (f"{limited} citation(s) were not fully checked because a rate limit or "
+                   "the request budget stopped a step.")
+    else:
+        warning = ""
     items = sorted((item(i, r) for i, r in enumerate(records)),
                    key=lambda entry: (entry["review_order"], entry["number"]))
     return {
@@ -114,8 +165,8 @@ def make_report(records: list[CitationRecord], requests_used: dict | None = None
         "counts": counts,
         "cannot_tell_rate": round(counts["cannot tell"] / judged, 3) if judged else None,
         "stopped_by_rate_limit_or_budget": limited,
-        "warning": (f"{limited} citation(s) were not fully checked because a rate limit or "
-                    "the request budget stopped a step." if limited else ""),
+        "warning": warning,
+        "source_problems": problems,
         "requests_used": requests_used or {},
         "message": "" if records else ZERO_CITATIONS,   # F2: why there is nothing to show
         "items": items,

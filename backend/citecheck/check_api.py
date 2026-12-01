@@ -202,6 +202,35 @@ def check_zero_citations_message() -> None:
     assert report["citations"] == 0 and report["message"] == reporter.ZERO_CITATIONS
 
 
+def check_sources_named() -> None:
+    """F2 point 3: the warning names each source and how many citations it hit;
+    a source counts once per citation. The real note texts are used."""
+    def rec(*notes):
+        return CitationRecord(sentence="s", reference_text="r", verdict="could not verify",
+                              notes=list(notes))
+    records = [
+        rec("matcher: semanticscholar: NOT RUN (semanticscholar was stopped after repeated rate limits)",
+            "matcher: openalex: rate limit, gave up after retries"),
+        rec("matcher: semanticscholar: NOT RUN (semanticscholar was stopped after repeated rate limits)",
+            "matcher: semanticscholar: NOT RUN (semanticscholar was stopped after repeated rate limits)"),
+        rec("retraction not checked: Crossref rate limit, gave up after retries"),
+        rec("Judge failed: Groq rate limit, gave up after retries"),
+        rec("matcher: crossref: NOT RUN (the external budget of 10 requests is used up)"),
+        rec("no paper in openalex matches well enough (best score 0.3)"),   # not a limit
+    ]
+    report = reporter.make_report(records)
+    assert report["source_problems"] == [
+        "Crossref was rate limited for 1 citation.",
+        "The external data sources were not asked (the request budget was used up) for 1 citation.",
+        "The model (Groq) was rate limited for 1 citation.",
+        "OpenAlex was rate limited for 1 citation.",
+        "Semantic Scholar was not asked (stopped after earlier rate limits) for 2 citations.",
+    ], report["source_problems"]
+    assert report["warning"].startswith("Not every data source answered: Crossref was rate limited")
+    quiet = reporter.make_report([rec("no paper in openalex matches well enough")])
+    assert quiet["source_problems"] == [] and quiet["warning"] == ""
+
+
 def check_report_not_checked() -> None:
     """U1: table text is counted on its own, with its reason, and is not in the
     "cannot tell" rate."""
@@ -223,6 +252,7 @@ CHECKS = [
     ("text upload: job runs and gives a report", check_text_upload),
     ("U1: table text shown as not checked, with its reason", check_report_not_checked),
     ("F2.1: zero citations give the clear message", check_zero_citations_message),
+    ("F2.3: rate-limited or stopped sources are named, with counts", check_sources_named),
     (".docx and .txt file upload", check_docx_upload),
     ("empty, too large, wrong type and broken input are refused", check_bad_input),
     ("unknown job id gives 404", check_unknown_job),
