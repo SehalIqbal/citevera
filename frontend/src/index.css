@@ -1,4 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+/* Stamp Desk fonts (docs/FRONTEND_DESIGN.md): Bricolage Grotesque for text,
+   Space Mono 700 for stamps and small labels. */
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&family=Space+Mono:wght@700&display=swap');
 
 /* Reset */
 *, *::before, *::after {
@@ -7,8 +9,18 @@
   box-sizing: border-box;
 }
 
-/* Design Tokens — Light Theme */
+/* Design Tokens. The Stamp Desk colors come first; the older names below are
+   kept (some now point to Stamp Desk colors) so nothing else breaks. */
 :root {
+  /* Stamp Desk */
+  --paper: #F4ECD8;
+  --card: #FFFDF5;
+  --ink: #1D2B53;
+  --secondary: #34406B;
+  --label: #5B4A2E;
+  --textbox: #FBF6E6;
+  --red: #B3261E;
+
   /* Primary palette */
   --navy: #384959;
   --blue: #88BDF2;
@@ -16,18 +28,18 @@
   --blue-muted: #6A89A7;
 
   /* Surfaces */
-  --bg-body: #F4F7FA;
+  --bg-body: var(--paper);
   --bg-white: #FFFFFF;
-  --bg-card: #FFFFFF;
+  --bg-card: var(--card);
   --bg-card-hover: #F8FBFF;
   --bg-sidebar: #384959;
-  --bg-input: #FFFFFF;
+  --bg-input: var(--textbox);
   --bg-chip: #EBF3FD;
   --bg-info: #EDF4FD;
 
   /* Text */
-  --text-primary: #1E2A36;
-  --text-secondary: #5A6B7D;
+  --text-primary: var(--ink);
+  --text-secondary: var(--secondary);
   --text-muted: #8B99A8;
   --text-dim: #A9B5C1;
   --text-sidebar: rgba(255, 255, 255, 0.65);
@@ -44,8 +56,8 @@
   --accent-red: #E74C3C;
 
   /* Typography */
-  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+  --font-body: 'Bricolage Grotesque', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'Space Mono', ui-monospace, 'Courier New', monospace;
 
   /* Spacing */
   --radius-sm: 6px;
@@ -103,13 +115,21 @@ p {
 }
 
 a {
-  color: var(--blue);
-  text-decoration: none;
+  color: var(--ink);
+  text-decoration: underline;       /* links are not shown by color alone */
+  text-underline-offset: 2px;
   transition: color var(--transition-fast);
 }
 
 a:hover {
-  color: var(--navy);
+  color: var(--red);
+}
+
+/* A visible keyboard focus ring (the button and input rules below remove the
+   browser's own outline). */
+:focus-visible {
+  outline: 3px solid var(--red);
+  outline-offset: 2px;
 }
 
 code {

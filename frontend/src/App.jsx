@@ -1,18 +1,15 @@
 import { Routes, Route } from 'react-router-dom';
 import Layout from './components/Layout';
-import ResearchPage from './pages/ResearchPage';
-import HistoryPage from './pages/HistoryPage';
-import EvaluationPage from './pages/EvaluationPage';
 import CheckPage from './pages/CheckPage';
 import './App.css';
 
+// The citation check is the whole app now. The old pages (ResearchPage,
+// HistoryPage, EvaluationPage) are kept as files but are no longer linked.
 function App() {
   return (
     <Layout>
       <Routes>
-        <Route path="/" element={<ResearchPage />} />
-        <Route path="/history" element={<HistoryPage />} />
-        <Route path="/evaluation" element={<EvaluationPage />} />
+        <Route path="/" element={<CheckPage />} />
         <Route path="/check" element={<CheckPage />} />
       </Routes>
     </Layout>
