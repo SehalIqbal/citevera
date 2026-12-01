@@ -936,3 +936,28 @@ both versions exist would help; not done.
     build, the API check script and a demo run through the API were checked;
   - the ERROR style and the section-12 DOI note cannot be produced by the fake services;
   - 2 old lint errors remain in unlinked old files (CritiquePanel.jsx, HistoryPage.jsx).
+
+## CORS fix for the check page (2026-12-01)
+
+- **Bug:** the page said "server is not running" while the backend was up; the backend
+  log showed `OPTIONS /api/citecheck/jobs 400`.
+- **Cause:** citecheck_app.py allowed only http://localhost:5173 and
+  http://127.0.0.1:5173. vite.config.js asks for port 5173 but without strictPort, so
+  when 5173 is busy Vite moves to 5174 without warning, and that origin was refused.
+  Real preflights: 5173 → 200, localhost:5174 → 400 "Disallowed CORS origin".
+- **Fix (one setting):** `CITECHECK_ALLOWED_ORIGINS` (comma-separated) in
+  citecheck_app.py.
+  - The default is localhost and 127.0.0.1 on ports 5173 and 5174.
+  - No "*", and no credentials.
+  - The methods (GET, POST) and headers are unchanged.
+  - The old main.py and the pipeline are not touched.
+- **Frontend (services/citecheck.js):** when a fetch fails, a "no-cors" request to
+  /api/citecheck/health tells the cases apart.
+  - It succeeds → "running, but it refused this page (CORS): the page address … is not
+    allowed; add it to CITECHECK_ALLOWED_ORIGINS and restart".
+  - It fails → "could not reach the server … start it with …".
+  - Outside a browser it cannot be asked, so the message names both causes.
+- **Checks:** check_cors_only_local (preflight 200 for the 4 default origins, 400 and
+  no allow header for a random origin) and check_cors_setting (the setting replaces
+  the default list). Real preflights against the fixed app on a test port gave the
+  same results.

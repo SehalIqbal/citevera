@@ -150,13 +150,39 @@ def check_multipart_upload() -> None:
     assert client().post("/api/citecheck/jobs/upload").status_code == 422   # no file at all
 
 
+def preflight(origin: str):
+    """A browser's CORS preflight for a JSON POST, from this page address."""
+    return client().options("/api/citecheck/jobs", headers={
+        "Origin": origin, "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "content-type"})
+
+
 def check_cors_only_local() -> None:
-    allowed = client().options("/api/citecheck/jobs", headers={
-        "Origin": "http://localhost:5173", "Access-Control-Request-Method": "POST"})
-    other = client().options("/api/citecheck/jobs", headers={
-        "Origin": "http://evil.example", "Access-Control-Request-Method": "POST"})
-    assert allowed.headers.get("access-control-allow-origin") == "http://localhost:5173"
-    assert "access-control-allow-origin" not in other.headers
+    """Every default dev origin (localhost and 127.0.0.1, ports 5173 and 5174) gets
+    200 with its own origin back; a random origin gets 400 and no allow header."""
+    for origin in ("http://localhost:5173", "http://127.0.0.1:5173",
+                   "http://localhost:5174", "http://127.0.0.1:5174"):
+        answer = preflight(origin)
+        assert answer.status_code == 200, (origin, answer.status_code, answer.text)
+        assert answer.headers.get("access-control-allow-origin") == origin, origin
+        assert "access-control-allow-credentials" not in answer.headers   # no cookies
+    other = preflight("http://random-site.example:5173")
+    assert other.status_code == 400 and "access-control-allow-origin" not in other.headers
+
+
+def check_cors_setting() -> None:
+    """CITECHECK_ALLOWED_ORIGINS replaces the default list (comma-separated)."""
+    import os
+    import citecheck_app
+    old = os.environ.pop("CITECHECK_ALLOWED_ORIGINS", None)
+    try:
+        assert "http://localhost:5174" in citecheck_app.allowed_origins()   # the default
+        os.environ["CITECHECK_ALLOWED_ORIGINS"] = " http://example.test:3000/ , http://a.test "
+        assert citecheck_app.allowed_origins() == ["http://example.test:3000", "http://a.test"]
+    finally:
+        os.environ.pop("CITECHECK_ALLOWED_ORIGINS", None)
+        if old is not None:
+            os.environ["CITECHECK_ALLOWED_ORIGINS"] = old
 
 
 def check_report_not_checked() -> None:
@@ -186,7 +212,8 @@ CHECKS = [
     ("a failed job gives a short error, no traceback", check_whole_job_failure_is_short),
     ("report fields, order, cannot-tell rate, rate-limit warning", check_report_fields),
     ("multipart file upload (.txt, .docx) with the same limits", check_multipart_upload),
-    ("CORS allows only the local dev server", check_cors_only_local),
+    ("CORS preflight: 200 for the 4 local dev origins, 400 for another", check_cors_only_local),
+    ("CORS: the CITECHECK_ALLOWED_ORIGINS setting", check_cors_setting),
 ]
 
 

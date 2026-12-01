@@ -8,14 +8,51 @@ export const START_COMMAND = 'cd backend  then  uvicorn citecheck_app:app --port
 
 // A clear error when the server cannot be reached at all.
 export class ServerDownError extends Error {}
+// The server answers, but refuses this page address (CORS).
+export class ServerRefusedError extends Error {}
+
+const SETTING = 'CITECHECK_ALLOWED_ORIGINS';
+
+// Is the server there at all? A browser blocks a normal request from a page
+// address the server does not allow (CORS), and then fetch fails exactly as if
+// the server were down. A "no-cors" request is not checked that way: it succeeds
+// whenever the server answers, so it tells the two cases apart.
+// Returns true / false, or null when it cannot be asked (not in a browser).
+async function serverAnswers(base) {
+  if (typeof window === 'undefined') return null;
+  try {
+    await fetch(`${base}/api/citecheck/health`, { mode: 'no-cors', cache: 'no-store' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// The error for a fetch that failed before any answer could be read.
+async function unreachableError(base) {
+  const answers = await serverAnswers(base);
+  if (answers === true) {
+    const page = window.location.origin;
+    return new ServerRefusedError(
+      `The citation-check server at ${base} is running, but it refused this page (CORS): `
+      + `the page address ${page} is not allowed. Add it to ${SETTING} (comma-separated) `
+      + 'and restart the server.');
+  }
+  if (answers === false) {
+    return new ServerDownError(
+      `Could not reach the citation-check server at ${base}. Start it with: ${START_COMMAND}`);
+  }
+  return new ServerDownError(
+    `Could not reach the citation-check server at ${base}, or it refused this page: check `
+    + `that it is running (${START_COMMAND}) and that the page address is allowed (${SETTING}).`);
+}
 
 async function call(path, options = {}, base = API_BASE) {
   let response;
   try {
     response = await fetch(`${base}${path}`, options);
   } catch {
-    throw new ServerDownError(
-      `The citation-check server is not running at ${base}. Start it with: ${START_COMMAND}`);
+    throw await unreachableError(base);
   }
   let body;
   try {
