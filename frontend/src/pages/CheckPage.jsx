@@ -51,9 +51,18 @@ export default function CheckPage() {
     }
   }
 
-  // "Remove file" clears only the file label; the text in the box stays.
-  function removeFile() {
+  // "Clear" starts again: it empties the box and the file label, and removes the
+  // previous results and error message.
+  function clearAll() {
+    setText('');
     setFileName('');
+    setError('');
+    setReport(null);
+    setEvents([]);
+    setProgress({ done: 0, total: null });
+    setFilter('all');
+    setShown(PAGE_SIZE);
+    setPhase('idle');
   }
 
   async function start(event) {
@@ -118,11 +127,14 @@ export default function CheckPage() {
           <input ref={fileInput} id="draft-file" className="visually-hidden" type="file"
             accept=".txt,.docx" disabled={running || reading} onChange={chooseFile} tabIndex={-1} />
           {reading && <p className="file-chosen" aria-live="polite">Reading the file…</p>}
-          {fileName && !reading && (
+          {/* Shown whenever the box has text or a file label. */}
+          {(text || fileName) && !reading && (
             <p className="file-chosen">
-              Text from <strong>{fileName}</strong> is in the box above. You can edit it.{' '}
-              <button type="button" className="btn-link" onClick={removeFile} disabled={running}>
-                Remove file
+              {fileName && (
+                <>Text from <strong>{fileName}</strong> is in the box above. You can edit it.{' '}</>
+              )}
+              <button type="button" className="btn-link" onClick={clearAll} disabled={running}>
+                Clear
               </button>
             </p>
           )}

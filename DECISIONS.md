@@ -1003,7 +1003,9 @@ values are unchanged; only words on screen changed.
 10. **File into the box:** new route `POST /api/citecheck/extract` (it only reads a
     .txt or .docx file and starts no check; same limits). The page puts the text in
     the box and always checks the box text.
-    - "Remove file" clears only the label.
+    - "Clear" (was "Remove file") empties the box and the file label and removes the
+      previous results and error message. It is shown whenever the box has text or a
+      file label (2026-12-01).
     - The button is disabled when the box is empty (and while a check runs or a file is
       being read).
     - The old upload route stays.
