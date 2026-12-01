@@ -1,0 +1,15 @@
+TEST DRAFT (made up, for checking the dashboard)
+
+The TEST method is supported by its paper [1].
+The TEST method is said to be slow [2].
+The TEST paper says nothing about this point [3].
+This TEST reference does not exist [4].
+This TEST paper was retracted [5].
+TEST-Net [1] 12.10 3.40 TEST-Big 11.85 3.12 TEST-Small 14.02 4.51 TEST-Tiny 15.33 5.07 TEST-Huge 10.91 2.98 Table 9.
+
+References
+[1] Anna Example. A supported TEST paper. Test Venue, 2020.
+[2] Bob Example. A contradicting TEST paper. Test Venue, 2019.
+[3] Cara Example. A silent TEST paper. Test Venue, 2018.
+[4] Dan Example. A missing TEST paper. Test Venue, 2017.
+[5] Eve Example. A retracted TEST paper. Test Venue, 2016.

@@ -1,105 +1,224 @@
-.check-page { max-width: 960px; }
-.check-header h2 { color: var(--text-primary); margin-bottom: 6px; }
-.check-header p { color: var(--text-secondary); margin-bottom: 12px; }
+/* The check page in the Stamp Desk design (docs/FRONTEND_DESIGN.md). */
+.check-page { color: var(--ink); }
 
-.check-notice {
-  background: var(--bg-info);
-  border: 1px solid var(--blue-light);
-  border-radius: 8px;
-  padding: 10px 14px;
-  margin-bottom: 16px;
-  color: var(--text-primary);
+/* Small mono labels ("CITATION CHECKER", "Show") */
+.mono-label {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 0.8rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--label);
 }
 
-.check-form textarea {
+/* ---- Hero: text on the left, the draft card on the right ---- */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 40px;
+  align-items: start;
+  padding: 24px 0 36px;
+}
+.hero-headline {
+  font-size: clamp(2.2rem, 5vw, 3.6rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  margin: 8px 0 14px;
+}
+.hero-intro { font-size: 1.1rem; color: var(--secondary); margin-bottom: 18px; }
+.hero-steps {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 14px 6px 6px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--card);
+  font-weight: 600;
+  color: var(--ink);
+}
+.pill-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--card);
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+.check-notice { color: var(--secondary); font-size: 0.95rem; }
+
+/* The draft card: rotated, thick border, offset ink shadow. */
+.draft-card {
+  background: var(--card);
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 8px 8px 0 var(--ink);
+  padding: 20px;
+  transform: rotate(-1deg);
+}
+.draft-label {
+  display: block;
+  font-weight: 600;
+  font-size: 1.05rem;
+  color: var(--ink);
+  margin-bottom: 8px;
+}
+.draft-card textarea {
   width: 100%;
+  min-height: 220px;
+  resize: vertical;
   font-family: var(--font-body);
-  font-size: 0.95rem;
-  padding: 10px;
-  border: 1px solid var(--border-medium);
-  border-radius: 8px;
-  background: var(--bg-input);
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--textbox);
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  padding: 12px;
 }
-.check-actions {
+.draft-card textarea:disabled { opacity: 0.7; }
+.draft-card textarea::placeholder { color: #6B5E45; }   /* 5.9:1 on the text box fill */
+.file-chosen { margin-top: 10px; color: var(--ink); overflow-wrap: anywhere; }
+.draft-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  align-items: center;
   gap: 12px;
-  margin: 10px 0 16px;
+  margin-top: 14px;
 }
-.check-actions button, .check-more {
-  background: var(--navy);
-  color: #fff;
-  border: none;
-  border-radius: 8px;
-  padding: 8px 18px;
-  cursor: pointer;
-  font-weight: 600;
-}
-.check-actions button:disabled { opacity: 0.6; cursor: default; }
 
+/* Buttons: at least 44px high (touch target). */
+.btn {
+  min-height: 44px;
+  padding: 10px 20px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 1rem;
+}
+.btn-outline { background: var(--card); color: var(--ink); border: 2px solid var(--ink); }
+.btn-outline:hover:not(:disabled) { background: var(--textbox); }
+.btn-stamp {
+  background: var(--red);
+  color: #FFFFFF;
+  border: 2px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+.btn-stamp:hover:not(:disabled) { transform: translate(1px, 1px); box-shadow: 2px 2px 0 var(--ink); }
+.btn-link {
+  min-height: 44px;
+  background: none;
+  color: var(--ink);
+  text-decoration: underline;
+  font-weight: 600;
+  padding: 0 4px;
+}
+
+/* Hidden from view but still in the page (the upload button opens it). */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
+/* ---- Messages ---- */
 .check-error {
-  background: #fdecea;
-  border: 1px solid var(--accent-red);
-  border-radius: 8px;
+  border: 2px solid var(--red);
+  background: #F8DEDB;
+  color: var(--ink);
+  border-radius: 10px;
   padding: 10px 14px;
-  color: #8e1c12;
   margin-bottom: 16px;
 }
 .check-warning {
-  background: #fff6e5;
-  border: 1px solid var(--accent-amber);
-  border-radius: 8px;
-  padding: 8px 12px;
-  margin: 8px 0;
-}
-
-.check-progress {
-  background: var(--bg-card);
-  border: 1px solid var(--border-light);
-  border-radius: 8px;
+  border: 2px solid #8A5300;
+  background: #FBEBC0;
+  color: var(--ink);
+  border-radius: 10px;
   padding: 10px 14px;
-  margin-bottom: 16px;
+  margin: 10px 0 16px;
 }
-.check-progress ul { margin: 6px 0 0 18px; font-size: 0.85rem; color: var(--text-secondary); }
+.test-mode { font-family: var(--font-mono); font-weight: 700; letter-spacing: 0.04em; }
+.check-progress {
+  border: 2px dashed var(--ink);
+  border-radius: 14px;
+  padding: 14px 18px;
+  margin-bottom: 20px;
+  background: var(--card);
+}
+.check-progress p { color: var(--ink); font-weight: 600; }
+.check-progress ul { margin: 8px 0 0 20px; color: var(--secondary); }
 
-.check-summary {
-  background: var(--bg-card);
-  border: 1px solid var(--border-light);
-  border-radius: 8px;
-  padding: 12px 16px;
-  margin-bottom: 12px;
+/* ---- Summary tiles ---- */
+.section-title {
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: var(--ink);
+  margin: 8px 0 14px;
 }
-.summary-counts { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; }
+.summary-counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
 .summary-count {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  min-width: 96px;
-  padding: 6px 8px;
-  background: var(--bg-chip);
-  border-radius: 6px;
+  gap: 2px;
+  border: 2px dashed var(--ink);
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: var(--card);
 }
-.summary-number { font-size: 1.3rem; font-weight: 700; color: var(--text-primary); }
-.summary-label { font-size: 0.75rem; color: var(--text-secondary); text-align: center; }
-.summary-line { font-size: 0.85rem; color: var(--text-secondary); }
+.summary-number { font-size: 2rem; font-weight: 800; line-height: 1; color: var(--ink); }
+.summary-label { color: var(--label); font-weight: 600; }
+.summary-line { color: var(--secondary); margin: 12px 0 4px; }
 
+/* ---- Stamped citations ---- */
+.stamped { margin-top: 28px; }
 .check-filters {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  margin: 12px 0;
+  gap: 8px;
+  margin-bottom: 8px;
 }
-.check-filters button {
-  background: var(--bg-white);
-  border: 1px solid var(--border-medium);
-  border-radius: 14px;
-  padding: 3px 12px;
-  cursor: pointer;
-  font-size: 0.85rem;
+.filter {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 600;
 }
-.check-filters button.active { background: var(--navy); color: #fff; border-color: var(--navy); }
-.check-order { margin-left: auto; font-size: 0.8rem; color: var(--text-muted); }
-.check-more { margin: 8px 0 24px; }
+.filter.active { background: var(--ink); color: var(--card); }
+.check-order { color: var(--secondary); margin-bottom: 14px; }
+.check-more { margin-top: 4px; }
+
+/* ---- Phone width ---- */
+@media (max-width: 860px) {
+  .hero { grid-template-columns: 1fr; gap: 24px; }
+  .draft-card { transform: none; box-shadow: 5px 5px 0 var(--ink); }
+}
+@media (max-width: 480px) {
+  .draft-actions .btn { width: 100%; }
+}

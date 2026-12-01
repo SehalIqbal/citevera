@@ -1,21 +1,10 @@
 import { useState } from 'react';
+import { VERDICT_WORDS, stampOf } from './verdicts';
 import './ResultCard.css';
 
-// The text label and colour class of each verdict. The label is always shown,
-// so the meaning never depends on colour alone.
-const VERDICTS = {
-  supported: { label: 'Supported', css: 'ok' },
-  contradicted: { label: 'Contradicted', css: 'bad' },
-  'cannot tell': { label: 'Cannot tell', css: 'unsure' },
-  'could not verify': { label: 'Could not verify', css: 'missing' },
-  // U1: table text or a fragment, the Judge did not check it.
-  'not checked: table or fragment': { label: 'Not checked: table or fragment', css: 'missing' },
-};
-
-function verdictOf(item) {
-  if (item.status === 'error' && !item.verdict) return { label: 'Error', css: 'error' };
-  return VERDICTS[item.verdict] || { label: 'Not judged', css: 'missing' };
-}
+// The Retraction Checker's note for a DOI that belongs to a retracted paper even
+// though the reference itself did not match (backend section 12).
+const DOI_RETRACTED_NOTE = 'the DOI in your reference belongs to a retracted paper';
 
 function Links({ links }) {
   const names = { doi: 'DOI', openalex: 'OpenAlex', arxiv: 'arXiv' };
@@ -30,48 +19,85 @@ function Links({ links }) {
   );
 }
 
-function Retraction({ item }) {
+function NoticeLink({ doi }) {
+  if (!doi) return null;
+  return (
+    <> (notice: <a href={`https://doi.org/${doi}`} target="_blank" rel="noreferrer">{doi}</a>)</>
+  );
+}
+
+// Does the note box have text of its own (else it shows the review reason)?
+function noteHasOwnText(item) {
+  return item.retracted === true || item.verdict === 'not checked: table or fragment'
+    || Boolean(item.evidence_quote);
+}
+
+// The tinted note box: the retraction text, the reason a row was skipped, the
+// evidence quote, or (if none of these) why it needs a human.
+function NoteBox({ item, stamp }) {
+  const lines = [];
   if (item.retracted === true) {
-    return (
-      <p className="card-retracted">
-        RETRACTED{item.retraction_notice && (
-          <> (notice: <a href={`https://doi.org/${item.retraction_notice}`} target="_blank"
-            rel="noreferrer">{item.retraction_notice}</a>)</>
-        )}
-      </p>
+    const doiNote = (item.notes || []).find((note) => note.includes(DOI_RETRACTED_NOTE));
+    lines.push(
+      <p key="retracted">
+        <strong>Retracted.</strong>{' '}
+        {doiNote ? `${doiNote.charAt(0).toUpperCase()}${doiNote.slice(1)}.` : 'The cited paper was retracted.'}
+        <NoticeLink doi={item.retraction_notice} />
+      </p>,
     );
   }
+  if (item.verdict === 'not checked: table or fragment') {
+    lines.push(
+      <p key="skipped">
+        <strong>Skipped:</strong> this looks like table or figure text, not a sentence
+        {item.not_checkable_reason ? ` (${item.not_checkable_reason})` : ''}.
+      </p>,
+    );
+  }
+  if (item.evidence_quote) {
+    lines.push(
+      <blockquote key="quote" className="card-quote">
+        <span className="quote-label">Quote from the cited paper</span>
+        “{item.evidence_quote}”
+      </blockquote>,
+    );
+  }
+  if (lines.length === 0 && item.review_reason) {
+    lines.push(<p key="reason">{item.review_reason.charAt(0).toUpperCase() + item.review_reason.slice(1)}.</p>);
+  }
+  if (lines.length === 0) return null;
+  return <div className={`card-note note-${stamp.css}`}>{lines}</div>;
+}
+
+function RetractionLine({ item }) {
+  if (item.retracted === true) return null;          // shown in the note box
   if (item.retracted === false) return <p className="card-meta">Retraction: not retracted</p>;
   if (item.matched_paper) return <p className="card-meta">Retraction: not checked</p>;
   return null;
 }
 
-// One card per citation: sentence, verdict, evidence, paper, retraction, notes.
+// One card per citation: stamp, citing sentence, reference, note box, notes.
 export default function ResultCard({ item }) {
   const [showNotes, setShowNotes] = useState(false);
-  const verdict = verdictOf(item);
+  const stamp = stampOf(item);
   const paper = item.matched_paper;
   return (
-    <article className={`result-card verdict-${verdict.css}`}>
-      <header className="card-header">
-        <span className="card-number">#{item.number}</span>
-        <span className={`verdict-badge badge-${verdict.css}`}>{verdict.label}</span>
+    <article className="result-card">
+      <header className="card-top">
+        <span className={`stamp stamp-${stamp.css}`}>{stamp.label}</span>
+        <span className="card-number">CITATION {item.number}</span>
+        {item.retracted === true && item.verdict && (
+          <span className="card-meta">Support check: {VERDICT_WORDS[item.verdict] || item.verdict}</span>
+        )}
         {item.confidence && <span className="card-meta">confidence: {item.confidence}</span>}
         <span className="card-meta">rounds: {item.rounds}</span>
-        {item.review_reason && <span className="card-review">Review: {item.review_reason}</span>}
       </header>
 
       <p className="card-sentence">{item.sentence}</p>
 
-      {item.evidence_quote && (
-        <blockquote className="card-quote">
-          <span className="quote-label">Quote from the cited paper:</span>
-          “{item.evidence_quote}”
-        </blockquote>
-      )}
-
       {paper ? (
         <div className="card-paper">
+          <span className="card-ref-label">Matched paper</span>
           <strong>{paper.title}</strong>
           <span className="card-meta">
             {(paper.authors || []).slice(0, 3).join(', ')}
@@ -81,14 +107,22 @@ export default function ResultCard({ item }) {
           <Links links={paper.links} />
         </div>
       ) : (
-        <p className="card-meta">Reference: {item.reference_text || 'no reference entry found'}</p>
+        <p className="card-reference">
+          <span className="card-ref-label">Reference</span>
+          {item.reference_text || 'no reference entry found'}
+        </p>
       )}
 
-      <Retraction item={item} />
+      <NoteBox item={item} stamp={stamp} />
+      <RetractionLine item={item} />
+      {/* The review reason, unless the note box already shows it (no other note text). */}
+      {item.review_reason && noteHasOwnText(item) && (
+        <p className="card-review">Why a human should look: {item.review_reason}</p>
+      )}
 
       {item.notes && item.notes.length > 0 && (
         <div className="card-notes">
-          <button type="button" onClick={() => setShowNotes(!showNotes)}>
+          <button type="button" aria-expanded={showNotes} onClick={() => setShowNotes(!showNotes)}>
             {showNotes ? 'Hide' : 'Show'} notes ({item.notes.length})
           </button>
           {showNotes && (
