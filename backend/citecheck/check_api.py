@@ -279,6 +279,35 @@ def check_time_tokens_cost() -> None:
     assert report["model_tokens"] is None and report["cost"] == "price not set"
 
 
+def check_fake_demo_draft() -> None:
+    """F2 point 9: with the FAKE services, the demo draft gives every card kind,
+    including an ERROR card and an unmatched reference whose DOI is retracted (with
+    the section-12 note); the fake papers' author and year are those of the
+    reference; docs/demo_draft.txt is the same text. TEST only."""
+    from pathlib import Path
+    from citecheck import fakes, graph
+    records = graph.run_pipeline(fakes.DEMO_DRAFT, fakes.services())
+    by_number = {fakes.number_of(r): r for r in records if r.checkable}
+    assert by_number["6"].status == "error" and by_number["6"].verdict is None
+    seven = by_number["7"]
+    assert seven.matched_paper is None and seven.verdict == "could not verify"
+    assert seven.retracted is True
+    assert any(n.startswith("the DOI in your reference belongs to a retracted paper")
+               for n in seven.notes), seven.notes
+    assert any(not r.checkable for r in records)              # the table line: SKIPPED
+    for record in records:
+        if record.matched_paper:
+            author, year = fakes.author_and_year(record.reference_text)
+            assert record.matched_paper.authors == [author] and record.matched_paper.year == year
+            assert author in record.reference_text and str(year) in record.reference_text
+    report = reporter.make_report(records)
+    shown = {reporter.category(r) for r in records}
+    assert shown == set(reporter.CATEGORY_ORDER), shown       # every category once or more
+    demo = Path(__file__).resolve().parents[2] / "docs" / "demo_draft.txt"
+    assert demo.read_text(encoding="utf-8") == fakes.DEMO_DRAFT, "docs/demo_draft.txt differs"
+    assert report["summary_counts"]["error"] == 1
+
+
 def check_report_not_checked() -> None:
     """U1: table text is counted on its own, with its reason, and is not in the
     "cannot tell" rate."""
@@ -303,6 +332,7 @@ CHECKS = [
     ("F2.3: rate-limited or stopped sources are named, with counts", check_sources_named),
     ("F2.4: each citation counted once, in the most important category", check_counted_once),
     ("F2.4: run seconds, model tokens (from a branch), price not set", check_time_tokens_cost),
+    ("F2.9: fake demo draft gives every card kind (TEST)", check_fake_demo_draft),
     (".docx and .txt file upload", check_docx_upload),
     ("empty, too large, wrong type and broken input are refused", check_bad_input),
     ("unknown job id gives 404", check_unknown_job),
