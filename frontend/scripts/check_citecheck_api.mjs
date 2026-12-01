@@ -6,7 +6,9 @@
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { getJob, getReport, startTextJob, wait, ServerDownError } from '../src/services/citecheck.js';
+import {
+  extractFileText, getJob, getReport, startTextJob, wait, ServerDownError,
+} from '../src/services/citecheck.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const backend = path.resolve(here, '..', '..', 'backend');
@@ -95,6 +97,19 @@ try {
     && paper.links.doi && paper.links.openalex && paper.links.arxiv);
   check('every verdict kind present', ['supported', 'contradicted', 'cannot tell', 'could not verify']
     .every((v) => report.items.some((item) => item.verdict === v)));
+
+  // 5. F2 point 10: a file's text comes back for the text box (no check is started).
+  const extracted = await extractFileText(
+    new File(['A TEST claim [1].'], 'draft.txt', { type: 'text/plain' }), BASE);
+  check('file text comes back for the box', extracted.text === 'A TEST claim [1].'
+    && extracted.filename === 'draft.txt');
+  try {
+    await extractFileText(new File(['%PDF TEST'], 'draft.pdf'), BASE);
+    check('a .pdf file is refused with a short message', false);
+  } catch (problem) {
+    check('a .pdf file is refused with a short message',
+      problem.message === 'only .txt and .docx files are accepted');
+  }
 } finally {
   server.kill();
 }

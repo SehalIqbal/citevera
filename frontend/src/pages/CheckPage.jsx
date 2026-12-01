@@ -4,7 +4,7 @@ import ResultCard from '../components/citecheck/ResultCard';
 import SummaryPanel from '../components/citecheck/SummaryPanel';
 import { VERDICT_FILTERS } from '../components/citecheck/verdicts';
 import { BRAND } from '../brand';
-import { getJob, getReport, startFileJob, startTextJob, wait } from '../services/citecheck';
+import { extractFileText, getJob, getReport, startTextJob, wait } from '../services/citecheck';
 import './CheckPage.css';
 
 const NOTICE = 'These results are automatic flags for a human to review. They are not a '
@@ -15,7 +15,8 @@ const STEPS = ['Is it real?', 'Was it retracted?', 'Does it back you up?'];
 
 export default function CheckPage() {
   const [text, setText] = useState('');
-  const [file, setFile] = useState(null);
+  const [fileName, setFileName] = useState('');   // the label of a chosen file
+  const [reading, setReading] = useState(false);   // a file is being read
   const [phase, setPhase] = useState('idle');   // idle | running | done | failed
   const [error, setError] = useState('');
   const [progress, setProgress] = useState({ done: 0, total: null });
@@ -31,18 +32,33 @@ export default function CheckPage() {
     return () => { stopped.current = true; };
   }, []);
 
-  function chooseFile(event) {
-    setFile(event.target.files[0] || null);
+  // F2 point 10: a chosen file is read on the server and its text is put INTO the
+  // box, so the user can see and edit it before checking.
+  async function chooseFile(event) {
+    const chosen = event.target.files[0];
+    if (!chosen) return;
+    setError('');
+    setReading(true);
+    try {
+      const answer = await extractFileText(chosen);
+      setText(answer.text);
+      setFileName(chosen.name);
+    } catch (problem) {
+      setError(problem.message);   // short messages only, never a traceback
+    } finally {
+      setReading(false);
+      if (fileInput.current) fileInput.current.value = '';   // the same file can be chosen again
+    }
   }
 
+  // "Remove file" clears only the file label; the text in the box stays.
   function removeFile() {
-    setFile(null);
-    if (fileInput.current) fileInput.current.value = '';
+    setFileName('');
   }
 
   async function start(event) {
     event.preventDefault();
-    if (!file && !text.trim()) {
+    if (!text.trim()) {
       setError('Please paste a draft or choose a .txt or .docx file.');
       return;
     }
@@ -53,7 +69,7 @@ export default function CheckPage() {
     setShown(PAGE_SIZE);
     setPhase('running');
     try {
-      const job = file ? await startFileJob(file) : await startTextJob(text);
+      const job = await startTextJob(text);   // what is in the box (a file's text too)
       // Poll the job until it is done or failed.
       while (!stopped.current) {
         const status = await getJob(job.job_id);
@@ -77,6 +93,7 @@ export default function CheckPage() {
       : filter === 'error' ? item.status === 'error' : item.verdict === filter),
   ) : [];
   const running = phase === 'running';
+  const empty = !text.trim();
 
   return (
     <div className="check-page">
@@ -97,23 +114,25 @@ export default function CheckPage() {
           <label htmlFor="draft-text" className="draft-label">Paste your draft and its reference list</label>
           <textarea id="draft-text" value={text} onChange={(e) => setText(e.target.value)} rows={11}
             placeholder="Your text … References [1] …"
-            disabled={running || file !== null} />
+            disabled={running || reading} />
           <input ref={fileInput} id="draft-file" className="visually-hidden" type="file"
-            accept=".txt,.docx" disabled={running} onChange={chooseFile} tabIndex={-1} />
-          {file && (
+            accept=".txt,.docx" disabled={running || reading} onChange={chooseFile} tabIndex={-1} />
+          {reading && <p className="file-chosen" aria-live="polite">Reading the file…</p>}
+          {fileName && !reading && (
             <p className="file-chosen">
-              File: <strong>{file.name}</strong>{' '}
+              Text from <strong>{fileName}</strong> is in the box above. You can edit it.{' '}
               <button type="button" className="btn-link" onClick={removeFile} disabled={running}>
                 Remove file
               </button>
             </p>
           )}
           <div className="draft-actions">
-            <button type="button" className="btn btn-outline" disabled={running}
+            <button type="button" className="btn btn-outline" disabled={running || reading}
               onClick={() => fileInput.current && fileInput.current.click()}>
               Upload .docx or .txt
             </button>
-            <button type="submit" className="btn btn-stamp" disabled={running}>
+            {/* Disabled only when the box is empty (and while a check runs). */}
+            <button type="submit" className="btn btn-stamp" disabled={empty || running || reading}>
               {running ? 'Stamping…' : 'Stamp my citations'}
             </button>
           </div>

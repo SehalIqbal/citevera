@@ -308,6 +308,31 @@ def check_fake_demo_draft() -> None:
     assert report["summary_counts"]["error"] == 1
 
 
+def check_extract_file_text() -> None:
+    """F2 point 10: /extract returns the text of a .txt or .docx file (no check is
+    started), and refuses other types, empty and too large files."""
+    import docx
+    answer = client().post("/api/citecheck/extract",
+                           files={"file": ("draft.txt", "A TEST claim [1].".encode(), "text/plain")})
+    assert answer.status_code == 200 and answer.json() == {"filename": "draft.txt",
+                                                           "text": "A TEST claim [1]."}
+    document = docx.Document()
+    document.add_paragraph("A TEST claim from Word [1].")
+    data = io.BytesIO()
+    document.save(data)
+    answer = client().post("/api/citecheck/extract", files={"file": ("draft.docx", data.getvalue())})
+    assert answer.status_code == 200 and answer.json()["text"] == "A TEST claim from Word [1]."
+    refused = {"draft.pdf": b"%PDF TEST", "empty.txt": b"   ",
+               "big.txt": b"x" * (api.MAX_FILE_BYTES + 1)}
+    for name, content in refused.items():
+        answer = client().post("/api/citecheck/extract", files={"file": (name, content)})
+        assert answer.status_code in (400, 413), (name, answer.status_code)
+        assert "Traceback" not in answer.text
+    before = len(api._jobs)          # reading a file never starts a check
+    client().post("/api/citecheck/extract", files={"file": ("draft.txt", b"A TEST claim [1].")})
+    assert len(api._jobs) == before
+
+
 def check_report_not_checked() -> None:
     """U1: table text is counted on its own, with its reason, and is not in the
     "cannot tell" rate."""
@@ -333,6 +358,7 @@ CHECKS = [
     ("F2.4: each citation counted once, in the most important category", check_counted_once),
     ("F2.4: run seconds, model tokens (from a branch), price not set", check_time_tokens_cost),
     ("F2.9: fake demo draft gives every card kind (TEST)", check_fake_demo_draft),
+    ("F2.10: /extract returns a file's text; refuses bad files", check_extract_file_text),
     (".docx and .txt file upload", check_docx_upload),
     ("empty, too large, wrong type and broken input are refused", check_bad_input),
     ("unknown job id gives 404", check_unknown_job),

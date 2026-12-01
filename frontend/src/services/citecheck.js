@@ -84,6 +84,14 @@ export function startFileJob(file, base) {
   return call('/api/citecheck/jobs/upload', { method: 'POST', body: form }, base);
 }
 
+// Read a .txt or .docx file on the server and get its text back (no check is
+// started). Returns { filename, text }. F2: the page puts the text in the box.
+export function extractFileText(file, base) {
+  const form = new FormData();
+  form.append('file', file);
+  return call('/api/citecheck/extract', { method: 'POST', body: form }, base);
+}
+
 // Status and progress: { status, progress: { done, total }, events, error }.
 export function getJob(jobId, base) {
   return call(`/api/citecheck/jobs/${jobId}`, {}, base);

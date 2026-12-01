@@ -4,6 +4,7 @@ The citation-check API (build step 11), a separate FastAPI router.
   POST /api/citecheck/jobs               start a check; returns a job id
        body (JSON): {"text": "..."}  or  {"filename": "draft.docx", "file_base64": "..."}
   POST /api/citecheck/jobs/upload        the same, as a normal file upload (field "file")
+  POST /api/citecheck/extract            only read a .txt/.docx file and return its text
   GET  /api/citecheck/jobs/{job_id}      status and progress (poll this)
   GET  /api/citecheck/jobs/{job_id}/report   the final report (when done)
 
@@ -137,6 +138,20 @@ def start_upload(background: BackgroundTasks, file: UploadFile = File(...)) -> d
     """Start a check from a normal file upload (multipart form, field "file")."""
     data = file.file.read(MAX_FILE_BYTES + 1)   # one byte more shows "too large"
     return new_job(checked_text(text_from_file(file.filename or "", data)), background)
+
+
+@router.post("/extract")
+def extract_text(file: UploadFile = File(...)) -> dict:
+    """F2 point 10: only READ a .txt or .docx file and return its text, so the page
+    can put it in the text box (the user can see and edit it before checking).
+    No check is started here. Same file rules and limits as an upload."""
+    data = file.file.read(MAX_FILE_BYTES + 1)   # one byte more shows "too large"
+    text = text_from_file(file.filename or "", data)
+    if not text.strip():
+        raise HTTPException(400, "the file has no text")
+    if len(text) > MAX_TEXT_CHARS:
+        raise HTTPException(413, f"the draft is longer than {MAX_TEXT_CHARS} characters")
+    return {"filename": file.filename, "text": text}
 
 
 def new_job(text: str, background: BackgroundTasks) -> dict:
