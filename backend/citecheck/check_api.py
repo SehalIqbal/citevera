@@ -231,6 +231,54 @@ def check_sources_named() -> None:
     assert quiet["source_problems"] == [] and quiet["warning"] == ""
 
 
+def check_counted_once() -> None:
+    """F2 point 4: each citation counted once, in the most important category; a
+    retracted paper is not also "supported"; need attention / look fine / skipped."""
+    def rec(verdict, **extra):
+        return CitationRecord(sentence="s", reference_text="r", verdict=verdict,
+                              status=extra.pop("status", "judged"), **extra)
+    records = [
+        rec("supported", retracted=True),                  # -> retracted only
+        rec("contradicted", retracted=False),
+        rec("could not verify", status="found"),
+        CitationRecord(sentence="s", reference_text="r", status="error"),
+        rec("cannot tell"),
+        rec("supported"), rec("supported"),
+        rec(NOT_CHECKED, checkable=False, status="matched"),
+    ]
+    counts = reporter.make_report(records)["summary_counts"]
+    assert counts["retracted"] == 1 and counts["supported"] == 2, counts
+    assert (counts["contradicted"], counts["could not verify"], counts["error"],
+            counts["cannot tell"], counts[NOT_CHECKED]) == (1, 1, 1, 1, 1), counts
+    assert sum(counts[name] for name in reporter.CATEGORY_ORDER) == len(records)
+    assert (counts["need_attention"], counts["look_fine"], counts["skipped"]) == (5, 2, 1)
+
+
+def check_time_tokens_cost() -> None:
+    """F2 point 4: the job report has the run's seconds, cost "price not set", and
+    the model tokens that a model call INSIDE a pipeline branch reported (LangChain's
+    fake chat model, no Groq). Without model calls, tokens are None."""
+    from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
+    from langchain_core.messages import AIMessage
+    from citecheck import api as api_module
+
+    def judge_with_model(record):
+        # LangChain counts a reply only when it names its model (ChatGroq does).
+        model = GenericFakeChatModel(messages=iter([AIMessage(
+            content="ok", response_metadata={"model_name": "TEST-model"},
+            usage_metadata={"input_tokens": 7, "output_tokens": 3, "total_tokens": 10})]))
+        model.invoke("TEST")
+        record.verdict, record.status = "supported", "judged"
+        return record
+    services = {"match": lambda r: r, "judge": judge_with_model}
+    records, tokens = api_module.run_counting_tokens("TEST claim [1].\n\nReferences\n[1] A. Test. "
+                                                     "A TEST title. Venue, 2020.\n", services)
+    assert len(records) == 1 and tokens == 10, tokens
+    report = finished_report({"text": FAKE_DRAFT})          # fake services: no model calls
+    assert isinstance(report["seconds"], float) and report["seconds"] >= 0
+    assert report["model_tokens"] is None and report["cost"] == "price not set"
+
+
 def check_report_not_checked() -> None:
     """U1: table text is counted on its own, with its reason, and is not in the
     "cannot tell" rate."""
@@ -253,6 +301,8 @@ CHECKS = [
     ("U1: table text shown as not checked, with its reason", check_report_not_checked),
     ("F2.1: zero citations give the clear message", check_zero_citations_message),
     ("F2.3: rate-limited or stopped sources are named, with counts", check_sources_named),
+    ("F2.4: each citation counted once, in the most important category", check_counted_once),
+    ("F2.4: run seconds, model tokens (from a branch), price not set", check_time_tokens_cost),
     (".docx and .txt file upload", check_docx_upload),
     ("empty, too large, wrong type and broken input are refused", check_bad_input),
     ("unknown job id gives 404", check_unknown_job),

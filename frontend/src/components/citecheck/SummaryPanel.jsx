@@ -1,25 +1,34 @@
-// The summary tiles above the cards: counts, the "needs a look" rate, requests,
-// warnings. The keys are the internal values from the backend report.
-const COUNT_LABELS = [
-  ['supported', 'Supported'],
-  ['contradicted', 'Contradicted'],
-  ['cannot tell', 'Needs a look'],
-  ['could not verify', 'Could not verify'],
-  ['not checked: table or fragment', 'Skipped (table or fragment)'],
+// The summary tiles above the cards. Each citation is counted ONCE, in its most
+// important category (backend "summary_counts", F2 point 4). The keys are the
+// internal values from the backend report.
+const TILES = [
   ['retracted', 'Retracted'],
-  ['retraction not checked', 'Retraction not checked'],
+  ['contradicted', 'Contradicted'],
+  ['could not verify', 'Could not verify'],
   ['error', 'Error'],
+  ['cannot tell', 'Needs a look'],
+  ['supported', 'Supported'],
+  ['not checked: table or fragment', 'Skipped'],
 ];
 
+function plural(count, word) {
+  return `${count} ${word}${count === 1 ? '' : 's'}`;
+}
+
 export default function SummaryPanel({ report }) {
-  const counts = report.counts || {};
-  const rate = report.cannot_tell_rate;   // internal name: the "cannot tell" share
-  const used = report.requests_used || {};
+  const counts = report.summary_counts || {};
+  const skipped = counts.skipped ?? 0;
+  const seconds = report.seconds;
+  const tokens = report.model_tokens;
   return (
     <section className="check-summary" aria-label="Summary">
-      <h2 className="section-title">Summary: {report.citations} citation(s)</h2>
+      <h2 className="section-title">Summary: {plural(report.citations, 'citation')}</h2>
+      <p className="summary-attention">
+        <strong>{counts.need_attention ?? 0} need attention</strong>, {counts.look_fine ?? 0} look fine
+        {skipped > 0 ? `, ${skipped} skipped` : ''}.
+      </p>
       <div className="summary-counts">
-        {COUNT_LABELS.map(([key, label]) => (
+        {TILES.map(([key, label]) => (
           <div key={key} className="summary-count">
             <span className="summary-number">{counts[key] ?? 0}</span>
             <span className="summary-label">{label}</span>
@@ -27,8 +36,9 @@ export default function SummaryPanel({ report }) {
         ))}
       </div>
       <p className="summary-line">
-        “Needs a look” rate: {rate === null || rate === undefined ? 'n/a' : `${Math.round(rate * 100)}%`}
-        {' · '}requests used: {used.groq ?? 0} model, {used.external ?? 0} external
+        Run time: {seconds === undefined || seconds === null ? 'n/a' : `${seconds} s`}
+        {' · '}model tokens: {tokens ? tokens.toLocaleString() : 'not available'}
+        {' · '}cost: {report.cost || 'price not set'}
       </p>
       {report.warning && <p className="check-warning" role="alert">{report.warning}</p>}
     </section>

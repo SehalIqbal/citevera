@@ -222,3 +222,6 @@
 @media (max-width: 480px) {
   .draft-actions .btn { width: 100%; }
 }
+
+/* F2: "N need attention, M look fine" line above the tiles */
+.summary-attention { color: var(--ink); font-size: 1.1rem; margin-bottom: 12px; }

@@ -15,6 +15,7 @@ import base64
 import binascii
 import io
 import threading
+import time
 import uuid
 
 from fastapi import APIRouter, BackgroundTasks, File, HTTPException, UploadFile
@@ -80,12 +81,23 @@ def draft_text(request: JobRequest) -> str:
     return checked_text(request.text or "")
 
 
+def run_counting_tokens(text: str, services: dict) -> tuple[list, int]:
+    """Run the pipeline and add up the model tokens that the model itself reports
+    (LangChain's usage callback). 0 when nothing was reported (for example fakes)."""
+    from langchain_core.callbacks import get_usage_metadata_callback
+    with get_usage_metadata_callback() as usage:
+        records = graph.run_pipeline(text, services)
+    tokens = sum(counts.get("total_tokens", 0) for counts in usage.usage_metadata.values())
+    return records, tokens
+
+
 def run_job(job_id: str, text: str) -> None:
     """Run the pipeline for one job. Never raises: a failure is stored in the job."""
     job = _jobs[job_id]
     with _run_lock:
         job["status"] = "running"
         before = budget.summary()
+        started = time.monotonic()
         try:
             # A quick rules-only count, so the progress view knows the total.
             job["progress"]["total"] = len(finder.find_citations(text))
@@ -96,12 +108,17 @@ def run_job(job_id: str, text: str) -> None:
                 job["events"].append({"citation": index + 1,
                                       "verdict": record.verdict, "status": record.status})
             services["progress"] = progress
-            records = graph.run_pipeline(text, services)
+            records, tokens = run_counting_tokens(text, services)
             after = budget.summary()
             used = {"groq": after["groq"] - before["groq"],
                     "external": after["external"] - before["external"]}
             job["report"] = reporter.make_report(records, used)
             job["report"]["test_mode"] = TEST_MODE   # fake results must be shown as fake
+            # F2 point 4: time and model tokens of this run (tokens only when the
+            # model reported them; None = not available). No prices are known.
+            job["report"]["seconds"] = round(time.monotonic() - started, 1)
+            job["report"]["model_tokens"] = tokens or None
+            job["report"]["cost"] = "price not set"
             job["status"] = "done"
         except Exception as error:
             logger.warning("job %s failed: %s", job_id, type(error).__name__)

@@ -141,6 +141,39 @@ def item(index: int, record: CitationRecord) -> dict:
     }
 
 
+# F2 point 4: each citation is counted ONCE, in the most important category.
+# The order is the team's: Retracted > Contradicted > Could not verify > Needs a look
+# > Supported > Skipped. "error" (not in that list) is put after "could not verify",
+# because an error also needs a human.
+CATEGORY_ORDER = ["retracted", "contradicted", "could not verify", "error", "cannot tell",
+                  "supported", NOT_CHECKED]
+ATTENTION = {"retracted", "contradicted", "could not verify", "error", "cannot tell"}
+
+
+def category(record: CitationRecord) -> str:
+    """The one category a citation is counted in (see CATEGORY_ORDER)."""
+    if record.retracted is True:
+        return "retracted"            # a retracted paper is never also "supported"
+    if record.verdict in ("contradicted", "could not verify"):
+        return record.verdict
+    if record.status == "error":
+        return "error"
+    if record.verdict in ("supported", NOT_CHECKED):
+        return record.verdict
+    return "cannot tell"              # "cannot tell", or not judged at all
+
+
+def summary_counts(records: list[CitationRecord]) -> dict:
+    """Counts with every citation once, plus "need attention" / "look fine" / "skipped"."""
+    counts = {name: 0 for name in CATEGORY_ORDER}
+    for record in records:
+        counts[category(record)] += 1
+    counts["need_attention"] = sum(counts[name] for name in ATTENTION)
+    counts["look_fine"] = counts["supported"]
+    counts["skipped"] = counts[NOT_CHECKED]
+    return counts
+
+
 def make_report(records: list[CitationRecord], requests_used: dict | None = None) -> dict:
     counts = {verdict: sum(r.verdict == verdict for r in records) for verdict in VERDICTS}
     counts["retracted"] = sum(r.retracted is True for r in records)
@@ -162,7 +195,9 @@ def make_report(records: list[CitationRecord], requests_used: dict | None = None
     return {
         "notice": NOTICE,
         "citations": len(records),
-        "counts": counts,
+        "counts": counts,                                  # older counts, kept for the checks
+        "summary_counts": summary_counts(records),         # F2: each citation once
+        "category_order": CATEGORY_ORDER,
         "cannot_tell_rate": round(counts["cannot tell"] / judged, 3) if judged else None,
         "stopped_by_rate_limit_or_budget": limited,
         "warning": warning,
