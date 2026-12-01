@@ -22,6 +22,7 @@ This TEST reference does not exist [4].
 This TEST paper was retracted [5].
 This TEST citation makes the fake service fail [6].
 This TEST reference has a DOI that belongs to a retracted paper [7].
+This TEST paper backs the point up, but not clearly [8].
 TEST-Net [1] 12.10 3.40 TEST-Big 11.85 3.12 TEST-Small 14.02 4.51 TEST-Tiny 15.33 5.07 TEST-Huge 10.91 2.98 Table 9.
 
 References
@@ -32,6 +33,7 @@ References
 [5] Eve Example. A retracted TEST paper. Test Venue, 2016.
 [6] Fay Example. A TEST paper that makes the fake service fail. Test Venue, 2015.
 [7] Gus Example. A TEST paper behind a retracted DOI. Test Venue, 2014. doi: 10.0000/fake.retracted
+[8] Hal Example. A TEST paper that is not quite clear. Test Venue, 2013.
 """
 
 # What each fake citation gets, by reference number.
@@ -43,6 +45,7 @@ PLAN = {
     "5": ("supported", "high", "the retracted TEST result", True),
     "6": ("error", None, "", None),                 # the fake Matcher fails: ERROR card
     "7": ("could not verify", None, "", True),      # unmatched, but its DOI is retracted
+    "8": ("supported", "low", "the TEST method may work", False),   # low confidence
 }
 
 
@@ -67,6 +70,9 @@ def match(record):
     if verdict == "could not verify":
         record.verdict = "could not verify"
         record.notes.append("TEST: no paper found (fake service)")
+        if number_of(record) == "4":   # so the page can show a named source warning
+            record.notes.append("matcher: semanticscholar: NOT RUN (semanticscholar was "
+                                "stopped after repeated rate limits) (TEST, fake service)")
         return record
     number = number_of(record)
     author, year = author_and_year(record.reference_text)
@@ -95,8 +101,10 @@ def retraction(record):
     if record.retracted:
         record.notes.append("RETRACTED: retraction notice 10.0000/fake.notice (source: "
                             "fake). Please check the citation by hand.")
-    elif record.retracted is None:
-        record.notes.append("retraction not checked: TEST (fake service)")
+    elif record.retracted is None:   # the real note for an arXiv DOI, marked TEST
+        record.notes.append(f"retraction not checked: the DOI 10.48550/arxiv.0000.0000{number} "
+                            "is not registered with Crossref (for example an arXiv DOI) "
+                            "(TEST, fake service)")
     return record
 
 

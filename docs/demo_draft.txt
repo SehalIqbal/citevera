@@ -7,6 +7,7 @@ This TEST reference does not exist [4].
 This TEST paper was retracted [5].
 This TEST citation makes the fake service fail [6].
 This TEST reference has a DOI that belongs to a retracted paper [7].
+This TEST paper backs the point up, but not clearly [8].
 TEST-Net [1] 12.10 3.40 TEST-Big 11.85 3.12 TEST-Small 14.02 4.51 TEST-Tiny 15.33 5.07 TEST-Huge 10.91 2.98 Table 9.
 
 References
@@ -17,3 +18,4 @@ References
 [5] Eve Example. A retracted TEST paper. Test Venue, 2016.
 [6] Fay Example. A TEST paper that makes the fake service fail. Test Venue, 2015.
 [7] Gus Example. A TEST paper behind a retracted DOI. Test Venue, 2014. doi: 10.0000/fake.retracted
+[8] Hal Example. A TEST paper that is not quite clear. Test Venue, 2013.

@@ -306,6 +306,13 @@ def check_fake_demo_draft() -> None:
     demo = Path(__file__).resolve().parents[2] / "docs" / "demo_draft.txt"
     assert demo.read_text(encoding="utf-8") == fakes.DEMO_DRAFT, "docs/demo_draft.txt differs"
     assert report["summary_counts"]["error"] == 1
+    # So every new display can be seen on the page with the fakes (TEST only):
+    eight = by_number["8"]
+    assert eight.verdict == "supported" and eight.confidence == "low"          # point 5
+    assert report["source_problems"] == [
+        "Semantic Scholar was not asked (stopped after earlier rate limits) for 1 citation."]
+    three = " ".join(by_number["3"].notes)                                     # point 6
+    assert "not registered with Crossref" in three and "arxiv" in three and "TEST" in three
 
 
 def check_extract_file_text() -> None:
