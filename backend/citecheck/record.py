@@ -51,6 +51,8 @@ class CitationRecord(BaseModel):
     # not a checkable claim; the reason says which sign it saw.
     checkable: bool = True
     not_checkable_reason: str = ""
+    # F2: True = over the per-run citation limit; then NO step runs for it.
+    over_limit: bool = False
     # Short quote from the paper that backs the verdict.
     evidence_quote: str = ""
     # Short pieces of the paper's text that were looked at as evidence.

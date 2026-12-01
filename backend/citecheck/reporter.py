@@ -174,6 +174,17 @@ def summary_counts(records: list[CitationRecord]) -> dict:
     return counts
 
 
+def limit_message(records: list[CitationRecord]) -> str:
+    """F2 point 8: the message when citations were over the per-run limit ("" if none)."""
+    over = sum(record.over_limit for record in records)
+    if not over:
+        return ""
+    checked = len(records) - over
+    return (f"Only the first {checked} of {len(records)} citations were checked: the limit is "
+            f"{checked} per run (setting CITECHECK_MAX_CITATIONS). The other {over} are marked "
+            "SKIPPED.")
+
+
 def make_report(records: list[CitationRecord], requests_used: dict | None = None) -> dict:
     counts = {verdict: sum(r.verdict == verdict for r in records) for verdict in VERDICTS}
     counts["retracted"] = sum(r.retracted is True for r in records)
@@ -204,5 +215,6 @@ def make_report(records: list[CitationRecord], requests_used: dict | None = None
         "source_problems": problems,
         "requests_used": requests_used or {},
         "message": "" if records else ZERO_CITATIONS,   # F2: why there is nothing to show
+        "limit_message": limit_message(records),         # F2: over the per-run limit
         "items": items,
     }

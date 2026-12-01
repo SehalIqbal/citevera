@@ -108,12 +108,49 @@ def check_table_skips_judge() -> None:
     assert records[1].matched_paper is not None and records[1].not_checkable_reason
 
 
+def check_citation_limit() -> None:
+    """F2 point 8: with CITECHECK_MAX_CITATIONS=2, the first 2 citations are checked;
+    the other 3 are "not checked" (over the limit), reach NO service, and the report
+    says so. A missing or bad setting gives the default (30)."""
+    import os
+    from citecheck import reporter
+    calls = {"match": 0, "judge": 0}
+    services = fake_services()
+    for step in ("match", "judge"):
+        def counted(record, step=step, real=services[step]):
+            calls[step] += 1
+            return real(record)
+        services[step] = counted
+    old = os.environ.get(graph.MAX_CITATIONS_SETTING)
+    try:
+        os.environ[graph.MAX_CITATIONS_SETTING] = "2"
+        records = graph.run_pipeline(FAKE_DRAFT, services)
+        for value in ("", "abc", "0", "-4"):
+            os.environ[graph.MAX_CITATIONS_SETTING] = value
+            assert graph.max_citations() == graph.DEFAULT_MAX_CITATIONS, value
+    finally:
+        os.environ.pop(graph.MAX_CITATIONS_SETTING, None)
+        if old is not None:
+            os.environ[graph.MAX_CITATIONS_SETTING] = old
+    assert graph.max_citations() == 30
+    assert [r.verdict for r in records[:2]] == ["supported", "supported"]
+    assert all(r.verdict == NOT_CHECKED and r.over_limit and r.matched_paper is None
+               for r in records[2:]), [r.verdict for r in records]
+    assert records[4].not_checkable_reason == "over the limit of 2 per run"
+    assert calls == {"match": 2, "judge": 2}, calls          # nothing for the other 3
+    report = reporter.make_report(records)
+    assert report["limit_message"].startswith("Only the first 2 of 5 citations were checked")
+    assert report["summary_counts"]["skipped"] == 3
+    assert reporter.make_report(records[:2])["limit_message"] == ""
+
+
 CHECKS = [
     ("graph runs with all services faked, order kept", check_all_fake),
     ("an error in one citation does not stop the others", check_one_error_does_not_stop_others),
     ("at most 3 citations run at the same time", check_parallel_limit),
     ("draft without citations gives an empty list", check_no_citations),
     ("U1: table text is matched but not judged", check_table_skips_judge),
+    ("F2.8: over the per-run limit: not checked, no service called", check_citation_limit),
 ]
 
 

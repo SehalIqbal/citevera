@@ -14,6 +14,7 @@ round for some citations) -> END.
 Main function: run_pipeline(draft_text) -> list of CitationRecord.
 """
 import operator
+import os
 from typing import Annotated, TypedDict
 
 from langgraph.graph import END, START, StateGraph
@@ -27,6 +28,30 @@ from citecheck.record import NOT_CHECKED, CitationRecord
 logger = get_logger("graph")
 
 MAX_PARALLEL = 3
+
+# F2: at most this many citations are checked in one run (ONE setting:
+# CITECHECK_MAX_CITATIONS). The first N are checked; the rest are marked
+# "not checked" with the reason "over the limit of N per run", and no step runs
+# for them (no lookups, no model calls).
+MAX_CITATIONS_SETTING = "CITECHECK_MAX_CITATIONS"
+DEFAULT_MAX_CITATIONS = 30
+
+
+def max_citations() -> int:
+    """The per-run limit from CITECHECK_MAX_CITATIONS (a whole number above 0),
+    else the default."""
+    value = os.environ.get(MAX_CITATIONS_SETTING, "").strip()
+    return int(value) if value.isdigit() and int(value) > 0 else DEFAULT_MAX_CITATIONS
+
+
+def apply_limit(records: list[CitationRecord], limit: int) -> None:
+    """Mark every record after the first `limit` as over the limit."""
+    for record in records[limit:]:
+        record.over_limit = True
+        record.checkable = False
+        record.not_checkable_reason = f"over the limit of {limit} per run"
+        record.notes.append(f"not checked: over the limit of {limit} citations per run "
+                            f"(setting {MAX_CITATIONS_SETTING})")
 
 # The steps. Tests replace them with fakes; a missing step is skipped.
 DEFAULT_SERVICES = {"match": matcher.match_record,
@@ -51,6 +76,11 @@ def find_node(state: PipelineState) -> dict:
     # The LLM backup reads only citations the rules cannot read (fakes leave it out).
     records = finder.find_citations(state["draft"], backup=state["services"].get("backup"))
     logger.info("found %d citations to check", len(records))
+    limit = max_citations()
+    if len(records) > limit:
+        logger.warning("%d citations: only the first %d are checked (%s)",
+                       len(records), limit, MAX_CITATIONS_SETTING)
+        apply_limit(records, limit)
     return {"records": records}
 
 
@@ -67,7 +97,9 @@ def check_node(branch: dict) -> dict:
     record: CitationRecord = branch["record"]
     services = branch["services"]
     steps = ["match", "retraction", "retrieve", "judge"]
-    if not record.checkable:
+    if record.over_limit:
+        steps = []        # F2: over the per-run limit: nothing is looked up at all
+    elif not record.checkable:
         # U1: table text or a fragment. The paper is still matched and checked
         # for retraction, but there is no claim to judge: no passages, no Groq call.
         steps = ["match", "retraction"]

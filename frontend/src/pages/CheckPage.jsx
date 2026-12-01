@@ -140,6 +140,9 @@ export default function CheckPage() {
               TEST MODE: these results come from FAKE services and are made up.
             </p>
           )}
+          {report.limit_message && (
+            <p className="check-warning" role="alert">{report.limit_message}</p>
+          )}
           {report.citations === 0 ? (
             <p className="check-warning" role="alert">{report.message}</p>
           ) : (

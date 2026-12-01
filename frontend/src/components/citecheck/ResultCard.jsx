@@ -51,10 +51,14 @@ function NoteBox({ item, stamp }) {
     );
   }
   if (item.verdict === 'not checked: table or fragment') {
+    const overLimit = (item.not_checkable_reason || '').startsWith('over the limit');
     lines.push(
       <p key="skipped">
-        <strong>Skipped:</strong> this looks like table or figure text, not a sentence
-        {item.not_checkable_reason ? ` (${item.not_checkable_reason})` : ''}.
+        <strong>Skipped:</strong>{' '}
+        {overLimit
+          ? `${item.not_checkable_reason}. It was not checked at all.`
+          : 'this looks like table or figure text, not a sentence'
+            + `${item.not_checkable_reason ? ` (${item.not_checkable_reason})` : ''}.`}
       </p>,
     );
   }
