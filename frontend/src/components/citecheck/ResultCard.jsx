@@ -1,5 +1,8 @@
 import { useState } from 'react';
-import { COULD_NOT_VERIFY_NOTE, VERDICT_WORDS, stampOf } from './verdicts';
+import {
+  COULD_NOT_VERIFY_NOTE, LOW_CONFIDENCE_NOTE, VERDICT_WORDS, isLowConfidenceSupport,
+  retractionText, stampOf,
+} from './verdicts';
 import './ResultCard.css';
 
 // The Retraction Checker's note for a DOI that belongs to a retracted paper even
@@ -29,7 +32,8 @@ function NoticeLink({ doi }) {
 // Does the note box have text of its own (else it shows the review reason)?
 function noteHasOwnText(item) {
   return item.retracted === true || item.verdict === 'not checked: table or fragment'
-    || item.verdict === 'could not verify' || Boolean(item.evidence_quote);
+    || item.verdict === 'could not verify' || isLowConfidenceSupport(item)
+    || Boolean(item.evidence_quote);
 }
 
 // The tinted note box: the retraction text, the reason a row was skipped, the
@@ -57,6 +61,9 @@ function NoteBox({ item, stamp }) {
   if (item.verdict === 'could not verify' && item.retracted !== true) {
     lines.push(<p key="unverified">{COULD_NOT_VERIFY_NOTE}</p>);
   }
+  if (isLowConfidenceSupport(item)) {
+    lines.push(<p key="low">{LOW_CONFIDENCE_NOTE}</p>);
+  }
   if (item.evidence_quote) {
     lines.push(
       <blockquote key="quote" className="card-quote">
@@ -72,11 +79,11 @@ function NoteBox({ item, stamp }) {
   return <div className={`card-note note-${stamp.css}`}>{lines}</div>;
 }
 
+// The retraction line in plain words (F2 point 6). A retracted paper is shown in
+// the note box instead.
 function RetractionLine({ item }) {
-  if (item.retracted === true) return null;          // shown in the note box
-  if (item.retracted === false) return <p className="card-meta">Retraction: not retracted</p>;
-  if (item.matched_paper) return <p className="card-meta">Retraction: not checked</p>;
-  return null;
+  const text = retractionText(item);
+  return text ? <p className="card-meta">{text}</p> : null;
 }
 
 // One card per citation: stamp, citing sentence, reference, note box, notes.

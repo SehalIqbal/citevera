@@ -225,3 +225,30 @@
 
 /* F2: "N need attention, M look fine" line above the tiles */
 .summary-attention { color: var(--ink); font-size: 1.1rem; margin-bottom: 12px; }
+
+/* F2: "How to read this" box (opens and closes) */
+.how-to-read {
+  border: 2px dashed var(--ink);
+  border-radius: 12px;
+  background: var(--card);
+  padding: 0 16px;
+  margin: 4px 0 20px;
+}
+.how-to-read summary {
+  min-height: 44px;                 /* touch target */
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+.how-to-read ul { list-style: none; padding: 0 0 14px; }
+.how-to-read li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 6px 0;
+  color: var(--ink);
+}
+.stamp-small { font-size: 12px; padding: 2px 8px; border-width: 2px; min-width: 9.5em; text-align: center; }

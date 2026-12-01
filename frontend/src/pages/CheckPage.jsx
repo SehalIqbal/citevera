@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import HowToRead from '../components/citecheck/HowToRead';
 import ResultCard from '../components/citecheck/ResultCard';
 import SummaryPanel from '../components/citecheck/SummaryPanel';
 import { VERDICT_FILTERS } from '../components/citecheck/verdicts';
@@ -143,6 +144,7 @@ export default function CheckPage() {
             <p className="check-warning" role="alert">{report.message}</p>
           ) : (
             <>
+          <HowToRead />
           <SummaryPanel report={report} />
           <section className="stamped" aria-labelledby="stamped-title">
             <h2 id="stamped-title" className="section-title">Your stamped citations</h2>
