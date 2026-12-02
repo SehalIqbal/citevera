@@ -1018,7 +1018,8 @@ values are unchanged; only words on screen changed.
   not retracted) is counted under "Needs a look" in `summary_counts` and in the "N need
   attention, M look fine" line (reporter.category).
   - The verdict and confidence in the data do not change.
-  - The card still shows SUPPORTED (LOW CONFIDENCE) and stays in the Supported filter.
+  - The card still shows SUPPORTED (LOW CONFIDENCE). It first stayed in the Supported
+    filter; since F5 it is in the "Needs a look" filter (see F5 below).
   - A retracted paper is still counted as Retracted.
 - **Retracted only through the reference's DOI** (retracted, no matched paper): the
   review reason, shown on the card as "Why a human should look", is "The DOI in your
@@ -1062,9 +1063,9 @@ to the Judge, Critic, Matcher, Retriever, benchmark code, API fields or verdict 
    - compact cards with a "Why:" line from the review reason; everything else under
      "Show details";
    - "How to read this" in simpler words, closed at first.
-   - A low-confidence SUPPORTED is in the Supported filter (as decided before), while
-     the summary sentence counts it as needing attention, so the Supported filter
-     count can be higher than "look fine".
+   - A low-confidence SUPPORTED was in the Supported filter while the summary
+     sentence counted it as needing attention. Changed in F5: it is now in the
+     "Needs a look" filter, so the filter counts match the sentence.
 5. **Checks:** frontend/scripts/check_display.mjs adds the badge filters, filter counts,
    the summary sentence and the Why line (18 checks).
    - The page itself was not looked at in a browser by Claude Code.
@@ -1094,3 +1095,18 @@ Spec: docs/FRONTEND_DESIGN.md.
 7. **Contrast:** every text pair passes 4.5:1 (lowest: the RETRACTED badge, 5.1:1),
    and borders and the focus outline pass 3:1. No colour had to be darkened.
    - The page was not looked at in a browser by Claude Code.
+
+## F5: low-confidence support in the "Needs a look" filter (2026-12-02)
+
+1. **Filter:** a low-confidence SUPPORTED (verdict supported, confidence low, not
+   retracted) is now filtered under "Needs a look" (verdicts.filterKey), the same way
+   the summary sentence already counts it. With the demo draft: Needs a look (2),
+   Supported (1), matching "7 need attention, 1 look fine".
+   - The card keeps its SUPPORTED (LOW CONFIDENCE) badge and its note. The data, the
+     verdict values and the backend summary counts are unchanged.
+2. **"Show details" starts closed:** checked in the code, no change needed.
+   - Each card keeps its own open/closed state, which starts as closed.
+   - A new check or Clear first removes the old report, so every card is new and
+     starts closed again.
+   - Cards added by "Show more" are also new, so they start closed.
+   - Not tested in a browser.

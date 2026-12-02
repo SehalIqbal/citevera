@@ -90,10 +90,14 @@ export const VERDICT_FILTERS = [
   ['not checked: table or fragment', 'Skipped'],
 ];
 
-// The filter (badge kind) of one card: the value of VERDICT_FILTERS it belongs to.
+// The filter of one card: the value of VERDICT_FILTERS it belongs to.
+// F5: a low-confidence SUPPORTED is filtered under "Needs a look", the same way the
+// summary sentence counts it, so the filter counts match the sentence. The card
+// keeps its "SUPPORTED (LOW CONFIDENCE)" badge.
 export function filterKey(item) {
   if (item.retracted === true) return 'retracted';
   if (item.status === 'error' && !item.verdict) return 'error';
+  if (isLowConfidenceSupport(item)) return 'cannot tell';
   if (STAMPS[item.verdict]) return item.verdict;
   return 'cannot tell';                      // not judged: shown as needing a look
 }

@@ -21,8 +21,8 @@ check('low-confidence support gets its own stamp',
   stampOf(low) === LOW_CONFIDENCE_STAMP && stampOf(low).label === 'SUPPORTED (LOW CONFIDENCE)');
 check('the data is not changed (verdict and confidence stay)',
   low.verdict === 'supported' && low.confidence === 'low');
-check('it stays in the Supported filter (F3: filters go by badge kind)',
-  filterKey(low) === 'supported');
+check('it is filtered under Needs a look, like the summary counts it (F5)',
+  filterKey(low) === 'cannot tell');
 check('high or medium confidence keeps the normal SUPPORTED stamp',
   stampOf({ verdict: 'supported', confidence: 'high' }) === STAMPS.supported
   && stampOf({ verdict: 'supported', confidence: 'medium' }) === STAMPS.supported);
@@ -63,16 +63,17 @@ const cards = [
   { verdict: 'could not verify' },
   { status: 'error' },                                  // ERROR
   { verdict: 'cannot tell' },
-  { verdict: 'supported', confidence: 'low' },          // low confidence: Supported
+  { verdict: 'supported', confidence: 'low' },          // low confidence: Needs a look (F5)
   { verdict: 'supported', confidence: 'high' },
   { verdict: 'not checked: table or fragment' },
 ];
 check('each card has exactly one filter',
-  cards.map(filterKey).join('|') === 'retracted|contradicted|could not verify|error|cannot tell|supported|supported|not checked: table or fragment');
+  cards.map(filterKey).join('|') === 'retracted|contradicted|could not verify|error|cannot tell|cannot tell|supported|not checked: table or fragment');
 const buttons = filterButtons(cards);
 check('filter buttons: All plus one per used badge, with counts that add up',
   buttons[0].join('|') === 'all|All|8'
-  && buttons.find(([v]) => v === 'supported')[2] === 2
+  && buttons.find(([v]) => v === 'cannot tell')[2] === 2
+  && buttons.find(([v]) => v === 'supported')[2] === 1
   && buttons.slice(1).reduce((sum, [, , n]) => sum + n, 0) === 8);
 check('a badge with no card gets no button',
   filterButtons([{ verdict: 'supported' }]).map(([v]) => v).join('|') === 'all|supported');

@@ -73,7 +73,8 @@ unchanged from F3; only the look changed. Older versions are in Git history.
    - a small grey line with the run time, the model tokens and "price not set";
    - warnings as a plain yellow notice;
    - one row of filter buttons with counts: All, plus each badge that has at least one
-     card. A card is in the filter of its badge;
+     card. A card is in the filter of its badge, except that a SUPPORTED (LOW
+     CONFIDENCE) card is in "Needs a look", as the summary sentence counts it (F5);
    - "How to read this", closed at first.
 5. **Cards** (needs attention first):
    - the badge, the user's sentence, and one line "Why: …" (the review reason);
