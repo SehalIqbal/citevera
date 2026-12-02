@@ -344,7 +344,8 @@ def check_extract_file_text() -> None:
     data = io.BytesIO()
     document.save(data)
     answer = client().post("/api/citecheck/extract", files={"file": ("draft.docx", data.getvalue())})
-    assert answer.status_code == 200 and answer.json()["text"] == "A TEST claim from Word [1]."
+    # F3: the text ends with a line break (formatted_text).
+    assert answer.status_code == 200 and answer.json()["text"] == "A TEST claim from Word [1].\n"
     refused = {"draft.pdf": b"%PDF TEST", "empty.txt": b"   ",
                "big.txt": b"x" * (api.MAX_FILE_BYTES + 1)}
     for name, content in refused.items():
@@ -354,6 +355,39 @@ def check_extract_file_text() -> None:
     before = len(api._jobs)          # reading a file never starts a check
     client().post("/api/citecheck/extract", files={"file": ("draft.txt", b"A TEST claim [1].")})
     assert len(api._jobs) == before
+
+
+def check_extract_keeps_layout() -> None:
+    """F3 point 3: a .docx with two body paragraphs and a reference list comes back
+    with a blank line between the paragraphs and one reference per line, and the
+    Finder finds the same citations as in the same text pasted by hand. TEST TEXT."""
+    import docx
+    from citecheck import finder
+    body = ["The first TEST method is fast [1].", "A second TEST study disagrees [2]. It is slow [1]."]
+    refs = ["[1] A. Example. TEST entry one. Test Venue, 2000.",
+            "[2] B. Example. TEST entry two. Test Venue, 2001."]
+    pasted = "\n\n".join(body) + "\n\nReferences\n" + "\n".join(refs) + "\n"
+    document = docx.Document()
+    for line in body:
+        document.add_paragraph(line)
+    document.add_paragraph("")                    # an empty paragraph is left out
+    document.add_heading("References", level=1)
+    for line in refs:
+        document.add_paragraph(line)
+    data = io.BytesIO()
+    document.save(data)
+    answer = client().post("/api/citecheck/extract", files={"file": ("draft.docx", data.getvalue())})
+    text = answer.json()["text"]
+    assert text == pasted, repr(text)
+    assert "fast [1].\n\nA second" in text and "References\n[1] A. Example" in text
+    assert "Test Venue, 2000.\n[2] B. Example" in text
+    def cited(t):
+        return [(r.sentence, r.reference_text) for r in finder.find_citations(t)]
+    assert cited(text) == cited(pasted) and len(cited(text)) == 3, cited(text)
+    # .txt: as written, with plain line ends and no byte-order mark.
+    txt = client().post("/api/citecheck/extract", files={"file": (
+        "draft.txt", ("﻿" + pasted.replace("\n", "\r\n")).encode("utf-8"))})
+    assert txt.json()["text"] == pasted
 
 
 def check_report_not_checked() -> None:
@@ -382,6 +416,7 @@ CHECKS = [
     ("F2.4: run seconds, model tokens (from a branch), price not set", check_time_tokens_cost),
     ("F2.9: fake demo draft gives every card kind (TEST)", check_fake_demo_draft),
     ("F2.10: /extract returns a file's text; refuses bad files", check_extract_file_text),
+    ("F3.3: /extract keeps paragraph breaks and one reference per line", check_extract_keeps_layout),
     (".docx and .txt file upload", check_docx_upload),
     ("empty, too large, wrong type and broken input are refused", check_bad_input),
     ("unknown job id gives 404", check_unknown_job),

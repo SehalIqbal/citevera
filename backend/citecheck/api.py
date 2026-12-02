@@ -140,13 +140,41 @@ def start_upload(background: BackgroundTasks, file: UploadFile = File(...)) -> d
     return new_job(checked_text(text_from_file(file.filename or "", data)), background)
 
 
+def formatted_text(filename: str, data: bytes) -> str:
+    """F3: the text of a file for the text box, with its layout kept:
+    - .docx: a blank line between paragraphs in the body, and one reference per
+      line after the "References" / "Bibliography" heading (the Finder's own
+      heading pattern), so the Finder splits the references the same way;
+    - .txt: as written, with Windows line ends made plain and no byte-order mark.
+    The same file rules and limits as text_from_file (which the upload routes use)."""
+    text = text_from_file(filename, data)          # checks the type and size
+    if not (filename or "").lower().endswith(".docx"):
+        return text.replace("\r\n", "\n").lstrip("﻿")
+    import docx   # python-docx (text_from_file has already read this file once)
+    paragraphs = [p.text.strip() for p in docx.Document(io.BytesIO(data)).paragraphs]
+    body, references, in_references = [], [], False
+    for paragraph in paragraphs:
+        if not paragraph:
+            continue
+        if not in_references and finder.HEADING_LINE.fullmatch(paragraph):
+            in_references = True
+            body.append(paragraph)          # the heading ends the body
+            continue
+        (references if in_references else body).append(paragraph)
+    text = "\n\n".join(body)
+    if references:
+        text += "\n" + "\n".join(references)
+    return text + "\n"
+
+
 @router.post("/extract")
 def extract_text(file: UploadFile = File(...)) -> dict:
     """F2 point 10: only READ a .txt or .docx file and return its text, so the page
     can put it in the text box (the user can see and edit it before checking).
-    No check is started here. Same file rules and limits as an upload."""
+    No check is started here. Same file rules and limits as an upload. F3: the
+    paragraph breaks are kept (formatted_text)."""
     data = file.file.read(MAX_FILE_BYTES + 1)   # one byte more shows "too large"
-    text = text_from_file(file.filename or "", data)
+    text = formatted_text(file.filename or "", data)
     if not text.strip():
         raise HTTPException(400, "the file has no text")
     if len(text) > MAX_TEXT_CHARS:
