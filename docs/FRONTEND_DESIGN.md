@@ -1,111 +1,77 @@
-# Frontend design: "Stamp Desk"
+# Frontend design: plain look (F3)
 
-Chosen by the team. This file is the spec for the citation-check page.
+This replaces the earlier "Stamp Desk" design (fancy fonts, tilted stamps, offset
+shadows); friends found it too fancy and the output too complicated. The old version
+is in Git history.
 
 ## Name
 
-- **"citevera" is a working name.** It lives in ONE file,
-  [frontend/src/brand.js](../frontend/src/brand.js), so it is easy to rename.
-  - The browser tab title and description in `frontend/index.html` cannot read a
-    JavaScript file before the page loads, so they hold the same name as plain text.
-    Rename them together with `brand.js`.
+- "citevera" is a working name, kept in [frontend/src/brand.js](../frontend/src/brand.js).
+  The browser tab title in `frontend/index.html` holds the same name as plain text;
+  rename both together.
+- The header shows the name and a small plain "Beta".
 
-## Fonts (Google Fonts)
+## Look
 
-- **Bricolage Grotesque** 400, 600, 800: all normal text and headings.
-- **Space Mono** 700: stamps and small labels.
+- **Font:** the system sans-serif (no web fonts).
+- **Colors:**
 
-## Colors
+  | Use | Color |
+  |---|---|
+  | page background | `#F5F6F8` |
+  | cards | `#FFFFFF` |
+  | 1px borders | `#D0D5DD` |
+  | text | `#1F2937` |
+  | grey text | `#4B5563` |
+  | primary button and links | `#1D4ED8` |
+  | focus outline | `#2563EB` |
 
-| Use | Color |
-|---|---|
-| paper (page background) | `#F4ECD8` |
-| card | `#FFFDF5` |
-| ink (main text, borders) | `#1D2B53` |
-| secondary text | `#34406B` |
-| small-label text | `#5B4A2E` |
-| text box fill | `#FBF6E6` |
+- 8px corners. No tilt, no offset shadows, no dashed borders.
+- **Verdict badges:** plain, solid, white text. All are at least 6.3:1.
 
-### Verdict stamps
+  | Badge | Color |
+  |---|---|
+  | SUPPORTED | `#1B6B43` |
+  | NEEDS A LOOK | `#8A5300` |
+  | CONTRADICTED | `#7A1E5C` |
+  | RETRACTED | `#B3261E` |
+  | COULD NOT VERIFY | `#34406B` |
+  | ERROR | `#34406B`, the COULD NOT VERIFY color |
+  | SKIPPED | `#4A5568` |
 
-The border and text color is the stamp; the tint is the note box behind it.
+- **Rules:**
+  - all text at least 4.5:1, and control borders at least 3:1 (`#6B7280`);
+  - a visible keyboard focus outline;
+  - buttons and links at least 44px high;
+  - it works at phone width;
+  - real `<button>`, `<label>`, `<textarea>` and `<details>` elements.
 
-| Stamp | Internal value | Border + text | Note tint |
-|---|---|---|---|
-| SUPPORTED | `supported` | `#1B6B43` | `#E1F2E6` |
-| NEEDS A LOOK | `cannot tell` (the Judge's answer) | `#8A5300` | `#FBEBC0` |
-| CONTRADICTED | `contradicted` | `#7A1E5C` | `#F4DDEB` |
-| RETRACTED | `retracted = true` (shown instead of the verdict stamp) | `#B3261E` | `#F8DEDB` |
-| COULD NOT VERIFY (was NO MATCH) | `could not verify` | `#34406B` | `#E3E7F5` |
-| SKIPPED | `not checked: table or fragment` | `#4A5568` | `#ECE8DC` |
-| ERROR | `status = error` | the COULD NOT VERIFY style, with the word ERROR | |
+## Page
 
-**Contrast** (checked; WCAG needs 4.5:1 for normal text):
-- every stamp color is at least 5.1:1 on its tint and at least 6.2:1 on the card;
-- ink is at least 10.7:1 on every tint;
-- white on the red button is 6.5:1;
-- the small-label color is 7.2:1 on paper.
-
-## Page, top to bottom
-
-1. **Header:** the logo (a dashed circle with a red check mark), the wordmark, and a
-   small "FRIENDS BETA" tag rotated 3deg.
-2. **Hero:**
-   - Left: the small mono label "CITATION CHECKER", the headline "Every citation gets
-     a stamp.", one sentence, and three pills: "1 Is it real?", "2 Was it
-     retracted?", "3 Does it back you up?".
-   - Right: the draft card, rotated -1deg, with a 3px ink border and an 8px offset ink
-     shadow. It holds the labelled text area "Paste your draft and its reference
-     list", the outline button "Upload .docx or .txt", and the filled button "Stamp my
-     citations" (`#B3261E`, white text, 3px offset shadow).
-3. **Summary tiles:** dashed 2px ink border.
-4. **"Your stamped citations":** the cards, the ones that need attention first.
-5. **Footer:** "Citevera points out citations for a human to check. It never accuses
-   anyone."
-
-### Fixed texts (F2)
-
-- **COULD NOT VERIFY note:** "We could not match this reference to a paper. The paper may
-  be real: please check the reference. A data source may also have been rate limited
-  (see the notes)."
-- **Low confidence:** a "supported" verdict with confidence "low" shows the stamp
-  "SUPPORTED (LOW CONFIDENCE)" and "We could not fully confirm this: please read the
-  paper." (display only; it stays in the Supported filter).
-- **Retraction not checked:** for an arXiv DOI, "Not checked: arXiv papers have no
-  retraction data in our source. This does not mean the paper is fine or retracted."
-  (There are similar sentences for another unknown DOI and for no DOI.)
-- **No citations:** "No citations found. Does your draft end with a 'References'
-  heading? We read numbered [1] or author-year references after it."
-- **"How to read this":** a box that opens and closes, with one line per stamp (in
-  verdicts.js, HOW_TO_READ).
-- **Summary:** each citation is counted once (Retracted > Contradicted > Could not
-  verify > Error > Needs a look > Supported > Skipped), the line "N need attention, M
-  look fine", and the run time, model tokens (when reported) and "cost: price not set".
-- **Limit:** a visible message when a draft has more citations than the per-run limit;
-  those citations show SKIPPED, "over the limit of N per run".
-
-## Citation card
-
-- 2px ink border, radius 14.
-- **Top row:** the stamp (rotated -3deg, 3px border, Space Mono 16px, letter-spaced)
-  and "CITATION n".
-- The citing sentence (19px, weight 600), then the reference line.
-- **A tinted note box:** the evidence quote, the retraction line, or the reason it was
-  skipped. When the Retraction Checker's note "the DOI in your reference belongs to a
-  retracted paper …" exists, it is shown here next to the RETRACTED stamp, not only
-  under "Show notes".
-
-## Rules
-
-- Real `<button>`, `<label>` and `<textarea>` elements.
-- Contrast at least 4.5:1.
-- Touch targets at least 44px.
-- No emoji. Icons are inline SVG.
-- Works at phone width.
-
-## Behaviour that must stay
-
-Paste and .txt / .docx upload, the progress line, the filters, the order (needs
-attention first), the links, "Show notes", the warnings, the TEST MODE banner, and the
-same API calls. The internal verdict values (for example `cannot tell`) do not change;
-only the words on screen do.
+1. **Title and intro:** a one-line title ("Check the citations in your draft") and one
+   short line saying what the tool does.
+2. **The draft box:**
+   - a large plain textarea, full width, `max(360px, 50vh)` high, vertical resize,
+     16px text, a 1px grey border and a blue focus outline;
+   - long text scrolls inside the box;
+   - placeholder: "Paste your draft with its reference list here, or upload a file."
+3. **Under the box:** "Upload .docx or .txt" (secondary), "Clear" (a text button, shown
+   when there is text or a file label), the word count, and on the right "Check
+   citations" (primary). A chosen file's text is put into the box with its paragraph
+   breaks kept.
+4. **Results:**
+   - one summary sentence ("9 citations checked: 7 need attention, 1 look fine, 1
+     skipped.");
+   - a small grey line with the run time, the model tokens and "price not set";
+   - warnings as a plain yellow notice;
+   - one row of filter buttons with counts: All, plus each badge that has at least one
+     card. A card is in the filter of its badge;
+   - "How to read this", closed at first.
+5. **Cards** (needs attention first):
+   - the badge, the user's sentence, and one line "Why: …" (the review reason);
+   - everything else is under "Show details", closed at first: the evidence (the
+     retraction text, why it was skipped, could-not-verify, low confidence, the
+     quote), the matched paper and links, the retraction line, the support check,
+     confidence, rounds and notes.
+6. **Kept:** the "No citations found" message, the over-the-limit message and the TEST
+   MODE notice.
