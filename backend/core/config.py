@@ -28,8 +28,12 @@ class Settings(BaseSettings):
 
     # Log detail for the new code in citecheck/ (INFO, or DEBUG for more)
     CITECHECK_LOG_LEVEL: str = "INFO"
-    # Optional contact email for Crossref's polite pool (never logged)
+    # Optional contact email for Crossref's polite pool (never logged).
+    # K1: CROSSREF_MAILTO is the new name; CITECHECK_CONTACT_EMAIL still works.
     CITECHECK_CONTACT_EMAIL: str = ""
+    CROSSREF_MAILTO: str = ""
+    # K1: optional OpenAlex API key, sent as "Authorization: Bearer ..." (never logged)
+    OPENALEX_API_KEY: str = ""
 
     # Search
     SEMANTIC_SCHOLAR_API_KEY: str = ""

@@ -10,8 +10,9 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from citecheck import api, fakes
+from citecheck import api, fakes, sources
 from citecheck.api import router
+from citecheck.log import get_logger
 
 app = FastAPI(title="Citation check API")
 
@@ -20,6 +21,11 @@ app = FastAPI(title="Citation check API")
 if os.environ.get("CITECHECK_FAKE_SERVICES") == "1":
     api.SERVICES = fakes.services()
     api.TEST_MODE = True
+
+# K1: once at startup, say only whether the optional keys are set (never a value).
+_startup_log = get_logger("app")
+for line in sources.key_status():
+    _startup_log.info(line)
 
 # CORS: which web page addresses (origins) may call this API from a browser.
 # ONE setting: CITECHECK_ALLOWED_ORIGINS, comma-separated. The default is the

@@ -81,8 +81,10 @@ CROSSREF = "https://api.crossref.org/works"
 
 
 def crossref_extra() -> dict:
-    """The optional contact email for Crossref's "polite pool" (never in the cache key)."""
-    return {"mailto": webcache.CONTACT_EMAIL} if webcache.CONTACT_EMAIL else {}
+    """Extra query parameters for Crossref: none any more. K1: the contact email
+    for Crossref's "polite pool" is now sent in the User-Agent header
+    (webcache.service_headers), not in the URL. Kept so callers need no change."""
+    return {}
 
 
 def from_crossref(item: dict) -> dict:
@@ -126,6 +128,15 @@ if S2_KEY:
 
 def s2_headers() -> dict:
     return {"x-api-key": S2_KEY} if S2_KEY else {}
+
+
+def key_status() -> list[str]:
+    """K1: ONLY whether each optional setting is set, never its value."""
+    def state(value: str) -> str:
+        return "set" if value else "not set"
+    return [f"OpenAlex key: {state(webcache.OPENALEX_KEY)}",
+            f"Crossref email: {state(webcache.CONTACT_EMAIL)}",
+            f"Semantic Scholar key: {state(S2_KEY)}"]
 S2_FIELDS = "title,authors,year,externalIds,abstract,openAccessPdf"
 
 

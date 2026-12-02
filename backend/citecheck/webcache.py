@@ -25,9 +25,13 @@ from citecheck.rate_limit import RateLimitGiveUp, call_with_retry
 CACHE_ROOT = Path(__file__).resolve().parents[1] / "data" / "cache"
 # A polite, generic name for our program. It has no personal details.
 USER_AGENT = "citecheck-course-project/0.1 (student project)"
-# Optional contact email (backend/.env or the environment); never hardcoded or logged.
-CONTACT_EMAIL = real_value(os.environ.get("CITECHECK_CONTACT_EMAIL")
+# Optional contact email for Crossref (backend/.env or the environment); never
+# hardcoded or logged. K1: CROSSREF_MAILTO first, then the older name.
+CONTACT_EMAIL = real_value(os.environ.get("CROSSREF_MAILTO") or settings.CROSSREF_MAILTO
+                           or os.environ.get("CITECHECK_CONTACT_EMAIL")
                            or settings.CITECHECK_CONTACT_EMAIL, email=True)
+# K1: optional OpenAlex API key (backend/.env or the environment); never logged.
+OPENALEX_KEY = real_value(os.environ.get("OPENALEX_API_KEY") or settings.OPENALEX_API_KEY)
 TIMEOUT_SECONDS = 30
 MAX_PDF_BYTES = 20 * 1024 * 1024    # larger PDFs are skipped
 
@@ -65,12 +69,24 @@ def _wait_turn(service: str) -> None:
         _last[service] = time.monotonic()
 
 
+def service_headers(service: str) -> dict:
+    """K1: the headers for one service. The key and the email go ONLY in headers
+    (never in the URL, so never in the cache key, a saved file or an error
+    message). Nothing extra when the setting is empty: the request is as before."""
+    if service == "openalex" and OPENALEX_KEY:
+        return {"Authorization": f"Bearer {OPENALEX_KEY}"}
+    if service == "crossref" and CONTACT_EMAIL:
+        return {"User-Agent": f"{USER_AGENT} mailto:{CONTACT_EMAIL}"}
+    return {}
+
+
 def _send(service: str, url: str, params: dict | None, stream: bool = False,
           headers: dict | None = None):
     """One real request. "headers" can hold an API key; it is never logged or cached."""
     budget.spend("external", service)          # counted before it is sent
     _wait_turn(service)
-    response = requests.get(url, params=params, headers={"User-Agent": USER_AGENT, **(headers or {})},
+    all_headers = {"User-Agent": USER_AGENT, **service_headers(service), **(headers or {})}
+    response = requests.get(url, params=params, headers=all_headers,
                             timeout=TIMEOUT_SECONDS, stream=stream)
     if response.status_code == 404:
         return None

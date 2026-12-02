@@ -1110,3 +1110,28 @@ Spec: docs/FRONTEND_DESIGN.md.
      starts closed again.
    - Cards added by "Show more" are also new, so they start closed.
    - Not tested in a browser.
+
+## K1: OpenAlex key and Crossref email sent in headers (2026-12-02)
+
+1. **Settings** (backend/.env or the environment, never in code), all optional:
+   - `OPENALEX_API_KEY` (new);
+   - `CROSSREF_MAILTO` (new; the older `CITECHECK_CONTACT_EMAIL` still works);
+   - `SEMANTIC_SCHOLAR_API_KEY` (already there).
+   A placeholder or empty value counts as not set (config.real_value).
+2. **Only in headers**, added in one place (webcache.service_headers, used by every request):
+   - OpenAlex: `Authorization: Bearer <key>`;
+   - Crossref: the email inside the User-Agent as `mailto:<email>`. Before K1 it was a
+     `mailto` query parameter, so it was part of the request URL. That URL can appear
+     in network error messages, so moving it into a header removes that risk;
+   - Semantic Scholar: `x-api-key`, unchanged.
+   - Not set: no extra header, the request is exactly as before.
+3. **Cache unchanged:** cache file names come from the URL and query only, which hold
+   no key or email. check_keys proves it:
+   - with fake values set, all 1,011 saved OpenAlex, Crossref and Semantic Scholar
+     answers are found again with no request;
+   - the fake values appear in no log line, error message, saved file or status line.
+4. **Startup:** citecheck_app logs once "OpenAlex key: set / not set", "Crossref email:
+   ...", "Semantic Scholar key: ..." (sources.key_status), never a value.
+5. **Not verified:** whether OpenAlex accepts the key in an `Authorization: Bearer`
+   header. The header format was given in the task; Claude Code did not check
+   OpenAlex's documentation. Test it with one real request (see the K1 report).

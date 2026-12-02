@@ -12,7 +12,7 @@ import sys
 CHECKS = ["check_skeleton", "check_finder", "check_matcher", "check_retriever", "check_judge",
           "check_graph", "check_finder_backup", "check_retraction", "check_critic", "check_api",
           "check_benchmark", "check_evaluate", "check_filter_set_a",
-          "check_classify_set_a", "check_multi_key"]
+          "check_classify_set_a", "check_multi_key", "check_keys"]
 
 
 def main() -> int:
