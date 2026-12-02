@@ -2,16 +2,20 @@ import { useEffect, useRef, useState } from 'react';
 import HowToRead from '../components/citecheck/HowToRead';
 import ResultCard from '../components/citecheck/ResultCard';
 import SummaryPanel from '../components/citecheck/SummaryPanel';
-import { VERDICT_FILTERS } from '../components/citecheck/verdicts';
+import { filterButtons, filterKey } from '../components/citecheck/verdicts';
 import { BRAND } from '../brand';
 import { extractFileText, getJob, getReport, startTextJob, wait } from '../services/citecheck';
 import './CheckPage.css';
 
 const NOTICE = 'These results are automatic flags for a human to review. They are not a '
   + 'judgement about any author, and a flag can be wrong.';
+const PLACEHOLDER = 'Paste your draft with its reference list here, or upload a file.';
 const PAGE_SIZE = 20;          // cards shown at first; "Show more" adds more
 const POLL_MS = 1500;
-const STEPS = ['Is it real?', 'Was it retracted?', 'Does it back you up?'];
+
+function wordCount(text) {
+  return text.trim() ? text.trim().split(/\s+/).length : 0;
+}
 
 export default function CheckPage() {
   const [text, setText] = useState('');
@@ -32,8 +36,8 @@ export default function CheckPage() {
     return () => { stopped.current = true; };
   }, []);
 
-  // F2 point 10: a chosen file is read on the server and its text is put INTO the
-  // box, so the user can see and edit it before checking.
+  // A chosen file is read on the server and its text is put INTO the box (with
+  // its paragraph breaks), so the user can see and edit it before checking.
   async function chooseFile(event) {
     const chosen = event.target.files[0];
     if (!chosen) return;
@@ -75,6 +79,7 @@ export default function CheckPage() {
     setReport(null);
     setEvents([]);
     setProgress({ done: 0, total: null });
+    setFilter('all');
     setShown(PAGE_SIZE);
     setPhase('running');
     try {
@@ -97,64 +102,56 @@ export default function CheckPage() {
     }
   }
 
-  const items = report ? report.items.filter(
-    (item) => filter === 'all' || (filter === 'retracted' ? item.retracted === true
-      : filter === 'error' ? item.status === 'error' : item.verdict === filter),
-  ) : [];
+  // The items keep the backend's order (needs attention first).
+  const allItems = report ? report.items : [];
+  const items = allItems.filter((item) => filter === 'all' || filterKey(item) === filter);
   const running = phase === 'running';
   const empty = !text.trim();
 
   return (
     <div className="check-page">
-      <section className="hero">
-        <div className="hero-text">
-          <p className="mono-label">{BRAND.label}</p>
-          <h1 className="hero-headline">{BRAND.headline}</h1>
-          <p className="hero-intro">{BRAND.intro}</p>
-          <ol className="hero-steps">
-            {STEPS.map((step, i) => (
-              <li key={step} className="pill"><span className="pill-number">{i + 1}</span>{step}</li>
-            ))}
-          </ol>
-          <p className="check-notice" role="note">{NOTICE}</p>
-        </div>
+      <h1 className="page-title">{BRAND.title}</h1>
+      <p className="page-intro">{BRAND.intro}</p>
 
-        <form className="draft-card" onSubmit={start}>
-          <label htmlFor="draft-text" className="draft-label">Paste your draft and its reference list</label>
-          <textarea id="draft-text" value={text} onChange={(e) => setText(e.target.value)} rows={11}
-            placeholder="Your text … References [1] …"
-            disabled={running || reading} />
-          <input ref={fileInput} id="draft-file" className="visually-hidden" type="file"
-            accept=".txt,.docx" disabled={running || reading} onChange={chooseFile} tabIndex={-1} />
-          {reading && <p className="file-chosen" aria-live="polite">Reading the file…</p>}
-          {/* Shown whenever the box has text or a file label. */}
-          {(text || fileName) && !reading && (
-            <p className="file-chosen">
-              {fileName && (
-                <>Text from <strong>{fileName}</strong> is in the box above. You can edit it.{' '}</>
-              )}
-              <button type="button" className="btn-link" onClick={clearAll} disabled={running}>
-                Clear
-              </button>
-            </p>
-          )}
-          <div className="draft-actions">
-            <button type="button" className="btn btn-outline" disabled={running || reading}
+      <form className="draft-form" onSubmit={start}>
+        <label htmlFor="draft-text" className="visually-hidden">Your draft and its reference list</label>
+        <textarea id="draft-text" className="draft-box" value={text}
+          onChange={(e) => setText(e.target.value)} placeholder={PLACEHOLDER}
+          disabled={running || reading} />
+        <input ref={fileInput} id="draft-file" className="visually-hidden" type="file"
+          accept=".txt,.docx" disabled={running || reading} onChange={chooseFile} tabIndex={-1} />
+        {reading && <p className="file-note" aria-live="polite">Reading the file…</p>}
+        {fileName && !reading && (
+          <p className="file-note">Text from <strong>{fileName}</strong> is in the box. You can edit it.</p>
+        )}
+        <div className="draft-actions">
+          <div className="draft-actions-left">
+            <button type="button" className="btn btn-secondary" disabled={running || reading}
               onClick={() => fileInput.current && fileInput.current.click()}>
               Upload .docx or .txt
             </button>
-            {/* Disabled only when the box is empty (and while a check runs). */}
-            <button type="submit" className="btn btn-stamp" disabled={empty || running || reading}>
-              {running ? 'Stamping…' : 'Stamp my citations'}
-            </button>
+            {/* Shown whenever the box has text or a file label. */}
+            {(text || fileName) && !reading && (
+              <button type="button" className="btn-text" onClick={clearAll} disabled={running}>
+                Clear
+              </button>
+            )}
+            <span className="word-count" aria-live="polite">
+              {wordCount(text)} word{wordCount(text) === 1 ? '' : 's'}
+            </span>
           </div>
-        </form>
-      </section>
+          {/* Disabled only when the box is empty (and while a check runs). */}
+          <button type="submit" className="btn btn-primary" disabled={empty || running || reading}>
+            {running ? 'Checking…' : 'Check citations'}
+          </button>
+        </div>
+      </form>
+      <p className="page-notice">{NOTICE}</p>
 
-      {error && <p className="check-error" role="alert">{error}</p>}
+      {error && <p className="error-notice" role="alert">{error}</p>}
 
       {running && (
-        <section className="check-progress" aria-live="polite">
+        <section className="progress" aria-live="polite">
           <p>Checked {progress.done} of {progress.total ?? '…'} citations</p>
           <ul>
             {events.map((e) => (
@@ -165,44 +162,40 @@ export default function CheckPage() {
       )}
 
       {report && (
-        <>
+        <section className="results" aria-labelledby="results-title">
+          <h2 id="results-title" className="results-title">Results</h2>
           {report.test_mode && (
-            <p className="check-warning test-mode" role="alert">
+            <p className="notice" role="alert">
               TEST MODE: these results come from FAKE services and are made up.
             </p>
           )}
-          {report.limit_message && (
-            <p className="check-warning" role="alert">{report.limit_message}</p>
-          )}
+          {report.limit_message && <p className="notice" role="alert">{report.limit_message}</p>}
           {report.citations === 0 ? (
-            <p className="check-warning" role="alert">{report.message}</p>
+            <p className="notice" role="alert">{report.message}</p>
           ) : (
             <>
-          <HowToRead />
-          <SummaryPanel report={report} />
-          <section className="stamped" aria-labelledby="stamped-title">
-            <h2 id="stamped-title" className="section-title">Your stamped citations</h2>
-            <div className="check-filters" role="group" aria-label="Show citations">
-              <span className="mono-label">Show</span>
-              {VERDICT_FILTERS.map(([value, label]) => (
-                <button key={value} type="button" aria-pressed={filter === value}
-                  className={`filter ${filter === value ? 'active' : ''}`}
-                  onClick={() => { setFilter(value); setShown(PAGE_SIZE); }}>{label}</button>
-              ))}
-            </div>
-            <p className="check-order">Order: the citations that need attention first</p>
-            {items.length === 0 && <p>No citations with this stamp.</p>}
-            {items.slice(0, shown).map((item) => <ResultCard key={item.number} item={item} />)}
-            {items.length > shown && (
-              <button type="button" className="btn btn-outline check-more"
-                onClick={() => setShown(shown + PAGE_SIZE)}>
-                Show {Math.min(PAGE_SIZE, items.length - shown)} more of {items.length - shown}
-              </button>
-            )}
-          </section>
+              <SummaryPanel report={report} />
+              <div className="filters" role="group" aria-label="Show citations">
+                {filterButtons(allItems).map(([value, label, count]) => (
+                  <button key={value} type="button" aria-pressed={filter === value}
+                    className={`filter ${filter === value ? 'active' : ''}`}
+                    onClick={() => { setFilter(value); setShown(PAGE_SIZE); }}>
+                    {label} ({count})
+                  </button>
+                ))}
+              </div>
+              <HowToRead />
+              {items.length === 0 && <p>No citations with this label.</p>}
+              {items.slice(0, shown).map((item) => <ResultCard key={item.number} item={item} />)}
+              {items.length > shown && (
+                <button type="button" className="btn btn-secondary"
+                  onClick={() => setShown(shown + PAGE_SIZE)}>
+                  Show {Math.min(PAGE_SIZE, items.length - shown)} more of {items.length - shown}
+                </button>
+              )}
             </>
           )}
-        </>
+        </section>
       )}
     </div>
   );

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   COULD_NOT_VERIFY_NOTE, LOW_CONFIDENCE_NOTE, VERDICT_WORDS, isLowConfidenceSupport,
-  retractionText, stampOf,
+  retractionText, stampOf, whyLine,
 } from './verdicts';
 import './ResultCard.css';
 
@@ -29,16 +29,9 @@ function NoticeLink({ doi }) {
   );
 }
 
-// Does the note box have text of its own (else it shows the review reason)?
-function noteHasOwnText(item) {
-  return item.retracted === true || item.verdict === 'not checked: table or fragment'
-    || item.verdict === 'could not verify' || isLowConfidenceSupport(item)
-    || Boolean(item.evidence_quote);
-}
-
-// The tinted note box: the retraction text, the reason a row was skipped, the
-// evidence quote, or (if none of these) why it needs a human.
-function NoteBox({ item, stamp }) {
+// What the details show about the evidence: the retraction text, why it was
+// skipped, could-not-verify, low confidence, and the quote from the paper.
+function Evidence({ item }) {
   const lines = [];
   if (item.retracted === true) {
     const doiNote = (item.notes || []).find((note) => note.includes(DOI_RETRACTED_NOTE));
@@ -71,76 +64,65 @@ function NoteBox({ item, stamp }) {
   if (item.evidence_quote) {
     lines.push(
       <blockquote key="quote" className="card-quote">
-        <span className="quote-label">Quote from the cited paper</span>
-        “{item.evidence_quote}”
+        Quote from the cited paper: “{item.evidence_quote}”
       </blockquote>,
     );
   }
-  if (lines.length === 0 && item.review_reason) {
-    lines.push(<p key="reason">{item.review_reason.charAt(0).toUpperCase() + item.review_reason.slice(1)}.</p>);
-  }
-  if (lines.length === 0) return null;
-  return <div className={`card-note note-${stamp.css}`}>{lines}</div>;
+  return lines.length ? <div className="card-evidence">{lines}</div> : null;
 }
 
-// The retraction line in plain words (F2 point 6). A retracted paper is shown in
-// the note box instead.
-function RetractionLine({ item }) {
-  const text = retractionText(item);
-  return text ? <p className="card-meta">{text}</p> : null;
-}
-
-// One card per citation: stamp, citing sentence, reference, note box, notes.
+// One compact card per citation: badge, the user's sentence, one "Why:" line.
+// Everything else is under "Show details" (closed at first).
 export default function ResultCard({ item }) {
-  const [showNotes, setShowNotes] = useState(false);
+  const [open, setOpen] = useState(false);
   const stamp = stampOf(item);
   const paper = item.matched_paper;
+  const why = whyLine(item);
+  const retraction = retractionText(item);
+  const detailsId = `details-${item.number}`;
   return (
     <article className="result-card">
-      <header className="card-top">
-        <span className={`stamp stamp-${stamp.css}`}>{stamp.label}</span>
-        <span className="card-number">CITATION {item.number}</span>
-        {item.retracted === true && item.verdict && (
-          <span className="card-meta">Support check: {VERDICT_WORDS[item.verdict] || item.verdict}</span>
-        )}
-        {item.confidence && <span className="card-meta">confidence: {item.confidence}</span>}
-        <span className="card-meta">rounds: {item.rounds}</span>
-      </header>
-
+      <div className="card-top">
+        <span className={`badge badge-${stamp.css}`}>{stamp.label}</span>
+        <span className="card-number">Citation {item.number}</span>
+      </div>
       <p className="card-sentence">{item.sentence}</p>
+      {why && <p className="card-why">{why}</p>}
 
-      {paper ? (
-        <div className="card-paper">
-          <span className="card-ref-label">Matched paper</span>
-          <strong>{paper.title}</strong>
-          <span className="card-meta">
-            {(paper.authors || []).slice(0, 3).join(', ')}
-            {(paper.authors || []).length > 3 ? ' et al.' : ''}
-            {paper.year ? ` (${paper.year})` : ''} · found in {paper.source}
-          </span>
-          <Links links={paper.links} />
-        </div>
-      ) : (
-        <p className="card-reference">
-          <span className="card-ref-label">Reference</span>
-          {item.reference_text || 'no reference entry found'}
-        </p>
-      )}
+      <button type="button" className="details-toggle" aria-expanded={open}
+        aria-controls={detailsId} onClick={() => setOpen(!open)}>
+        {open ? 'Hide details' : 'Show details'}
+      </button>
 
-      <NoteBox item={item} stamp={stamp} />
-      <RetractionLine item={item} />
-      {/* The review reason, unless the note box already shows it (no other note text). */}
-      {item.review_reason && noteHasOwnText(item) && (
-        <p className="card-review">Why a human should look: {item.review_reason}</p>
-      )}
-
-      {item.notes && item.notes.length > 0 && (
-        <div className="card-notes">
-          <button type="button" aria-expanded={showNotes} onClick={() => setShowNotes(!showNotes)}>
-            {showNotes ? 'Hide' : 'Show'} notes ({item.notes.length})
-          </button>
-          {showNotes && (
-            <ul>{item.notes.map((note, i) => <li key={i}>{note}</li>)}</ul>
+      {open && (
+        <div id={detailsId} className="card-details">
+          <Evidence item={item} />
+          {paper ? (
+            <div className="card-paper">
+              <span className="detail-label">Matched paper</span>
+              <strong>{paper.title}</strong>
+              <span>
+                {(paper.authors || []).slice(0, 3).join(', ')}
+                {(paper.authors || []).length > 3 ? ' et al.' : ''}
+                {paper.year ? ` (${paper.year})` : ''} · found in {paper.source}
+              </span>
+              <Links links={paper.links} />
+            </div>
+          ) : (
+            <p><span className="detail-label">Reference</span>{item.reference_text || 'no reference entry found'}</p>
+          )}
+          {retraction && <p>{retraction}</p>}
+          <p className="detail-meta">
+            {item.retracted === true && item.verdict
+              ? `Support check: ${VERDICT_WORDS[item.verdict] || item.verdict} · ` : ''}
+            {item.confidence ? `Confidence: ${item.confidence} · ` : ''}
+            Rounds: {item.rounds}
+          </p>
+          {item.notes && item.notes.length > 0 && (
+            <>
+              <span className="detail-label">Notes</span>
+              <ul className="card-notes">{item.notes.map((note, i) => <li key={i}>{note}</li>)}</ul>
+            </>
           )}
         </div>
       )}

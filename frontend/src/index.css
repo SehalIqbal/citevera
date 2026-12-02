@@ -1,6 +1,4 @@
-/* Stamp Desk fonts (docs/FRONTEND_DESIGN.md): Bricolage Grotesque for text,
-   Space Mono 700 for stamps and small labels. */
-@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&family=Space+Mono:wght@700&display=swap');
+/* F3 plain look (docs/FRONTEND_DESIGN.md): the system sans-serif font, no web fonts. */
 
 /* Reset */
 *, *::before, *::after {
@@ -9,16 +7,19 @@
   box-sizing: border-box;
 }
 
-/* Design Tokens. The Stamp Desk colors come first; the older names below are
-   kept (some now point to Stamp Desk colors) so nothing else breaks. */
+/* Design Tokens. The plain-look colors come first (F3, all text at least 4.5:1);
+   the older names below are kept (some point to these) so nothing else breaks. */
 :root {
-  /* Stamp Desk */
-  --paper: #F4ECD8;
-  --card: #FFFDF5;
-  --ink: #1D2B53;
-  --secondary: #34406B;
-  --label: #5B4A2E;
-  --textbox: #FBF6E6;
+  /* Plain look */
+  --paper: #F5F6F8;        /* light neutral page */
+  --card: #FFFFFF;         /* white cards */
+  --ink: #1F2937;          /* main text */
+  --secondary: #4B5563;    /* grey text (7.0:1 on the page) */
+  --label: #4B5563;
+  --textbox: #FFFFFF;
+  --line: #D0D5DD;         /* thin 1px borders */
+  --primary: #1D4ED8;      /* primary button and links (6.7:1) */
+  --focus: #2563EB;        /* keyboard focus outline */
   --red: #B3261E;
 
   /* Primary palette */
@@ -56,8 +57,8 @@
   --accent-red: #E74C3C;
 
   /* Typography */
-  --font-body: 'Bricolage Grotesque', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'Space Mono', ui-monospace, 'Courier New', monospace;
+  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
 
   /* Spacing */
   --radius-sm: 6px;
@@ -122,13 +123,13 @@ a {
 }
 
 a:hover {
-  color: var(--red);
+  color: var(--primary);
 }
 
 /* A visible keyboard focus ring (the button and input rules below remove the
    browser's own outline). */
 :focus-visible {
-  outline: 3px solid var(--red);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 

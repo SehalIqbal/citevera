@@ -1,4 +1,4 @@
-/* Page frame of the Stamp Desk design (docs/FRONTEND_DESIGN.md). */
+/* Page frame, plain look (docs/FRONTEND_DESIGN.md, F3). */
 .layout {
   min-height: 100vh;
   display: flex;
@@ -7,65 +7,47 @@
 
 .site-header {
   display: flex;
-  align-items: center;
-  gap: 14px;
-  max-width: 1120px;
+  align-items: baseline;
+  gap: 10px;
+  max-width: 900px;
   width: 100%;
   margin: 0 auto;
-  padding: 20px 24px 8px;
+  padding: 16px 20px 4px;
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
   min-height: 44px;                 /* touch target */
+  font-weight: 700;
+  font-size: 1.25rem;
   color: var(--ink);
   text-decoration: none;
 }
 .brand:hover { color: var(--ink); }
 
-.logo-mark { width: 44px; height: 44px; color: var(--ink); }
-
-.wordmark {
-  font-family: var(--font-body);
-  font-weight: 800;
-  font-size: 1.7rem;
-  letter-spacing: -0.02em;
-}
-
-.beta-tag {
-  font-family: var(--font-mono);
-  font-weight: 700;
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
-  color: var(--label);
-  border: 2px solid var(--label);
-  border-radius: 6px;
-  padding: 3px 8px;
-  transform: rotate(3deg);
-}
+.beta-tag { font-size: 0.85rem; color: var(--secondary); }
 
 .main-content {
   flex: 1;
   width: 100%;
-  max-width: 1120px;
+  max-width: 900px;
   margin: 0 auto;
-  padding: 8px 24px 32px;
+  padding: 4px 20px 32px;
 }
 
 .site-footer {
-  border-top: 2px dashed var(--ink);
-  max-width: 1120px;
-  width: calc(100% - 48px);
+  border-top: 1px solid var(--line);
+  max-width: 900px;
+  width: calc(100% - 40px);
   margin: 0 auto;
-  padding: 18px 0 28px;
+  padding: 16px 0 24px;
   color: var(--secondary);
+  font-size: 0.9rem;
   text-align: center;
 }
 
 @media (max-width: 600px) {
   .site-header, .main-content { padding-left: 14px; padding-right: 14px; }
   .site-footer { width: calc(100% - 28px); }
-  .wordmark { font-size: 1.4rem; }
 }

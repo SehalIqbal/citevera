@@ -1,125 +1,61 @@
-/* Citation card of the Stamp Desk design (docs/FRONTEND_DESIGN.md). */
+/* Compact citation card, plain look (docs/FRONTEND_DESIGN.md, F3). */
 .result-card {
   background: var(--card);
-  border: 2px solid var(--ink);
-  border-radius: 14px;
-  padding: 18px 20px;
-  margin-bottom: 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
   color: var(--ink);
 }
 
-.card-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-  margin-bottom: 12px;
-}
+.card-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 8px; }
+.card-number { color: var(--secondary); font-size: 0.9rem; }
 
-/* The stamp: rotated, thick border, mono letters. Colors per verdict below. */
-.stamp {
+/* Plain solid badges: white text on the verdict color (all at least 6.3:1). */
+.badge {
   display: inline-block;
-  font-family: var(--font-mono);
-  font-weight: 700;
-  font-size: 16px;
-  letter-spacing: 0.12em;
-  padding: 4px 12px;
-  border: 3px solid currentColor;
-  border-radius: 6px;
-  transform: rotate(-3deg);
-  background: var(--card);
-}
-.stamp-supported { color: #1B6B43; }
-.stamp-look { color: #8A5300; }
-.stamp-contradicted { color: #7A1E5C; }
-.stamp-retracted { color: #B3261E; }
-.stamp-nomatch { color: #34406B; }
-.stamp-skipped { color: #4A5568; }
-
-.card-number {
-  font-family: var(--font-mono);
+  padding: 3px 10px;
+  border-radius: 4px;
+  color: #FFFFFF;
   font-weight: 700;
   font-size: 0.8rem;
-  letter-spacing: 0.1em;
-  color: var(--label);
+  letter-spacing: 0.03em;
+}
+.badge-supported { background: #1B6B43; }
+.badge-look { background: #8A5300; }
+.badge-contradicted { background: #7A1E5C; }
+.badge-retracted { background: #B3261E; }
+.badge-nomatch { background: #34406B; }
+.badge-skipped { background: #4A5568; }
+
+.card-sentence { font-size: 1rem; font-weight: 600; line-height: 1.5; color: var(--ink); margin-bottom: 4px; }
+.card-why { color: var(--secondary); margin-bottom: 4px; }
+
+.details-toggle {
+  min-height: 44px;                 /* touch target */
+  background: none;
+  color: var(--primary);
+  text-decoration: underline;
+  font-size: 0.95rem;
+  padding: 0;
 }
 
-.card-meta { color: var(--secondary); font-size: 0.9rem; }
-
-.card-sentence {
-  font-size: 19px;
-  font-weight: 600;
-  line-height: 1.45;
-  color: var(--ink);
-  margin-bottom: 10px;
-}
-
-.card-ref-label {
-  display: block;
-  font-family: var(--font-mono);
-  font-weight: 700;
-  font-size: 0.72rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--label);
-  margin-bottom: 2px;
-}
-.card-reference { color: var(--secondary); margin-bottom: 10px; overflow-wrap: anywhere; }
-.card-paper {
+.card-details {
+  border-top: 1px solid var(--line);
+  margin-top: 6px;
+  padding-top: 10px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  margin-bottom: 10px;
+  gap: 8px;
   color: var(--ink);
 }
-.card-links { display: flex; flex-wrap: wrap; gap: 4px 14px; }
-.card-links a { display: inline-flex; align-items: center; min-height: 44px; }   /* touch target */
-
-/* The tinted note box (tint per verdict). */
-.card-note {
-  border-radius: 10px;
-  padding: 12px 14px;
-  margin: 6px 0 10px;
-  color: var(--ink);
-}
-.card-note p { color: var(--ink); }
-.card-note p + .card-quote, .card-note p + p { margin-top: 6px; }
-.note-supported { background: #E1F2E6; }
-.note-look { background: #FBEBC0; }
-.note-contradicted { background: #F4DDEB; }
-.note-retracted { background: #F8DEDB; }
-.note-nomatch { background: #E3E7F5; }
-.note-skipped { background: #ECE8DC; }
-
+.card-details p { color: var(--ink); overflow-wrap: anywhere; }
+.card-evidence { display: flex; flex-direction: column; gap: 6px; }
 .card-quote { font-style: italic; color: var(--ink); }
-.quote-label {
-  display: block;
-  font-family: var(--font-mono);
-  font-weight: 700;
-  font-style: normal;
-  font-size: 0.72rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--label);
-  margin-bottom: 2px;
-}
-
-.card-review { color: var(--secondary); font-size: 0.95rem; margin-bottom: 6px; }
-
-.card-notes button {
-  min-height: 44px;                 /* touch target */
-  background: transparent;
-  color: var(--ink);
-  border: 2px solid var(--ink);
-  border-radius: 10px;
-  padding: 6px 14px;
-  font-weight: 600;
-}
-.card-notes button:hover { background: var(--textbox); }
-.card-notes ul { margin: 10px 0 0 20px; color: var(--secondary); }
+.card-paper { display: flex; flex-direction: column; gap: 2px; }
+.detail-label { display: block; font-size: 0.8rem; font-weight: 700; color: var(--secondary); }
+.detail-meta { color: var(--secondary) !important; font-size: 0.9rem; }
+.card-links { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.card-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--primary); }
+.card-notes { margin-left: 20px; color: var(--secondary); }
 .card-notes li { margin-bottom: 4px; overflow-wrap: anywhere; }
-
-@media (max-width: 600px) {
-  .result-card { padding: 14px; }
-  .card-sentence { font-size: 17px; }
-}

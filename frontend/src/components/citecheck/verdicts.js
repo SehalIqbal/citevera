@@ -66,18 +66,19 @@ export function retractionText(item) {
   return 'Retraction: not checked';
 }
 
-// F2 point 7: "How to read this", one plain line per stamp.
+// "How to read this", one plain line per badge (F3: simpler words).
 export const HOW_TO_READ = [
-  ['supported', 'SUPPORTED', 'The cited paper says what your sentence says it does.'],
-  ['look', 'NEEDS A LOOK', 'The text we could read does not settle it either way. Please read the paper.'],
-  ['contradicted', 'CONTRADICTED', 'The cited paper seems to say the opposite. Check this one first.'],
-  ['retracted', 'RETRACTED', 'The paper was withdrawn by its publisher. Do not rely on it.'],
-  ['nomatch', 'COULD NOT VERIFY', 'We could not match the reference to a real paper. Check the reference.'],
-  ['skipped', 'SKIPPED', 'Not checked: table or figure text, or over the limit for one run.'],
+  ['supported', 'SUPPORTED', 'The paper says what your sentence says.'],
+  ['look', 'NEEDS A LOOK', 'We could not tell. Please read the paper yourself.'],
+  ['contradicted', 'CONTRADICTED', 'The paper seems to say the opposite.'],
+  ['retracted', 'RETRACTED', 'The paper was withdrawn. Do not rely on it.'],
+  ['nomatch', 'COULD NOT VERIFY', 'We could not find this paper. Check the reference.'],
+  ['skipped', 'SKIPPED', 'Not checked (table text, or too many citations in one run).'],
 ];
 
-// The filter buttons of the result list: [value, label]. The values are the
-// internal ones the page filters on.
+// The filter buttons of the result list: [value, label]. F3: a card is in the
+// filter of its BADGE, so every card is in exactly one filter (a low-confidence
+// SUPPORTED stays under Supported; a retracted paper is under Retracted).
 export const VERDICT_FILTERS = [
   ['all', 'All'],
   ['retracted', 'Retracted'],
@@ -88,3 +89,38 @@ export const VERDICT_FILTERS = [
   ['supported', 'Supported'],
   ['not checked: table or fragment', 'Skipped'],
 ];
+
+// The filter (badge kind) of one card: the value of VERDICT_FILTERS it belongs to.
+export function filterKey(item) {
+  if (item.retracted === true) return 'retracted';
+  if (item.status === 'error' && !item.verdict) return 'error';
+  if (STAMPS[item.verdict]) return item.verdict;
+  return 'cannot tell';                      // not judged: shown as needing a look
+}
+
+// [value, label, count] for "All" and every filter with at least one card.
+export function filterButtons(items) {
+  return VERDICT_FILTERS
+    .map(([value, label]) => [value, label,
+      value === 'all' ? items.length : items.filter((item) => filterKey(item) === value).length])
+    .filter(([value, , count]) => value === 'all' || count > 0);
+}
+
+// F3: the one summary sentence, from the backend's summary_counts, e.g.
+// "9 citations checked: 7 need attention, 1 look fine, 1 skipped."
+export function summarySentence(report) {
+  const counts = report.summary_counts || {};
+  const total = report.citations ?? 0;
+  const skipped = counts.skipped ?? 0;
+  return `${total} citation${total === 1 ? '' : 's'} checked: `
+    + `${counts.need_attention ?? 0} need attention, ${counts.look_fine ?? 0} look fine`
+    + `${skipped > 0 ? `, ${skipped} skipped` : ''}.`;
+}
+
+// F3: the "Why: ..." line of a compact card (the backend's review reason).
+export function whyLine(item) {
+  const reason = (item.review_reason || '').trim();
+  if (!reason) return '';
+  const text = reason.charAt(0).toUpperCase() + reason.slice(1);
+  return `Why: ${/[.!?]$/.test(text) ? text : `${text}.`}`;
+}
