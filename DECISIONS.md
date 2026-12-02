@@ -1195,3 +1195,25 @@ and no PDF link, so the Retriever had no text and the Judge had to say "cannot t
    - The app's behaviour was not changed because of these results.
 5. **Proposed, not made:** stop asking arXiv for the rest of a run after 3 errors in a
    row. The rule "3.1 s for arXiv PDFs" is not needed (point 2).
+
+## A4 Fix A: "et al" after the first author (2026-12-02)
+1. **Change:** matcher.first_author removes a trailing "et al" / "et al." (any case)
+   before name_key, so "T. B. Brown et al., ..." gives "brown", not "al".
+   author_year.entry_surname (used by the Finder) is not changed. Thresholds and
+   weights are not changed.
+2. **Pass rules** were written by the user before any run. Results:
+   - rule 1: 5 of the 6 test references match with score 1.0. Brown still does not,
+     because OpenAlex writes "Brown, Tom B." (Fix B).
+   - rule 2: all forms give "brown".
+   - rule 3: an invented title is not matched; a wrong first author stays at 0.75
+     and is rejected.
+   - rule 4: FABRICATED 0 of 30 and WRONG_DETAILS 0 of 30 matched.
+   - rule 5: PASS, 0 different keys over 420 references (counted per file; 388
+     unique across files). Saved in benchmark/analysis/out/a4_keys.txt.
+3. **The 6 test references were built by Claude Code** (real titles, IEEE form). They
+   are not the user's exact text. Their OpenAlex works are copied from the cache.
+4. **Known limit:** "Brown et al" with NO comma after it still gives a wrong key,
+   because entry_surname cuts at the first comma.
+5. **Cache-only match run** (a4_compare.py matches): 0 results changed over 349
+   references. 70 of them had a request blocked (not in the cache), the same in
+   both runs. Saved in out/a4_matches_fixA.txt.

@@ -1,0 +1,11 @@
+A4 keys: before = matcher.py at 4fa659f, after = current matcher.py
+cache only, network blocked
+
+u5_dev.csv                 unique references  105  different key: 0
+u5_heldout.csv             unique references   60  different key: 0
+synthetic_refs.csv         unique references   90  different key: 0
+to_label_labelled.csv      unique references   53  different key: 0
+to_label_b2_labelled.csv   unique references   41  different key: 0
+set_a_auto_pairs.csv       unique references   71  different key: 0
+TOTAL: 420 references counted per file (388 unique across all files); different key: 0
+RESULT: PASS (0 differences)

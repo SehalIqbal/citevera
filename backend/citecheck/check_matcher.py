@@ -5,6 +5,7 @@ Run from backend/:
   python -m citecheck.check_matcher live     also ONE small live check on OpenAlex
                                              (at most 25 reference entries, cached)
 """
+import csv
 import json
 from collections import Counter
 import logging
@@ -13,7 +14,7 @@ from pathlib import Path
 
 import requests
 
-from citecheck import budget, finder, matcher, webcache
+from citecheck import author_year, budget, finder, matcher, webcache
 from citecheck.rate_limit import RateLimitGiveUp
 from citecheck.record import CitationRecord
 
@@ -324,6 +325,112 @@ def check_error_note_has_status() -> None:
         assert not any(secret in note for secret in A3_SECRETS), note
 
 
+# ---------------------------------------------------------------------------
+# A4: first author in IEEE "X. Surname et al., ..." references
+# ---------------------------------------------------------------------------
+
+# Six test strings BUILT BY CLAUDE CODE in the IEEE "X. Surname et al." form,
+# with the papers' real titles. They are NOT the user's exact reference text.
+A4_REFS = {
+    "Brown": '[1] T. B. Brown et al., "Language models are few-shot learners," in Proc. NeurIPS, 2020.',
+    "Kaplan": '[2] J. Kaplan et al., "Scaling laws for neural language models," arXiv:2001.08361, 2020.',
+    "Hoffmann": '[3] J. Hoffmann et al., "Training compute-optimal large language models," '
+                'in Proc. NeurIPS, 2022.',
+    "Hu": '[4] E. J. Hu et al., "LoRA: Low-rank adaptation of large language models," in Proc. ICLR, 2022.',
+    "Wei": '[5] J. Wei et al., "Chain-of-thought prompting elicits reasoning in large language models," '
+           'in Proc. NeurIPS, 2022.',
+    "Carlini": '[6] N. Carlini et al., "Extracting training data from large language models," '
+               'in Proc. USENIX Security, 2021.',
+}
+# The cached OpenAlex work of each paper (title, year, first 3 authors copied
+# from backend/data/cache/openalex; nothing invented).
+A4_WORKS = {
+    "Brown": work("Language Models are Few-Shot Learners", ["Brown, Tom B.", "Benjamin Mann",
+                                                            "Nick Ryder"], 2020, wid="W3030163527"),
+    "Kaplan": work("Scaling Laws for Neural Language Models", ["Jared Kaplan", "Sam McCandlish",
+                                                               "Tom Henighan"], 2020, wid="W3001279689"),
+    "Hoffmann": work("Training Compute-Optimal Large Language Models",
+                     ["Jordan Hoffmann", "Sebastian Borgeaud", "Arthur Mensch"], 2022, wid="W7133225605"),
+    "Hu": work("LoRA: Low-Rank Adaptation of Large Language Models",
+               ["J. Edward Hu", "Yelong Shen", "Phillip Wallis"], 2022, wid="W3168867926"),
+    "Wei": work("Chain-Of-Thought Prompting Elicits Reasoning in Large Language Models",
+                ["Jason Wei", "Xuezhi Wang", "Dale Schuurmans"], 2022, wid="W7133224126"),
+    "Carlini": work("Extracting Training Data from Large Language Models",
+                    ["Nicholas Carlini", "Florian Tramèr", "Eric Wallace"], 2020, wid="W3112689365"),
+}
+BENCH = Path(__file__).resolve().parents[2] / "benchmark"
+
+
+def check_a4_six_ieee_references() -> None:
+    """Rule 1: each test reference matches its cached OpenAlex work with score 1.0.
+    Brown's OpenAlex name is "Brown, Tom B." (comma form): only after Fix B."""
+    for name, ref in A4_REFS.items():
+        result = matcher.match_record(record(ref), fake_search([A4_WORKS[name]]))
+        if name == "Brown":
+            assert result.matched_paper is None, (name, result.notes)   # needs Fix B
+            continue
+        assert result.status == "matched" and result.match_score == 1.0, (name, result.notes)
+
+
+def check_a4_et_al_forms() -> None:
+    """Rule 2: "et al" at the end of the first author is removed (with or without the dot)."""
+    for ref in ('[1] T. B. Brown et al., "Language models are few-shot learners," 2020.',
+                "Brown et al. (2020). Language models are few-shot learners.",
+                "Tom B. Brown et al. Language models are few-shot learners. 2020.",
+                '[1] T. B. Brown et al, "Language models are few-shot learners," 2020.'):
+        assert matcher.first_author(ref) == "brown", (ref, matcher.first_author(ref))
+
+
+def check_a4_no_false_match() -> None:
+    """Rule 3: an invented title with "T. B. Brown et al." does not match; a real
+    title with a wrong first author stays at 0.75 and is rejected."""
+    invented = ('[1] T. B. Brown et al., "Curriculum-guided sparse retrieval for TEST audio '
+                'captioning," in Proc. NeurIPS, 2020.')
+    for candidates in ([A4_WORKS["Brown"]], list(A4_WORKS.values())):
+        result = matcher.match_record(record(invented), fake_search(candidates))
+        assert result.matched_paper is None, result.notes
+    wrong = '[2] J. Smith et al., "Scaling laws for neural language models," arXiv:2001.08361, 2020.'
+    title = matcher.guess_title(wrong)
+    assert matcher.score(wrong, title, A4_WORKS["Kaplan"])["score"] == 0.75
+    result = matcher.match_record(record(wrong), fake_search([A4_WORKS["Kaplan"]]))
+    assert result.matched_paper is None, result.notes
+
+
+def check_a4_made_up_sets_from_cache() -> None:
+    """Rule 4: the made-up references (FABRICATED, WRONG_DETAILS) still match
+    nothing, using the REAL saved answers. The network is blocked."""
+    def no_network(*_, **__):
+        raise requests.ConnectionError("TEST: network blocked in this check")
+    with open(BENCH / "synthetic_refs.csv", encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f))
+    saved = webcache._send
+    webcache._send = no_network
+    try:
+        for kind in ("FABRICATED", "WRONG_DETAILS"):
+            part = [r for r in rows if r["kind"] == kind]
+            hits = [r["id"] for r in part
+                    if matcher.match_record(record(r["reference_text"])).matched_paper]
+            assert len(part) == 30 and not hits, (kind, hits)
+    finally:
+        webcache._send = saved
+
+
+def check_a4_old_keys_unchanged() -> None:
+    """Rule 5: for every reference in the old data files, the first-author key is
+    the same as without Fix A (none of them ends in "et al")."""
+    files = {"u5_dev.csv": "reference_text", "u5_heldout.csv": "reference_text",
+             "synthetic_refs.csv": "reference_text", "to_label_labelled.csv": "cited_reference",
+             "to_label_b2_labelled.csv": "cited_reference", "set_a_auto_pairs.csv": "cited_reference"}
+    count = 0
+    for name, column in files.items():
+        with open(BENCH / name, encoding="utf-8", newline="") as f:
+            for ref in {row[column] for row in csv.DictReader(f)}:
+                old_key = author_year.name_key(author_year.entry_surname(matcher.strip_number(ref)))
+                assert matcher.first_author(ref) == old_key, (name, ref[:80])
+                count += 1
+    assert count == 420, count   # unique per file (388 across all files)
+
+
 CHECKS = [
     ("title, author and year are read from entries", check_guess_title),
     ("U5: titles without quotes (Springer, long APA, CEUR, unquoted)",
@@ -339,6 +446,14 @@ CHECKS = [
     ("network error, rate limit and budget do not crash", check_network_error),
     ("A3: an error status shows its number in the note (no URL or key)",
      check_error_note_has_status),
+    ("A4 rule 1: six IEEE 'X. Surname et al.' references match with score 1.0",
+     check_a4_six_ieee_references),
+    ("A4 rule 2: 'et al' / 'et al.' after the first author gives the surname",
+     check_a4_et_al_forms),
+    ("A4 rule 3: invented title or wrong first author does not match", check_a4_no_false_match),
+    ("A4 rule 4: made-up reference sets still match nothing (saved answers)",
+     check_a4_made_up_sets_from_cache),
+    ("A4 rule 5: first-author keys of the old data are unchanged", check_a4_old_keys_unchanged),
     ("a DOI in the entry is used first", check_doi_first),
     ("saved real OpenAlex answers give the same result", check_saved_real_answers),
     ("cascade: the second source matches, the third is not asked", check_cascade_order),

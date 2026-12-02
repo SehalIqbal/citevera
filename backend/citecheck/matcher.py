@@ -45,6 +45,8 @@ HTML_TAG = re.compile(r"<[^>]+>")
 TITLE_LABEL = re.compile(r"^\s*(?:RETRACTED ARTICLE|RETRACTED|Retracted|WITHDRAWN)\s*:\s*")
 # A guessed title must not start with "et al." (section 11, fix a).
 LEADING_ET_AL = re.compile(r"^et al\.?,?\s*")
+# A4 Fix A: "Brown et al." / "Brown et al" at the END of the first author.
+TRAILING_ET_AL = re.compile(r"\s+et\.?\s+al\.?\s*$", re.IGNORECASE)
 
 # U5 patterns for references written WITHOUT quotes around the title.
 # Springer: "Liu, X., Lin, D.: Title. In: Venue (2023)": ends with the year in brackets.
@@ -154,6 +156,10 @@ def read_title(entry: str) -> str:
 def first_author(entry: str) -> str:
     """The first author's surname as a simple key ("" if unknown)."""
     name = author_year.entry_surname(strip_number(entry))
+    # A4 Fix A: IEEE style "T. B. Brown et al., ..." keeps "et al" before the
+    # first comma; remove it, or the key would be "al". Only here: the Finder's
+    # entry_surname is not changed.
+    name = TRAILING_ET_AL.sub("", name)
     return author_year.name_key(name)
 
 

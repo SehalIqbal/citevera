@@ -1,0 +1,13 @@
+A4 matches: before = matcher.py at 4fa659f, after = current matcher.py
+cache only, network blocked
+
+dev        references 105
+heldout    references 60
+synthetic  references 90
+setb       references 53
+b2         references 41
+TOTAL references 349; requests blocked (not in cache, both runs): 144
+references where a request was blocked: 70 (they may lack an answer from a later source, the same in both runs; matched anyway: 1)
+rule 4, FABRICATED: 0 of 30 matched (after)
+rule 4, WRONG_DETAILS: 0 of 30 matched (after)
+CHANGED RESULTS: 0
