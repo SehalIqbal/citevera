@@ -1,4 +1,4 @@
-/* Page frame, plain look (docs/FRONTEND_DESIGN.md, F3). */
+/* Page frame: Stamp Desk colours on the F3 layout (docs/FRONTEND_DESIGN.md, F4). */
 .layout {
   min-height: 100vh;
   display: flex;
@@ -7,8 +7,8 @@
 
 .site-header {
   display: flex;
-  align-items: baseline;
-  gap: 10px;
+  align-items: center;
+  gap: 12px;
   max-width: 900px;
   width: 100%;
   margin: 0 auto;
@@ -18,15 +18,31 @@
 .brand {
   display: inline-flex;
   align-items: center;
+  gap: 10px;
   min-height: 44px;                 /* touch target */
-  font-weight: 700;
-  font-size: 1.25rem;
   color: var(--ink);
   text-decoration: none;
 }
 .brand:hover { color: var(--ink); }
 
-.beta-tag { font-size: 0.85rem; color: var(--secondary); }
+.logo-mark { width: 40px; height: 40px; color: var(--ink); }
+
+.wordmark {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 1.5rem;
+}
+
+/* "Friends beta": a small plain pill, not tilted. */
+.beta-tag {
+  font-size: 0.875rem;              /* 14px */
+  font-weight: 600;
+  color: var(--label);
+  background: var(--card);
+  border: 1px solid var(--label);
+  border-radius: 999px;
+  padding: 2px 10px;
+}
 
 .main-content {
   flex: 1;

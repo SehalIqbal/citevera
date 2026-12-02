@@ -1,7 +1,7 @@
-/* The check page, plain look (docs/FRONTEND_DESIGN.md, F3). */
+/* The check page: Stamp Desk colours on the F3 layout (docs/FRONTEND_DESIGN.md, F4). */
 .check-page { color: var(--ink); }
 
-.page-title { font-size: 1.5rem; font-weight: 700; color: var(--ink); margin: 8px 0 4px; }
+.page-title { font-family: var(--font-heading); font-size: 1.6rem; font-weight: 800; color: var(--ink); margin: 8px 0 4px; }
 .page-intro { color: var(--secondary); margin-bottom: 14px; }
 
 /* ---- Input: a large plain box that scrolls inside itself ---- */
@@ -16,19 +16,20 @@
   font-size: 16px;
   line-height: 1.5;
   color: var(--ink);
-  background: var(--card);
-  border: 1px solid #6B7280;          /* grey border, 4.8:1 on white */
-  border-radius: 8px;
+  background: var(--textbox);         /* cream text box */
+  border: 2px solid var(--ink);        /* navy border */
+  border-radius: 12px;
   padding: 12px;
 }
+/* Focus: a red outline 2px outside the navy border, so it sits on the cream page. */
 .draft-box:focus, .draft-box:focus-visible {
   outline: 3px solid var(--focus);
-  outline-offset: 1px;
-  border-color: var(--focus);
+  outline-offset: 2px;
+  border-color: var(--ink);
   box-shadow: none;
 }
-.draft-box::placeholder { color: #6B7280; }   /* 4.8:1 on white */
-.draft-box:disabled { background: #F3F4F6; }
+.draft-box::placeholder { color: var(--secondary); opacity: 1; }   /* 9.3:1 on the box */
+.draft-box:disabled { background: #EFE7D2; }
 .file-note { color: var(--secondary); font-size: 0.95rem; }
 
 .draft-actions {
@@ -42,11 +43,11 @@
 .word-count { color: var(--secondary); font-size: 0.9rem; }
 
 /* Buttons: at least 44px high (touch target). */
-.btn { min-height: 44px; padding: 8px 18px; border-radius: 8px; font-weight: 600; font-size: 1rem; }
-.btn-primary { background: var(--primary); color: #FFFFFF; border: 1px solid var(--primary); }
-.btn-primary:hover:not(:disabled) { background: #1E40AF; }
-.btn-secondary { background: var(--card); color: var(--ink); border: 1px solid #6B7280; }
-.btn-secondary:hover:not(:disabled) { background: #F3F4F6; }
+.btn { min-height: 44px; padding: 8px 18px; border-radius: 12px; font-weight: 600; font-size: 1rem; }
+.btn-primary { background: var(--primary); color: #FFFFFF; border: 2px solid var(--primary); }
+.btn-primary:hover:not(:disabled) { background: #2B3D70; }
+.btn-secondary { background: var(--card); color: var(--ink); border: 2px solid var(--ink); }
+.btn-secondary:hover:not(:disabled) { background: var(--textbox); }
 .btn-text {
   min-height: 44px;
   background: none;
@@ -72,16 +73,16 @@
 
 /* ---- Messages ---- */
 .notice {
-  background: #FEF3C7;
-  border: 1px solid #B45309;
+  background: #FBEBC0;                 /* the NEEDS A LOOK tint */
+  border: 2px solid #8A5300;
   color: var(--ink);
   border-radius: 8px;
   padding: 10px 12px;
   margin: 8px 0;
 }
 .error-notice {
-  background: #FDE8E8;
-  border: 1px solid var(--red);
+  background: #F8DEDB;                 /* the RETRACTED tint */
+  border: 2px solid var(--red);
   color: var(--ink);
   border-radius: 8px;
   padding: 10px 12px;
@@ -89,8 +90,8 @@
 }
 .progress {
   background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
   padding: 12px 16px;
   margin-bottom: 16px;
 }
@@ -99,25 +100,27 @@
 
 /* ---- Results ---- */
 .results { margin-top: 8px; }
-.results-title { font-size: 1.25rem; font-weight: 700; color: var(--ink); margin-bottom: 6px; }
+.results-title { font-family: var(--font-heading); font-size: 1.3rem; font-weight: 700; color: var(--ink); margin-bottom: 6px; }
 .summary-sentence { font-size: 1.1rem; font-weight: 600; color: var(--ink); }
-.summary-line { color: var(--secondary); font-size: 0.85rem; margin: 2px 0 6px; }
+.summary-line { color: var(--secondary); font-size: 0.875rem; margin: 2px 0 6px; }
 .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
 .filter {
   min-height: 44px;
   padding: 6px 14px;
-  border: 1px solid #6B7280;
-  border-radius: 8px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
   background: var(--card);
   color: var(--ink);
   font-weight: 600;
 }
+.filter:hover:not(.active) { background: var(--textbox); }
 .filter.active { background: var(--ink); color: #FFFFFF; border-color: var(--ink); }
 
 .how-to-read {
   background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: var(--shadow-soft);
   padding: 0 14px;
   margin-bottom: 12px;
 }

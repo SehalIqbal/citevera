@@ -4,7 +4,7 @@
 export const BRAND = {
   name: 'citevera',                     // the name in the header
   nameInSentence: 'Citevera',           // at the start of a sentence
-  tag: 'Beta',
+  tag: 'Friends beta',
   title: 'Check the citations in your draft',
   intro: 'Each citation is matched to a real paper, checked for retraction, and compared '
     + 'with what the paper says.',
