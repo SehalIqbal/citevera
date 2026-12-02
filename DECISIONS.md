@@ -1217,3 +1217,27 @@ and no PDF link, so the Retriever had no text and the Judge had to say "cannot t
 5. **Cache-only match run** (a4_compare.py matches): 0 results changed over 349
    references. 70 of them had a request blocked (not in the cache), the same in
    both runs. Saved in out/a4_matches_fixA.txt.
+
+## A4 Fix B: "Surname, Given" author names from an index (2026-12-02)
+1. **Change:** matcher.work_author_key, used by author_found. It drops a suffix
+   (Jr., Sr., II, III, IV) and then keeps the part before a comma. So "Surname, Given"
+   names (OpenAlex sometimes writes them) give the surname. Names without a comma
+   are read as before. Thresholds and weights are not changed. One new offline check.
+2. **Rule 1 now:** all 6 test references (built by Claude Code, not the user's text)
+   match their cached OpenAlex work with score 1.0, Brown included. Rules 2-5 still pass.
+3. **Rule 6 (cache only, before = the Fix A commit):** 3 distinct references
+   changed out of 349 (StarCoder, Set B B003 Constitutional AI, and a Set B row
+   with the same StarCoder reference). All went from "no paper" to the correct
+   paper; none went the other way. The user accepted them. Saved in
+   benchmark/analysis/out/a4_matches_fixB.txt.
+4. **Not a full re-measurement:** 70 of the 349 references had a blocked request
+   (not in the cache). Their results come only from the cached sources.
+5. **Check sample changed** (samples/openalex_author_mismatch.json, MS MARCO):
+   - The expected value changed from "could not verify" to the MS MARCO title,
+     with the user's approval.
+   - The old value was saved at step 5 while the comma-name bug existed, so it
+     was not independent truth.
+   - The new value is justified: the first 3 authors of the matched record
+     (Bajaj, Campos, Craswell) are the ones written in the reference.
+6. **Known limit (from Fix A):** "Brown et al" with no comma after it still gives a
+   wrong first-author key.

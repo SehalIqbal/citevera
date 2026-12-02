@@ -47,6 +47,9 @@ TITLE_LABEL = re.compile(r"^\s*(?:RETRACTED ARTICLE|RETRACTED|Retracted|WITHDRAW
 LEADING_ET_AL = re.compile(r"^et al\.?,?\s*")
 # A4 Fix A: "Brown et al." / "Brown et al" at the END of the first author.
 TRAILING_ET_AL = re.compile(r"\s+et\.?\s+al\.?\s*$", re.IGNORECASE)
+# A4 Fix B: a name suffix in an index's author name ("Brown Jr., Tom", "Tom Brown III").
+# Case-sensitive, and only before a comma or at the end, so "Ivanov" is safe.
+NAME_SUFFIX = re.compile(r"(?:,\s*|\s+)(?:Jr|Sr|II|III|IV)\.?(?=\s*,|\s*$)")
 
 # U5 patterns for references written WITHOUT quotes around the title.
 # Springer: "Liu, X., Lin, D.: Title. In: Venue (2023)": ends with the year in brackets.
@@ -195,10 +198,22 @@ def title_similarity(a: str, b: str) -> float:
     return round(difflib.SequenceMatcher(None, left, right).ratio(), 2)
 
 
+def work_author_key(name: str) -> str:
+    """A4 Fix B: the key of one author name from an index. Indexes write
+    "Given Surname" ("Tom B. Brown") or sometimes "Surname, Given" ("Brown, Tom B.").
+    First drop a suffix (Jr., Sr., II, III, IV), then, if there is a comma, keep
+    the part before it: "Brown Jr., Tom" -> brown, "van den Oord, Aäron" -> oord,
+    "OpenAI, Inc." -> openai. Without a comma: the last word, as before."""
+    name = NAME_SUFFIX.sub("", name)
+    if "," in name:
+        name = name.split(",", 1)[0]
+    return author_year.name_key(name)
+
+
 def author_found(surname: str, work: dict) -> bool:
     """Is the surname among the first 3 authors of the work?"""
     names = [a.get("author", {}).get("display_name") or "" for a in work.get("authorships", [])]
-    return bool(surname) and surname in {author_year.name_key(n) for n in names[:3]}
+    return bool(surname) and surname in {work_author_key(n) for n in names[:3]}
 
 
 def year_fits(year: int | None, work: dict) -> bool:

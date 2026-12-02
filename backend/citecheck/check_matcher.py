@@ -362,14 +362,20 @@ BENCH = Path(__file__).resolve().parents[2] / "benchmark"
 
 
 def check_a4_six_ieee_references() -> None:
-    """Rule 1: each test reference matches its cached OpenAlex work with score 1.0.
-    Brown's OpenAlex name is "Brown, Tom B." (comma form): only after Fix B."""
+    """Rule 1: each test reference matches its cached OpenAlex work with score 1.0
+    (Brown, whose OpenAlex name is "Brown, Tom B.", needs Fix B)."""
     for name, ref in A4_REFS.items():
         result = matcher.match_record(record(ref), fake_search([A4_WORKS[name]]))
-        if name == "Brown":
-            assert result.matched_paper is None, (name, result.notes)   # needs Fix B
-            continue
         assert result.status == "matched" and result.match_score == 1.0, (name, result.notes)
+
+
+def check_a4_comma_names() -> None:
+    """Fix B: "Surname, Given" names and suffixes from an index give the surname."""
+    for name, key in (("Brown, Tom B.", "brown"), ("van den Oord, Aäron", "oord"),
+                      ("Brown Jr., Tom", "brown"), ("Brown, Tom B., Jr.", "brown"),
+                      ("Tom Brown III", "brown"), ("OpenAI, Inc.", "openai"),
+                      ("Tom B. Brown", "brown"), ("Ivan Ivanov", "ivanov"), ("", "")):
+        assert matcher.work_author_key(name) == key, (name, matcher.work_author_key(name))
 
 
 def check_a4_et_al_forms() -> None:
@@ -448,6 +454,8 @@ CHECKS = [
      check_error_note_has_status),
     ("A4 rule 1: six IEEE 'X. Surname et al.' references match with score 1.0",
      check_a4_six_ieee_references),
+    ("A4 Fix B: 'Surname, Given' names and Jr./III suffixes give the surname",
+     check_a4_comma_names),
     ("A4 rule 2: 'et al' / 'et al.' after the first author gives the surname",
      check_a4_et_al_forms),
     ("A4 rule 3: invented title or wrong first author does not match", check_a4_no_false_match),
