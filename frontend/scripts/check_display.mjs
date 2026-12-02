@@ -3,7 +3,8 @@
 //   node scripts/check_display.mjs
 import {
   HOW_TO_READ, LOW_CONFIDENCE_STAMP, NOT_CHECKED_ARXIV, NOT_CHECKED_NO_DOI, NOT_CHECKED_OTHER_DOI,
-  STAMPS, VERDICT_FILTERS, isLowConfidenceSupport, retractionText, stampOf,
+  STAMPS, filterButtons, filterKey, isLowConfidenceSupport, retractionText, stampOf,
+  summarySentence, whyLine,
 } from '../src/components/citecheck/verdicts.js';
 
 let failed = 0;
@@ -20,8 +21,8 @@ check('low-confidence support gets its own stamp',
   stampOf(low) === LOW_CONFIDENCE_STAMP && stampOf(low).label === 'SUPPORTED (LOW CONFIDENCE)');
 check('the data is not changed (verdict and confidence stay)',
   low.verdict === 'supported' && low.confidence === 'low');
-check('it stays in the Supported filter (filter uses the internal verdict)',
-  VERDICT_FILTERS.some(([value]) => value === 'supported') && low.verdict === 'supported');
+check('it stays in the Supported filter (F3: filters go by badge kind)',
+  filterKey(low) === 'supported');
 check('high or medium confidence keeps the normal SUPPORTED stamp',
   stampOf({ verdict: 'supported', confidence: 'high' }) === STAMPS.supported
   && stampOf({ verdict: 'supported', confidence: 'medium' }) === STAMPS.supported);
@@ -54,6 +55,42 @@ check('not retracted / retracted / no paper', retractionText({ matched_paper: pa
 check('"How to read this" explains the six stamps',
   HOW_TO_READ.length === 6 && ['SUPPORTED', 'NEEDS A LOOK', 'CONTRADICTED', 'RETRACTED',
     'COULD NOT VERIFY', 'SKIPPED'].every((label) => HOW_TO_READ.some(([, l]) => l === label)));
+
+// F3: filters by badge kind (each card in exactly one), only those with a card.
+const cards = [
+  { verdict: 'supported', retracted: true },            // RETRACTED
+  { verdict: 'contradicted' },
+  { verdict: 'could not verify' },
+  { status: 'error' },                                  // ERROR
+  { verdict: 'cannot tell' },
+  { verdict: 'supported', confidence: 'low' },          // low confidence: Supported
+  { verdict: 'supported', confidence: 'high' },
+  { verdict: 'not checked: table or fragment' },
+];
+check('each card has exactly one filter',
+  cards.map(filterKey).join('|') === 'retracted|contradicted|could not verify|error|cannot tell|supported|supported|not checked: table or fragment');
+const buttons = filterButtons(cards);
+check('filter buttons: All plus one per used badge, with counts that add up',
+  buttons[0].join('|') === 'all|All|8'
+  && buttons.find(([v]) => v === 'supported')[2] === 2
+  && buttons.slice(1).reduce((sum, [, , n]) => sum + n, 0) === 8);
+check('a badge with no card gets no button',
+  filterButtons([{ verdict: 'supported' }]).map(([v]) => v).join('|') === 'all|supported');
+
+// F3: one summary sentence, from the backend's summary_counts.
+check('summary sentence', summarySentence({ citations: 9, summary_counts: {
+  need_attention: 7, look_fine: 1, skipped: 1 } })
+  === '9 citations checked: 7 need attention, 1 look fine, 1 skipped.');
+check('summary sentence without skipped, singular',
+  summarySentence({ citations: 1, summary_counts: { need_attention: 0, look_fine: 1, skipped: 0 } })
+  === '1 citation checked: 0 need attention, 1 look fine.');
+
+// F3: the one "Why:" line comes from the review reason.
+check('Why line from the review reason',
+  whyLine({ review_reason: 'the cited paper was retracted' }) === 'Why: The cited paper was retracted.'
+  && whyLine({ review_reason: 'The DOI in your reference belongs to a retracted paper. Please check that it is the paper you mean.' })
+    === 'Why: The DOI in your reference belongs to a retracted paper. Please check that it is the paper you mean.'
+  && whyLine({ review_reason: '' }) === '');
 
 console.log(failed === 0 ? '\nALL PASSED' : `\n${failed} FAILED`);
 process.exit(failed === 0 ? 0 : 1);
