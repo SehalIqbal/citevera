@@ -17,7 +17,7 @@ import unicodedata
 
 import requests
 
-from citecheck import author_year, budget, openalex
+from citecheck import author_year, budget, openalex, webcache
 from citecheck.log import get_logger
 from citecheck.rate_limit import RateLimitGiveUp
 from citecheck.record import CitationRecord, MatchedPaper
@@ -295,7 +295,7 @@ def ask_source(search: dict, kind: str, value: str):
     except RateLimitGiveUp:
         return None, "rate limit, gave up after retries"
     except (requests.RequestException, openalex.HttpStatusError, ValueError, KeyError) as error:
-        return None, f"network or server error ({type(error).__name__})"
+        return None, f"network or server error ({webcache.short_error(error)})"
 
 
 def default_sources() -> list:

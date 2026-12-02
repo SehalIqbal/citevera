@@ -143,7 +143,7 @@ def full_text_passages(paper) -> tuple[list[str], str]:
         except (budget.BudgetUsedUp, budget.ServiceStopped) as error:
             return [], f"full text NOT RUN: {error}"
         except Exception as error:   # network, rate limit: use the abstract only
-            return [], f"full text could not be downloaded ({type(error).__name__})"
+            return [], f"full text could not be downloaded ({webcache.short_error(error)})"
         if path is None:
             return [], "full text not available (the link gave no PDF)"
         try:
@@ -343,7 +343,7 @@ def retrieve(record: CitationRecord, get_work=None, get_full_text=None,
         return record
     except (requests.RequestException, openalex.HttpStatusError, ValueError) as error:
         record.status = "error"
-        record.notes.append(f"retriever failed: network or server error ({type(error).__name__})")
+        record.notes.append(f"retriever failed: network or server error ({webcache.short_error(error)})")
         return record
 
     full_parts, full_note = get_full_text(paper)

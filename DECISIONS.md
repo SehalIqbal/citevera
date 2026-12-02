@@ -1173,3 +1173,25 @@ and no PDF link, so the Retriever had no text and the Judge had to say "cannot t
    - a failed lookup gives the new note and no crash.
 5. **OpenAlex is_retracted (no code change):** one request for W2626778328 returned
    the field, `is_retracted: false` (external budget 1636 -> 1637).
+
+## A3: the HTTP status number in error notes; arXiv 403 (2026-12-02)
+1. **Notes:** a new helper, webcache.short_error, gives "HTTP <number>" for an error
+   status and the error type name for anything else (as before). It is used in the
+   Matcher note ("network or server error (HTTP 403)") and the two Retriever notes
+   (the abstract error and "full text could not be downloaded"). Only the number is
+   shown, never the URL, key or email. There are 2 offline checks (check_matcher,
+   check_retriever) with fake errors whose text holds fake secrets.
+2. **arXiv PDFs:** when the arXiv ID is known, they use the service name "arxiv", so they
+   share the 3.1 s pause and the lock with arXiv searches. The pause is per process, so
+   two processes at once are not spaced apart. Other open PDFs use "pdf" (1.0 s).
+3. **Worst case for 30 citations:** about 90 arXiv requests (2 title searches + 1 PDF per
+   citation), at least 3.1 s apart, so about 4.7 minutes of steady arXiv traffic. This is
+   counted from the code, not measured.
+4. **arXiv 403 tests:** 2 real requests with no retry (external budget 1722 -> 1724):
+   - https with the current User-Agent gave 403;
+   - https with a more descriptive project User-Agent (no personal data) gave 403.
+   - Together with A2 (plain http, 403), neither http/https nor the User-Agent
+     changed the answer. The cause is not verified (an IP or client block is possible).
+   - The app's behaviour was not changed because of these results.
+5. **Proposed, not made:** stop asking arXiv for the rest of a run after 3 errors in a
+   row. The rule "3.1 s for arXiv PDFs" is not needed (point 2).

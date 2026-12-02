@@ -255,6 +255,46 @@ def check_doi_lookup_failure_note() -> None:
         assert item.notes == [retriever.NO_TEXT_FETCHED_NOTE, retriever.NO_ABSTRACT_NOTE], item.notes
 
 
+class FakeErrorResponse:
+    """A3: a FAKE error reply; its URL holds FAKE secrets that must never reach a note."""
+    url = "https://arxiv.org/pdf/1706.03762?key=TESTkeyA3&mailto=test.a3@example.invalid"
+    headers = {}
+
+    def __init__(self, status_code):
+        self.status_code = status_code
+
+
+A3_SECRETS = ("http", "arxiv.org", "TESTkeyA3", "test.a3@example.invalid")
+
+
+def check_error_notes_have_status() -> None:
+    """A3: the PDF note and the abstract-error note show "HTTP 403"; a
+    connection error still shows its type name; no URL, key or email."""
+    forbidden = webcache.HttpStatusError(FakeErrorResponse(403))
+    broken = requests.ConnectionError(f"TEST {FakeErrorResponse.url}")
+    old = webcache.get_pdf
+    try:
+        for error, words in ((forbidden, "(HTTP 403)"), (broken, "(ConnectionError)")):
+            def fake_pdf(service, url, error=error):
+                raise error
+            webcache.get_pdf = fake_pdf
+            _, note = retriever.full_text_passages(
+                paper_with(pdf_url="https://example.invalid/a3-test-not-cached.pdf"))
+            assert note == f"full text could not be downloaded {words}", note
+
+            def fake_work(openalex_id, error=error):
+                raise error
+            paper = paper_with("")
+            paper.openalex_id = "https://openalex.org/W1"
+            item = CitationRecord(sentence="TEST claim [1].", reference_text="[1] T.",
+                                  status="matched", matched_paper=paper)
+            item = retriever.retrieve(item, get_work=fake_work, get_full_text=lambda p: ([], ""))
+            assert f"retriever failed: network or server error {words}" in item.notes, item.notes
+            assert not any(s in n for s in A3_SECRETS for n in item.notes + [note]), item.notes
+    finally:
+        webcache.get_pdf = old
+
+
 CHECKS = [
     ("abstract is rebuilt from the inverted index", check_abstract_rebuilt),
     ("passages are short and lose nothing", check_cut_passages),
@@ -271,6 +311,8 @@ CHECKS = [
     ("full-text copies of the abstract are dropped", check_abstract_copy_dropped),
     ("full-text passages are used next to the abstract", check_full_text_used),
     ("PDF failure and size limit fall back to the abstract", check_pdf_failure_and_size_limit),
+    ("A3: error notes show the HTTP status number (no URL or key)",
+     check_error_notes_have_status),
     ("no abstract and no full text: the cannot-tell note", check_no_evidence),
     ("R1: a Crossref-like paper gets passages through OpenAlex by DOI", check_doi_lookup_fills_passages),
     ("R1: no lookup when there is an abstract, an OpenAlex ID or no DOI", check_doi_lookup_only_when_needed),

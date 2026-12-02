@@ -13,7 +13,7 @@ from pathlib import Path
 
 import requests
 
-from citecheck import budget, finder, matcher
+from citecheck import budget, finder, matcher, webcache
 from citecheck.rate_limit import RateLimitGiveUp
 from citecheck.record import CitationRecord
 
@@ -301,6 +301,29 @@ def check_semantic_scholar_order() -> None:
     assert sources.s2_headers() == ({"x-api-key": sources.S2_KEY} if sources.S2_KEY else {})
 
 
+class FakeErrorResponse:
+    """A3: a FAKE error reply; its URL holds FAKE secrets that must never reach a note."""
+    url = "http://export.arxiv.org/api/query?key=TESTkeyA3&mailto=test.a3@example.invalid"
+    headers = {}
+
+    def __init__(self, status_code):
+        self.status_code = status_code
+
+
+A3_SECRETS = ("http", "export.arxiv.org", "TESTkeyA3", "test.a3@example.invalid")
+
+
+def check_error_note_has_status() -> None:
+    """A3: an error status shows its number; other errors keep the type name."""
+    for error, words in ((webcache.HttpStatusError(FakeErrorResponse(403)), "(HTTP 403)"),
+                         (requests.ConnectionError(f"TEST {FakeErrorResponse.url}"),
+                          "(ConnectionError)")):
+        result = matcher.match_record(record(ENTRY), fake_search(error=error))
+        note = " | ".join(result.notes)
+        assert f"network or server error {words}" in note, note
+        assert not any(secret in note for secret in A3_SECRETS), note
+
+
 CHECKS = [
     ("title, author and year are read from entries", check_guess_title),
     ("U5: titles without quotes (Springer, long APA, CEUR, unquoted)",
@@ -314,6 +337,8 @@ CHECKS = [
     ("two versions of one paper are not ambiguous", check_versions_are_not_ambiguous),
     ("empty result = could not verify", check_empty_result),
     ("network error, rate limit and budget do not crash", check_network_error),
+    ("A3: an error status shows its number in the note (no URL or key)",
+     check_error_note_has_status),
     ("a DOI in the entry is used first", check_doi_first),
     ("saved real OpenAlex answers give the same result", check_saved_real_answers),
     ("cascade: the second source matches, the third is not asked", check_cascade_order),

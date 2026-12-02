@@ -52,6 +52,15 @@ class HttpStatusError(Exception):
         self.response = response
 
 
+def short_error(error: Exception) -> str:
+    """A3: a short, safe name of an error for a card note: "HTTP 403" for an
+    error status (only the number, never the URL), else the error's type name
+    ("ConnectionError"), as before."""
+    if isinstance(error, HttpStatusError):
+        return f"HTTP {error.status_code}"
+    return type(error).__name__
+
+
 class TooLarge(Exception):
     """A download bigger than the limit."""
 
