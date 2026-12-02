@@ -1028,3 +1028,43 @@ values are unchanged; only words on screen changed.
   - A normal retracted card keeps "the cited paper was retracted".
 - **TEST demo** (docs/demo_draft.txt, unchanged text): the summary is now "7 need
   attention, 1 look fine, 1 skipped" (checked in check_fake_demo_draft).
+
+## F3: simpler check page (2026-12-02)
+
+Friends found the Stamp Desk page too fancy and its output too complicated. No change
+to the Judge, Critic, Matcher, Retriever, benchmark code, API fields or verdict values.
+
+1. **Plain look** (docs/FRONTEND_DESIGN.md):
+   - the system sans-serif font; no web fonts, tilt, offset shadows or dashed borders;
+   - light neutral page, white cards, 1px borders, 8px corners;
+   - verdict colors as plain solid badges with white text (at least 6.3:1);
+   - the name plus a small "Beta"; the logo was dropped.
+   - Checked: all text at least 4.5:1; control borders were changed from #9CA3AF
+     (2.5:1, too low) to #6B7280 (4.8:1).
+2. **Input:**
+   - one large textarea, `max(360px, 50vh)` high, scrolling inside, vertical resize,
+     16px text;
+   - under it Upload (secondary), Clear (text button), a word count, and the primary
+     "Check citations" on the right;
+   - the hero headline, pills and draft card are gone.
+3. **/extract keeps the layout:** a new `api.formatted_text`, used ONLY by /extract
+   (the upload routes still use text_from_file).
+   - .docx: a blank line between body paragraphs, the Finder's own heading pattern
+     ends the body, then one reference per line. Empty paragraphs are left out.
+   - .txt: Windows line ends made plain, no byte-order mark.
+   - The Finder is unchanged. Check: check_extract_keeps_layout (the same 3 citations
+     as the pasted text). The point-10 check now expects the trailing line break.
+4. **Output:**
+   - one summary sentence (verdicts.summarySentence, from summary_counts);
+   - the time, tokens and cost in a small grey line;
+   - one row of filter buttons with counts, **by badge kind** (verdicts.filterKey), so
+     each card is in exactly one filter. The count tiles were removed;
+   - compact cards with a "Why:" line from the review reason; everything else under
+     "Show details";
+   - "How to read this" in simpler words, closed at first.
+   - A low-confidence SUPPORTED is in the Supported filter (as decided before), while
+     the summary sentence counts it as needing attention, so the Supported filter
+     count can be higher than "look fine".
+5. **Checks:** frontend/scripts/check_display.mjs adds the badge filters, filter counts,
+   the summary sentence and the Why line (18 checks).
+   - The page itself was not looked at in a browser by Claude Code.
