@@ -1135,3 +1135,41 @@ Spec: docs/FRONTEND_DESIGN.md.
 5. **Not verified:** whether OpenAlex accepts the key in an `Authorization: Bearer`
    header. The header format was given in the task; Claude Code did not check
    OpenAlex's documentation. Test it with one real request (see the K1 report).
+
+## R1: OpenAlex lookup by DOI when a matched paper has no text (2026-12-02)
+
+Cause (BERT diagnosis): a paper matched by Crossref has no abstract, no OpenAlex ID
+and no PDF link, so the Retriever had no text and the Judge had to say "cannot tell".
+
+1. **The change (Retriever only):** when a matched paper has NO abstract, NO OpenAlex
+   ID and a DOI (retriever.needs_doi_lookup), the Retriever asks OpenAlex for it by
+   DOI once. It uses the Matcher's own function (sources.openalex_doi), which goes
+   through the cache and the budget.
+   - Only the missing fields are filled: abstract, openalex_id, arxiv_id, pdf_url.
+   - Note when text is found: "text found through OpenAlex by DOI".
+   - Note when the lookup fails or finds no text, and there is still no evidence:
+     "the paper was found, but its text could not be fetched (a source may be rate
+     limited)".
+   - After the lookup it does not ask OpenAlex again by ID (at most one request).
+   - get_abstract is unchanged, because evaluate.py calls it for Set B.
+2. **Rule (a), written before the run:** passages identical before (f5fc3cd) and
+   after, for every cached benchmark answer, with no new requests
+   (benchmark/analysis/r1_cache_compare.py, out/r1_cache_compare.txt).
+   - Result: PASS, 0 differences, over 901 answers (561 different inputs).
+   - **But rule (a) did NOT exercise the new DOI step:** it ran on 0 of the 561
+     inputs, because every cached benchmark paper already had an abstract or an
+     OpenAlex ID. So rule (a) only shows that nothing else changed.
+3. **The only evidence that the new step works is ONE live paper** (BERT, Devlin et
+   al. 2019).
+   - Matched through Crossref with OpenAlex left out of the Matcher cascade.
+   - Then 1 OpenAlex request by DOI (external budget 1637 -> 1638) filled the
+     abstract: 3 passages, note "text found through OpenAlex by DOI".
+   - No open PDF link was found.
+   - Before R1 the same case gave 0 passages.
+   - One paper is not a measurement.
+4. **Offline checks:** 3 new checks in check_retriever, using fake lookups:
+   - the passages are filled;
+   - the step does not run when the paper has an abstract or an OpenAlex ID, or no DOI;
+   - a failed lookup gives the new note and no crash.
+5. **OpenAlex is_retracted (no code change):** one request for W2626778328 returned
+   the field, `is_retracted: false` (external budget 1636 -> 1637).

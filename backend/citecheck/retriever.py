@@ -13,6 +13,9 @@ model), joined by reciprocal rank fusion. The best 5 passages (at most 70
 words each) go to the Judge; the best abstract passage is always among them.
 The next ones are kept for a second round (Critic).
 No abstract and no full text = a note; the Judge must then say "cannot tell".
+R1: a paper matched by an index that gives no text (for example Crossref: no
+abstract, no OpenAlex ID) but that has a DOI is looked up ONCE in OpenAlex by
+that DOI, to find its abstract and open PDF link.
 """
 import json
 import os
@@ -33,6 +36,10 @@ logger = get_logger("retriever")
 MAX_WORDS = 60       # per passage; keeps the Judge prompt small (Groq tokens per minute)
 MAX_PASSAGES = 4     # used by pick_passages, the old keyword-only choice
 NO_ABSTRACT_NOTE = "no evidence text available: the Judge must say cannot tell"
+# R1: the notes of the OpenAlex lookup by DOI.
+DOI_TEXT_NOTE = "text found through OpenAlex by DOI"
+NO_TEXT_FETCHED_NOTE = ("the paper was found, but its text could not be fetched "
+                        "(a source may be rate limited)")
 
 # Common words that say nothing about the topic.
 STOPWORDS = set("""a an the and or of in on for to with by from as at is are was were be
@@ -273,18 +280,59 @@ def get_abstract(paper, get_work) -> str:
     return ""
 
 
+def needs_doi_lookup(paper) -> bool:
+    """R1: the ONLY case for the OpenAlex lookup by DOI: no abstract, no
+    OpenAlex ID, and a DOI."""
+    return not paper.abstract and not paper.openalex_id and bool(paper.doi)
+
+
+def fill_from_doi(paper, get_by_doi) -> bool:
+    """Ask OpenAlex for the paper by its DOI (one request, cached and counted in
+    the budget, the same function the Matcher uses) and fill only the fields
+    that are missing: abstract, openalex_id, arxiv_id, pdf_url.
+    Returns True if it found text to read (an abstract or an open PDF link).
+    Never raises: a failed lookup only means no text."""
+    try:
+        work = get_by_doi(paper.doi)
+    except (budget.BudgetUsedUp, budget.ServiceStopped, RateLimitGiveUp,
+            requests.RequestException, openalex.HttpStatusError, ValueError, KeyError) as error:
+        logger.info("OpenAlex lookup by DOI failed for %s (%s)", paper.doi, type(error).__name__)
+        return False
+    if not work:
+        return False
+    if not paper.abstract and work.get("abstract"):
+        paper.abstract = work["abstract"]
+    if not paper.openalex_id and str(work.get("id") or "").startswith("https://openalex.org/"):
+        paper.openalex_id = work["id"]
+    if not paper.arxiv_id and work.get("arxiv_id"):
+        paper.arxiv_id = work["arxiv_id"]
+    if not paper.pdf_url and work.get("pdf_url"):
+        paper.pdf_url = work["pdf_url"]
+    return bool(paper.abstract or paper.arxiv_id or paper.pdf_url)
+
+
 def retrieve(record: CitationRecord, get_work=None, get_full_text=None,
-             embedder=None, mode: str = "hybrid") -> CitationRecord:
+             embedder=None, mode: str = "hybrid", get_by_doi=None) -> CitationRecord:
     """Fill record.passages (and extra_passages) from the abstract and the open
-    full text. The three functions can be fakes in tests (no network)."""
+    full text. The four functions can be fakes in tests (no network)."""
     get_work = get_work or openalex.work_by_id
     get_full_text = get_full_text or full_text_passages
+    get_by_doi = get_by_doi or sources.openalex_doi
     paper = record.matched_paper
     if paper is None:
         record.notes.append("retriever skipped: no matched paper")
         return record
+    # R1: decided BEFORE anything is filled; every other paper takes the old path.
+    doi_lookup = needs_doi_lookup(paper)
+    text_found = False
+    if doi_lookup:
+        text_found = fill_from_doi(paper, get_by_doi)
+        if text_found:
+            record.notes.append(DOI_TEXT_NOTE)
     try:
-        abstract = get_abstract(paper, get_work)
+        # After the lookup by DOI we already have OpenAlex's answer for this
+        # paper, so we do not ask again by its ID (at most one request).
+        abstract = paper.abstract if doi_lookup else get_abstract(paper, get_work)
     except (budget.BudgetUsedUp, budget.ServiceStopped) as error:
         record.status = "error"
         record.notes.append(f"retriever NOT RUN: {error}")
@@ -303,6 +351,8 @@ def retrieve(record: CitationRecord, get_work=None, get_full_text=None,
         record.notes.append(full_note)
     abstract_parts = cut_passages(abstract) if abstract else []
     if not abstract_parts and not full_parts:
+        if doi_lookup and not text_found:
+            record.notes.append(NO_TEXT_FETCHED_NOTE)   # R1: say why, not only "cannot tell"
         record.notes.append(NO_ABSTRACT_NOTE)
         return record
     if not abstract_parts:

@@ -13,6 +13,7 @@ from pathlib import Path
 import requests
 
 from citecheck import budget, finder, matcher, openalex, retriever, webcache
+from citecheck.rate_limit import RateLimitGiveUp
 from citecheck.record import CitationRecord, MatchedPaper
 
 SAMPLES = Path(__file__).resolve().parent / "samples"
@@ -198,6 +199,62 @@ def check_no_evidence() -> None:
     assert item.passages == [] and item.notes == [retriever.NO_ABSTRACT_NOTE]
 
 
+# ---------------- R1: OpenAlex lookup by DOI (fake lookups, no network) ----------------
+
+def crossref_like_record(**paper_fields) -> CitationRecord:
+    """A paper as Crossref gives it: a DOI, but no abstract and no OpenAlex ID."""
+    fields = {"title": "TEST paper", "doi": "10.9999/TEST.1", "source": "crossref", **paper_fields}
+    return CitationRecord(sentence="Self-attention replaces recurrence [1].", reference_text="[1] T.",
+                          matched_paper=MatchedPaper(**fields), status="matched")
+
+
+def must_not_be_called(*_):
+    raise AssertionError("this lookup must not run")
+
+
+def check_doi_lookup_fills_passages() -> None:
+    calls = []
+
+    def fake_by_doi(doi):
+        calls.append(doi)
+        return {"id": "https://openalex.org/W999", "abstract": "Self-attention replaces "
+                "recurrence in this TEST model.", "arxiv_id": "", "pdf_url": None}
+    item = retriever.retrieve(crossref_like_record(arxiv_id="1234.56789"), get_by_doi=fake_by_doi,
+                              get_work=must_not_be_called, get_full_text=lambda p: ([], ""),
+                              embedder=flat_embedder)
+    assert calls == ["10.9999/TEST.1"], calls                     # exactly one lookup
+    assert item.passages == ["Self-attention replaces recurrence in this TEST model."]
+    assert retriever.DOI_TEXT_NOTE in item.notes
+    paper = item.matched_paper
+    assert paper.openalex_id == "https://openalex.org/W999"      # filled: it was missing
+    assert paper.arxiv_id == "1234.56789"                        # kept: it was already there
+
+
+def check_doi_lookup_only_when_needed() -> None:
+    cases = [crossref_like_record(abstract="A TEST abstract about self-attention."),  # has an abstract
+             crossref_like_record(openalex_id="https://openalex.org/W1"),             # has an OpenAlex ID
+             crossref_like_record(doi=None)]                                          # no DOI
+    for item in cases:
+        item = retriever.retrieve(item, get_by_doi=must_not_be_called,
+                                  get_work=lambda _: {"id": "W1"},
+                                  get_full_text=lambda p: ([], ""), embedder=flat_embedder)
+        assert retriever.DOI_TEXT_NOTE not in item.notes
+        assert retriever.NO_TEXT_FETCHED_NOTE not in item.notes
+
+
+def check_doi_lookup_failure_note() -> None:
+    def raising(error):
+        def lookup(_):
+            raise error
+        return lookup
+    for lookup in (raising(requests.ConnectionError("TEST")), raising(RateLimitGiveUp("TEST")),
+                   raising(budget.BudgetUsedUp("TEST")), lambda _: None):
+        item = retriever.retrieve(crossref_like_record(), get_by_doi=lookup,
+                                  get_work=must_not_be_called, get_full_text=lambda p: ([], ""))
+        assert item.passages == [] and item.status == "matched", item.notes
+        assert item.notes == [retriever.NO_TEXT_FETCHED_NOTE, retriever.NO_ABSTRACT_NOTE], item.notes
+
+
 CHECKS = [
     ("abstract is rebuilt from the inverted index", check_abstract_rebuilt),
     ("passages are short and lose nothing", check_cut_passages),
@@ -215,6 +272,9 @@ CHECKS = [
     ("full-text passages are used next to the abstract", check_full_text_used),
     ("PDF failure and size limit fall back to the abstract", check_pdf_failure_and_size_limit),
     ("no abstract and no full text: the cannot-tell note", check_no_evidence),
+    ("R1: a Crossref-like paper gets passages through OpenAlex by DOI", check_doi_lookup_fills_passages),
+    ("R1: no lookup when there is an abstract, an OpenAlex ID or no DOI", check_doi_lookup_only_when_needed),
+    ("R1: a failed lookup gives the new note and no crash", check_doi_lookup_failure_note),
 ]
 
 
