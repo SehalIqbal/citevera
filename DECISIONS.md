@@ -1068,3 +1068,29 @@ to the Judge, Critic, Matcher, Retriever, benchmark code, API fields or verdict 
 5. **Checks:** frontend/scripts/check_display.mjs adds the badge filters, filter counts,
    the summary sentence and the Why line (18 checks).
    - The page itself was not looked at in a browser by Claude Code.
+
+## F4: Stamp Desk colours on the F3 layout (2026-12-02)
+
+Friends said the first Stamp Desk page was hard to read but its colours were good,
+and the plain F3 look was too plain. Frontend only; the F3 structure is unchanged.
+Spec: docs/FRONTEND_DESIGN.md.
+
+1. **Colours:** the Stamp Desk palette from Git history (431e9d0) is back: cream page,
+   cream cards and text box, navy ink, the secondary and label colours, and the six
+   stamp colours with their tints.
+2. **Badges:** stamp-style (tint, 2px border, bold text in the stamp colour), 14px,
+   not rotated, no offset shadow.
+3. **Fonts:** Bricolage Grotesque only for the title, headings and name. Body text stays
+   the system sans-serif, because it was not checked in a browser how Bricolage reads
+   at 16px. No Space Mono. Smallest sizes raised to 14px (badges, detail labels, the
+   grey summary line, the beta pill).
+4. **Header:** the old logo and a plain "Friends beta" pill.
+5. **Boxes:** 2px navy borders, 12px corners, soft shadow on cards only.
+6. **Choices made by Claude Code (not in the task):**
+   - the primary button is navy, not the old red, so red only means RETRACTED;
+   - the focus outline is red, so it is different from the navy borders. It sits 2px
+     outside the border, on the cream page, because red right against navy is only
+     2.1:1.
+7. **Contrast:** every text pair passes 4.5:1 (lowest: the RETRACTED badge, 5.1:1),
+   and borders and the focus outline pass 3:1. No colour had to be darkened.
+   - The page was not looked at in a browser by Claude Code.
