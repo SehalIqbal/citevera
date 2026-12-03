@@ -44,7 +44,10 @@ function Evidence({ item }) {
     );
   }
   if (item.verdict === 'not checked: table or fragment') {
-    const overLimit = (item.not_checkable_reason || '').startsWith('over the limit');
+    // Skipped before any step ran: over the per-run limit, or (Part B) the request
+    // budget was reached. Older reports have no skip_reason, so the text is checked too.
+    const overLimit = Boolean(item.skip_reason)
+      || (item.not_checkable_reason || '').startsWith('over the limit');
     lines.push(
       <p key="skipped">
         <strong>Skipped:</strong>{' '}

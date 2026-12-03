@@ -1241,3 +1241,38 @@ and no PDF link, so the Retriever had no text and the Judge had to say "cannot t
      (Bajaj, Campos, Craswell) are the ones written in the reference.
 6. **Known limit (from Fix A):** "Brown et al" with no comma after it still gives a
    wrong first-author key.
+
+## Long drafts, Part B: a safer cap and a clean budget stop (2026-12-03)
+1. **CITECHECK_MAX_CITATIONS default is now 100** (was 30). No reason for 30 was ever
+   written down. The setting still works, so a run can set it LOWER.
+2. **Why the budget file is the real safety:**
+   - every Groq and external request is counted in backend/data/run_budget.json
+     BEFORE it is sent, and no request can pass the cap;
+   - the citation limit only says how many citations a run may start. It does not
+     say how many requests they cost, because cached answers are free.
+   - **The budget is not daily.** It is a running total until it is reset.
+3. **Where the line is (graph.check_node):**
+   - before the first step of a citation, the graph asks budget.used_up() (read
+     only, no request);
+   - if the Groq OR the external budget is already at its cap, the citation is
+     SKIPPED with the reason "request budget reached" (skip_reason "budget") and no
+     step runs;
+   - a citation that already started when the budget ran out stays an error card
+     with its NOT RUN note.
+   - **Trade-off:** when only Groq is used up, a citation that needed only cached
+     lookups is skipped too, because a hit cannot be known in advance.
+4. **New record field `skip_reason`** ("cap", "budget" or ""), sent in each report item.
+   `limit_message` adds one sentence for budget skips; the cap text is unchanged.
+5. **The job report has `budget`:** Groq and external, used and cap, numbers only.
+   It is not shown on the page yet (Part C). `requests_used` (this run) was already
+   in the report but is not shown on the page either.
+6. **Card text:** ResultCard uses skip_reason, so a budget-skipped card says
+   "request budget reached. It was not checked at all." instead of the table-text sentence.
+7. **"Daily":** no page or doc text calls this budget daily. The only "daily" words are
+   about OpenAlex's and Groq's own limits.
+8. **Checks** (fake services, no real request):
+   - the cap gives "cap";
+   - the budget running out during citation 2 gives error for 2 and "budget" for 3-5,
+     and no service is called for them;
+   - a normal run skips nothing;
+   - the API report has the budget numbers.

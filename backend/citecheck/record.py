@@ -53,6 +53,10 @@ class CitationRecord(BaseModel):
     not_checkable_reason: str = ""
     # F2: True = over the per-run citation limit; then NO step runs for it.
     over_limit: bool = False
+    # Long drafts, Part B: why the citation was skipped before ANY step ran:
+    # "cap" (over the per-run limit), "budget" (the request budget was already
+    # used up when it would have started), or "" (not skipped).
+    skip_reason: str = ""
     # Short quote from the paper that backs the verdict.
     evidence_quote: str = ""
     # Short pieces of the paper's text that were looked at as evidence.

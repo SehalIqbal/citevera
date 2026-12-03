@@ -103,6 +103,18 @@ def reset_run(name: str, new_groq: int, new_external: int) -> dict:
         return data
 
 
+def used_up() -> str:
+    """Which request budget is used up: "groq", "external", or "" if both still
+    have room. Only READS the file (it counts nothing)."""
+    with _lock:
+        data = _read()
+    limits = data.get("limits", LIMITS)
+    for kind in ("groq", "external"):
+        if data[kind] >= limits[kind]:
+            return kind
+    return ""
+
+
 def summary() -> dict:
     """The current counts, for reports."""
     with _lock:

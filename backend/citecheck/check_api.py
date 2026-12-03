@@ -285,6 +285,11 @@ def check_time_tokens_cost() -> None:
     report = finished_report({"text": FAKE_DRAFT})          # fake services: no model calls
     assert isinstance(report["seconds"], float) and report["seconds"] >= 0
     assert report["model_tokens"] is None and report["cost"] == "price not set"
+    # Part B: the budget after the run, numbers only (used and cap), read from the file.
+    now = budget.summary()
+    limits = now.get("limits", budget.LIMITS)
+    assert report["budget"] == {kind: {"used": now[kind], "cap": limits[kind]}
+                                for kind in ("groq", "external")}, report["budget"]
 
 
 def check_fake_demo_draft() -> None:

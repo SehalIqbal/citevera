@@ -20,8 +20,8 @@ from typing import Annotated, TypedDict
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Send
 
-from citecheck import (critic, finder, finder_backup, judge, matcher, retraction_checker,
-                       retriever)
+from citecheck import (budget, critic, finder, finder_backup, judge, matcher,
+                       retraction_checker, retriever)
 from citecheck.log import get_logger
 from citecheck.record import NOT_CHECKED, CitationRecord
 
@@ -34,7 +34,10 @@ MAX_PARALLEL = 3
 # "not checked" with the reason "over the limit of N per run", and no step runs
 # for them (no lookups, no model calls).
 MAX_CITATIONS_SETTING = "CITECHECK_MAX_CITATIONS"
-DEFAULT_MAX_CITATIONS = 30
+# Long drafts, Part B: 100 (was 30). The request budget file is the real safety;
+# this setting can still be set LOWER for a run.
+DEFAULT_MAX_CITATIONS = 100
+BUDGET_REASON = "request budget reached"
 
 
 def max_citations() -> int:
@@ -48,10 +51,21 @@ def apply_limit(records: list[CitationRecord], limit: int) -> None:
     """Mark every record after the first `limit` as over the limit."""
     for record in records[limit:]:
         record.over_limit = True
+        record.skip_reason = "cap"
         record.checkable = False
         record.not_checkable_reason = f"over the limit of {limit} per run"
         record.notes.append(f"not checked: over the limit of {limit} citations per run "
                             f"(setting {MAX_CITATIONS_SETTING})")
+
+
+def skip_for_budget(record: CitationRecord, kind: str) -> None:
+    """Part B: the request budget was used up BEFORE this citation started, so
+    it is skipped with no step run. ("kind" is "groq" or "external".)"""
+    record.skip_reason = "budget"
+    record.checkable = False
+    record.not_checkable_reason = BUDGET_REASON
+    record.notes.append(f"not checked: {BUDGET_REASON} (the {kind} request budget was "
+                        "used up before this citation started)")
 
 # The steps. Tests replace them with fakes; a missing step is skipped.
 DEFAULT_SERVICES = {"match": matcher.match_record,
@@ -60,7 +74,8 @@ DEFAULT_SERVICES = {"match": matcher.match_record,
                     "judge": judge.judge_record,
                     "backup": finder_backup.ask,
                     "critic": critic.second_round,
-                    "rounds_left": critic.groq_rounds_left}
+                    "rounds_left": critic.groq_rounds_left,
+                    "budget_used_up": budget.used_up}
 
 
 class PipelineState(TypedDict):
@@ -97,8 +112,16 @@ def check_node(branch: dict) -> dict:
     record: CitationRecord = branch["record"]
     services = branch["services"]
     steps = ["match", "retraction", "retrieve", "judge"]
+    used_up = ""
+    if not record.over_limit and "budget_used_up" in services:
+        used_up = services["budget_used_up"]()   # "" while both budgets have room
     if record.over_limit:
         steps = []        # F2: over the per-run limit: nothing is looked up at all
+    elif used_up:
+        # Part B, THE LINE: the budget is used up before this citation STARTS, so
+        # it is skipped. A citation that already started keeps its NOT RUN error.
+        skip_for_budget(record, used_up)
+        steps = []
     elif not record.checkable:
         # U1: table text or a fragment. The paper is still matched and checked
         # for retraction, but there is no claim to judge: no passages, no Groq call.

@@ -111,7 +111,7 @@ def check_table_skips_judge() -> None:
 def check_citation_limit() -> None:
     """F2 point 8: with CITECHECK_MAX_CITATIONS=2, the first 2 citations are checked;
     the other 3 are "not checked" (over the limit), reach NO service, and the report
-    says so. A missing or bad setting gives the default (30)."""
+    says so. A missing or bad setting gives the default (100)."""
     import os
     from citecheck import reporter
     calls = {"match": 0, "judge": 0}
@@ -132,16 +132,65 @@ def check_citation_limit() -> None:
         os.environ.pop(graph.MAX_CITATIONS_SETTING, None)
         if old is not None:
             os.environ[graph.MAX_CITATIONS_SETTING] = old
-    assert graph.max_citations() == 30
+    assert graph.max_citations() == graph.DEFAULT_MAX_CITATIONS == 100
     assert [r.verdict for r in records[:2]] == ["supported", "supported"]
     assert all(r.verdict == NOT_CHECKED and r.over_limit and r.matched_paper is None
                for r in records[2:]), [r.verdict for r in records]
     assert records[4].not_checkable_reason == "over the limit of 2 per run"
+    assert [r.skip_reason for r in records] == ["", "", "cap", "cap", "cap"]  # Part B (a)
     assert calls == {"match": 2, "judge": 2}, calls          # nothing for the other 3
     report = reporter.make_report(records)
     assert report["limit_message"].startswith("Only the first 2 of 5 citations were checked")
     assert report["summary_counts"]["skipped"] == 3
     assert reporter.make_report(records[:2])["limit_message"] == ""
+
+
+def check_budget_reached() -> None:
+    """Part B (b): the request budget runs out while citation 2 is being judged.
+    Citation 2 had started, so it stays an error with its NOT RUN note; citations
+    3-5 never started, so they are SKIPPED with the reason "budget" and reach no
+    service. One branch at a time, so the order is fixed. No real budget is used."""
+    from citecheck import reporter
+    state = {"used_up": "", "judged": 0, "matched": 0}
+    services = fake_services()
+    real_match = services["match"]
+
+    def match(record):
+        state["matched"] += 1
+        return real_match(record)
+
+    def judge(record):
+        state["judged"] += 1
+        if state["judged"] == 2:              # the budget runs out DURING this call
+            state["used_up"] = "groq"
+            record.status = "error"
+            record.notes.append("Judge NOT RUN: the groq budget of 10 requests is used up")
+            return record
+        record.verdict, record.confidence, record.status = "supported", "high", "judged"
+        return record
+    services.update({"match": match, "judge": judge,
+                     "budget_used_up": lambda: state["used_up"]})
+    records = graph.run_pipeline(FAKE_DRAFT, services, max_parallel=1)
+    assert [r.skip_reason for r in records] == ["", "", "budget", "budget", "budget"],         [r.skip_reason for r in records]
+    assert records[0].verdict == "supported"
+    assert records[1].status == "error" and "NOT RUN" in " ".join(records[1].notes)
+    assert all(r.verdict == NOT_CHECKED and r.matched_paper is None and
+               r.not_checkable_reason == graph.BUDGET_REASON for r in records[2:])
+    assert state["matched"] == 2 and state["judged"] == 2, state     # nothing for 3-5
+    report = reporter.make_report(records)
+    assert "3 citations not checked: request budget reached" in report["limit_message"]
+    assert [i["skip_reason"] for i in sorted(report["items"], key=lambda i: i["number"])] ==         ["", "", "budget", "budget", "budget"]
+
+
+def check_normal_run_skips_nothing() -> None:
+    """Part B (c): budget left and under the limit: nothing is skipped."""
+    from citecheck import reporter
+    services = fake_services()
+    services["budget_used_up"] = lambda: ""
+    records = graph.run_pipeline(FAKE_DRAFT, services)
+    assert all(r.status == "judged" and r.skip_reason == "" for r in records)
+    report = reporter.make_report(records)
+    assert report["limit_message"] == "" and report["summary_counts"]["skipped"] == 0
 
 
 CHECKS = [
@@ -151,6 +200,9 @@ CHECKS = [
     ("draft without citations gives an empty list", check_no_citations),
     ("U1: table text is matched but not judged", check_table_skips_judge),
     ("F2.8: over the per-run limit: not checked, no service called", check_citation_limit),
+    ("Part B: request budget reached: started = error, not started = SKIPPED",
+     check_budget_reached),
+    ("Part B: a normal run has no skipped citations", check_normal_run_skips_nothing),
 ]
 
 

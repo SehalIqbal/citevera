@@ -115,6 +115,10 @@ def run_job(job_id: str, text: str) -> None:
                     "external": after["external"] - before["external"]}
             job["report"] = reporter.make_report(records, used)
             job["report"]["test_mode"] = TEST_MODE   # fake results must be shown as fake
+            # Part B: the request budget after this run (numbers only: used and cap).
+            limits = after.get("limits", budget.LIMITS)
+            job["report"]["budget"] = {kind: {"used": after[kind], "cap": limits[kind]}
+                                       for kind in ("groq", "external")}
             # F2 point 4: time and model tokens of this run (tokens only when the
             # model reported them; None = not available). No prices are known.
             job["report"]["seconds"] = round(time.monotonic() - started, 1)

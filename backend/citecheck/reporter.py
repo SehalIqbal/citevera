@@ -138,6 +138,7 @@ def item(index: int, record: CitationRecord) -> dict:
         "match_score": record.match_score,
         "verdict": record.verdict,
         "not_checkable_reason": record.not_checkable_reason,
+        "skip_reason": record.skip_reason,      # Part B: "cap", "budget" or ""
         "confidence": record.confidence,
         "evidence_quote": record.evidence_quote,
         "passages": record.passages,
@@ -189,12 +190,18 @@ def summary_counts(records: list[CitationRecord]) -> dict:
 def limit_message(records: list[CitationRecord]) -> str:
     """F2 point 8: the message when citations were over the per-run limit ("" if none)."""
     over = sum(record.over_limit for record in records)
-    if not over:
-        return ""
-    checked = len(records) - over
-    return (f"Only the first {checked} of {len(records)} citations were checked: the limit is "
-            f"{checked} per run (setting CITECHECK_MAX_CITATIONS). The other {over} are marked "
-            "SKIPPED.")
+    # Part B: citations skipped because the request budget was used up first.
+    budget_skipped = sum(record.skip_reason == "budget" for record in records)
+    parts = []
+    if over:
+        checked = len(records) - over
+        parts.append(f"Only the first {checked} of {len(records)} citations were checked: the "
+                     f"limit is {checked} per run (setting CITECHECK_MAX_CITATIONS). The other "
+                     f"{over} are marked SKIPPED.")
+    if budget_skipped:
+        parts.append(f"{budget_skipped} citation{'' if budget_skipped == 1 else 's'} "
+                     "not checked: request budget reached. They are marked SKIPPED.")
+    return " ".join(parts)
 
 
 def make_report(records: list[CitationRecord], requests_used: dict | None = None) -> dict:
