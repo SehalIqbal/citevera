@@ -1354,3 +1354,46 @@ and no PDF link, so the Retriever had no text and the Judge had to say "cannot t
      start_from with the budget stop;
    - check_api: bad values refused with a short message, and a good value works;
    - 7 checks in check_display.mjs.
+
+## Agent panel (Part E), step 2A: live agent data, backend only (2026-12-04)
+1. **How it reports:**
+   - graph.py has an optional services["step"] callback (graph.tell). It is called
+     around the Finder, before and after each per-citation step in check_node, in
+     critic_edge ("chosen") and in recheck_node.
+   - No callback means nothing happens. A callback that breaks is logged and never
+     changes a result (checked).
+   - No Judge, Critic or Matcher code changed.
+2. **The board:**
+   - The new file citecheck/agent_board.py keeps the state of the 7 agents for one job,
+     under one lock (citations run in threads).
+   - GET /jobs/{id} adds the key "agents"; the older keys are the same.
+   - Each agent has state, now, done, total and detail.
+3. **States:**
+   - waiting, working, done, skipped (no work in this run, or the service is missing),
+     error (at least one citation failed in this agent).
+   - Between two citations an agent shows "waiting".
+   - Finder and Reporter run once per job, so their done and total are None.
+4. **Counting:**
+   - Matcher, Retraction Checker, Retriever and Judge share the same total: the
+     citations that are not skipped on purpose.
+   - A budget skip lowers that total by one.
+   - A citation where a step did not run counts as done for that agent ("pass"): table
+     text (no Retriever or Judge), or the steps after an error.
+   - A Matcher "could not verify" counts as done for the Judge, with "nothing to judge"
+     (user's decision).
+5. **Details:**
+   - Only text the code already has: the reference (draft), the matched title and the
+     source that matched, the DOI, "kept N parts", the first 8 words of the sentence,
+     the Critic's citation numbers and reason, then "new answer" or "kept the first
+     answer", and the number of results.
+   - "Sources asked" is not shown: the Matcher does not keep that list on the record.
+   - A "start" always replaces the detail (also with ""), so a tip never shows another
+     citation's detail as the current one.
+   - clean_detail removes links, emails and key-like text, and cuts to about 60
+     characters.
+6. **Reporter:** "working" only while make_report runs in api.run_job (it is not a graph node).
+7. **CITECHECK_FAKE_PAUSE:**
+   - Seconds each FAKE step waits (default 0, at most 5), read when the app starts.
+   - Only fakes.services() reads it, so the real services are never slowed.
+   - The app's fake services have no Critic, so the Critic shows "skipped" in fake mode.
+8. **Checks:** check_agents.py (9 checks, fake services), added to run_all_checks.py.

@@ -11,6 +11,8 @@ round for some citations) -> END.
 - An error in one citation sets that record's status to "error" with a note;
   the other citations go on.
 - The Critic (a conditional edge) sends at most 25% extra Judge rounds back.
+- Part E: an optional services["step"] callback (see tell) hears when each agent
+  starts and ends, for the live agent panel. It never changes a result.
 Main function: run_pipeline(draft_text) -> list of CitationRecord.
 """
 import operator
@@ -90,6 +92,24 @@ DEFAULT_SERVICES = {"match": matcher.match_record,
                     "rounds_left": critic.groq_rounds_left,
                     "budget_used_up": budget.used_up}
 
+# Part E: the per-citation steps in order, and the agent name the panel uses.
+CITATION_STEPS = ["match", "retraction", "retrieve", "judge"]
+AGENT_OF = {"match": "matcher", "retraction": "retraction", "retrieve": "retriever",
+            "judge": "judge"}
+
+
+def tell(services: dict, agent, event: str, index=None, record=None, extra=None) -> None:
+    """Part E: tell the optional "step" callback (the live agent panel) what
+    happens. No callback = nothing happens. It only reports: a problem in it is
+    logged and never changes a result."""
+    step = services.get("step")
+    if step is None:
+        return
+    try:
+        step(agent, event, index, record, extra)
+    except Exception as error:
+        logger.warning("progress report failed: %s", type(error).__name__)
+
 
 class PipelineState(TypedDict):
     draft: str
@@ -102,8 +122,10 @@ class PipelineState(TypedDict):
 
 
 def find_node(state: PipelineState) -> dict:
+    services = state["services"]
+    tell(services, "finder", "start")
     # The LLM backup reads only citations the rules cannot read (fakes leave it out).
-    records = finder.find_citations(state["draft"], backup=state["services"].get("backup"))
+    records = finder.find_citations(state["draft"], backup=services.get("backup"))
     logger.info("found %d citations to check", len(records))
     # Part D: skip the citations before the start; the limit counts only the rest.
     start = state.get("start_from", 1)
@@ -114,6 +136,7 @@ def find_node(state: PipelineState) -> dict:
         logger.warning("%d citations from the start: only the first %d are checked (%s)",
                        len(rest), limit, MAX_CITATIONS_SETTING)
         apply_limit(rest, limit)
+    tell(services, "finder", "end", extra=records)
     return {"records": records}
 
 
@@ -129,7 +152,7 @@ def check_node(branch: dict) -> dict:
     """Matcher -> Retraction Checker -> Retriever -> Judge for ONE citation. Never raises."""
     record: CitationRecord = branch["record"]
     services = branch["services"]
-    steps = ["match", "retraction", "retrieve", "judge"]
+    steps = list(CITATION_STEPS)
     # Already skipped (over the limit, or Part D: before the start): no step at all.
     skipped = record.over_limit or record.skip_reason == "earlier"
     used_up = ""
@@ -141,21 +164,41 @@ def check_node(branch: dict) -> dict:
         # Part B, THE LINE: the budget is used up before this citation STARTS, so
         # it is skipped. A citation that already started keeps its NOT RUN error.
         skip_for_budget(record, used_up)
+        tell(services, None, "skipped", branch["index"], record)   # Part E: not work
         steps = []
     elif not record.checkable:
         # U1: table text or a fragment. The paper is still matched and checked
         # for retraction, but there is no claim to judge: no passages, no Groq call.
         steps = ["match", "retraction"]
+    index = branch["index"]
+    reported = []   # Part E: the steps already told to the panel for this citation
+    current = ""
     try:
         for step in steps:
             if step in services:
+                current = step
+                was_error = record.status == "error"
+                tell(services, AGENT_OF[step], "start", index, record)
                 record = services[step](record)
+                # "error" only if THIS step made the citation fail.
+                failed = record.status == "error" and not was_error
+                tell(services, AGENT_OF[step], "error" if failed else "end", index, record)
+                reported.append(step)
         if not record.checkable and record.verdict is None and record.status != "error":
             record.verdict = NOT_CHECKED   # a "could not verify" from the Matcher is kept
     except Exception as error:   # one bad citation must not stop the others
         record.status = "error"
         record.notes.append(f"pipeline error in this citation: {type(error).__name__}")
         logger.warning("citation %d failed: %s", branch["index"] + 1, type(error).__name__)
+        if current and current not in reported:
+            tell(services, AGENT_OF[current], "error", index, record)
+            reported.append(current)
+    # Part E: a citation that is checked counts once for every agent, also when a
+    # step had nothing to do (table text) or did not run after an error ("pass").
+    if steps:
+        for step in CITATION_STEPS:
+            if step in services and step not in reported:
+                tell(services, AGENT_OF[step], "pass", index, record)
     logger.info("citation %d: %s", branch["index"] + 1, record.verdict or record.status)
     progress = services.get("progress")
     if progress:
@@ -176,6 +219,7 @@ def critic_edge(state: PipelineState):
         return END
     rounds_left = services["rounds_left"]() if "rounds_left" in services else 0
     chosen = critic.choose(state["records"], rounds_left)
+    tell(services, "critic", "chosen", extra=chosen)   # Part E: which ones, and why
     if not chosen:
         return END
     logger.info("critic: %d citations get a second round", len(chosen))
@@ -187,11 +231,17 @@ def critic_edge(state: PipelineState):
 def recheck_node(branch: dict) -> dict:
     """The second round for ONE citation. Never raises."""
     record: CitationRecord = branch["record"]
+    services = branch["services"]
+    before = list(record.passages)   # Part E: to tell "new answer" from "kept the first answer"
+    tell(services, "critic", "start", branch["index"], record, branch["reason"])
+    failed = False
     try:
-        record = branch["services"]["critic"](record, branch["reason"])
+        record = services["critic"](record, branch["reason"])
     except Exception as error:
         record.notes.append(f"critic error in this citation: {type(error).__name__}; "
                             "kept the first answer")
+        failed = True
+    tell(services, "critic", "error" if failed else "end", branch["index"], record, before)
     return {"rechecked": [(branch["index"], record)]}
 
 

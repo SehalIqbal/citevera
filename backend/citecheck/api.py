@@ -6,7 +6,8 @@ The citation-check API (build step 11), a separate FastAPI router.
                     optional "start_from": N (Part D: skip citations 1 to N-1)
   POST /api/citecheck/jobs/upload        the same, as a normal file upload (field "file")
   POST /api/citecheck/extract            only read a .txt/.docx file and return its text
-  GET  /api/citecheck/jobs/{job_id}      status and progress (poll this)
+  GET  /api/citecheck/jobs/{job_id}      status and progress (poll this); Part E:
+                                         also "agents" (the live agent panel)
   GET  /api/citecheck/jobs/{job_id}/report   the final report (when done)
 
 Files can come as base64 text inside JSON or as a normal multipart upload
@@ -24,7 +25,7 @@ from typing import Any
 from fastapi import APIRouter, BackgroundTasks, File, HTTPException, UploadFile
 from pydantic import BaseModel
 
-from citecheck import budget, finder, graph, reporter
+from citecheck import agent_board, budget, finder, graph, reporter
 from citecheck.log import get_logger
 
 logger = get_logger("api")
@@ -117,6 +118,7 @@ def run_counting_tokens(text: str, services: dict, start_from: int = 1) -> tuple
 def run_job(job_id: str, text: str, start_from: int = 1) -> None:
     """Run the pipeline for one job. Never raises: a failure is stored in the job."""
     job = _jobs[job_id]
+    board = job["board"]   # Part E: the live agent panel of this job
     with _run_lock:
         job["status"] = "running"
         before = budget.summary()
@@ -131,11 +133,15 @@ def run_job(job_id: str, text: str, start_from: int = 1) -> None:
                 job["events"].append({"citation": index + 1,
                                       "verdict": record.verdict, "status": record.status})
             services["progress"] = progress
+            services["step"] = board.step          # Part E: each agent's start and end
+            board.set_services(services)
             records, tokens = run_counting_tokens(text, services, start_from)
             after = budget.summary()
             used = {"groq": after["groq"] - before["groq"],
                     "external": after["external"] - before["external"]}
+            board.step("reporter", "start")          # "working" only while make_report runs
             job["report"] = reporter.make_report(records, used)
+            board.step("reporter", "end", extra=job["report"])
             job["report"]["test_mode"] = TEST_MODE   # fake results must be shown as fake
             # Part B: the request budget after this run (numbers only: used and cap).
             limits = after.get("limits", budget.LIMITS)
@@ -149,6 +155,7 @@ def run_job(job_id: str, text: str, start_from: int = 1) -> None:
             job["status"] = "done"
         except Exception as error:
             logger.warning("job %s failed: %s", job_id, type(error).__name__)
+            board.fail()   # Part E: an agent that was working shows "error"
             job["status"] = "failed"
             job["error"] = f"the check failed ({type(error).__name__})"
 
@@ -218,7 +225,8 @@ def new_job(text: str, background: BackgroundTasks, start_from: int = 1) -> dict
                 raise HTTPException(503, "too many checks are running, please try later")
             del _jobs[finished[0]]
         _jobs[job_id] = {"status": "queued", "progress": {"done": 0, "total": None},
-                         "events": [], "report": None, "error": ""}
+                         "events": [], "report": None, "error": "",
+                         "board": agent_board.AgentBoard()}   # Part E: never sent as is
     background.add_task(run_job, job_id, text, start_from)
     return {"job_id": job_id, "status": "queued"}
 
@@ -233,8 +241,10 @@ def get_job(job_id: str) -> dict:
 @router.get("/jobs/{job_id}")
 def job_status(job_id: str) -> dict:
     job = get_job(job_id)
+    # Part E: "agents" is new; the older keys are the same as before.
     return {"job_id": job_id, "status": job["status"], "progress": job["progress"],
-            "events": job["events"], "error": job["error"]}
+            "events": job["events"], "error": job["error"],
+            "agents": job["board"].snapshot()}
 
 
 @router.get("/jobs/{job_id}/report")

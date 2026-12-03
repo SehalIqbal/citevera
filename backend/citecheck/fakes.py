@@ -8,9 +8,16 @@ F2: [6] gives an ERROR card (the fake Matcher fails), and [7] is an unmatched
 reference with a DOI that is "retracted" (the section-12 note shows). The fake
 papers take their author and year from the reference text.
 """
+import os
 import re
+import time
 
 from citecheck.record import MatchedPaper
+
+# Part E: seconds each FAKE step waits, so a person can watch the agent panel.
+# Only the fake services read it (real services never do). Read at app start.
+PAUSE_SETTING = "CITECHECK_FAKE_PAUSE"
+MAX_PAUSE = 5.0   # seconds; a larger value is cut to this
 
 # A made-up draft that gives one card of each kind (TEST text).
 DEMO_DRAFT = """TEST DRAFT (made up, for checking the dashboard)
@@ -124,6 +131,30 @@ def judge(record):
     return record
 
 
+def fake_pause() -> float:
+    """Part E: the pause from CITECHECK_FAKE_PAUSE (default 0). Not a number, or
+    below 0, gives 0; above MAX_PAUSE gives MAX_PAUSE."""
+    try:
+        value = float(os.environ.get(PAUSE_SETTING, "") or 0)
+    except ValueError:
+        return 0.0
+    if not value > 0:          # also catches "nan"
+        return 0.0
+    return min(value, MAX_PAUSE)
+
+
+def paused(step, seconds: float):
+    """The same fake step, but it waits first (Part E)."""
+    def slow_step(record):
+        time.sleep(seconds)
+        return step(record)
+    return slow_step
+
+
 def services() -> dict:
     """The fake services, in the same shape as graph.DEFAULT_SERVICES."""
-    return {"match": match, "retraction": retraction, "retrieve": retrieve, "judge": judge}
+    steps = {"match": match, "retraction": retraction, "retrieve": retrieve, "judge": judge}
+    pause = fake_pause()
+    if pause:
+        steps = {name: paused(step, pause) for name, step in steps.items()}
+    return steps
