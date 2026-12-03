@@ -67,11 +67,12 @@ def check_order() -> None:
     assert first_critic > last_judge
     assert agents["matcher"]["done"] == agents["matcher"]["total"] == 9
     assert agents["judge"]["done"] == agents["judge"]["total"] == 9
-    assert agents["matcher"]["state"] == "error"      # citation 6 failed in the Matcher
-    assert agents["judge"]["state"] == "done"
+    # Citation 6 failed in the Matcher, the other 8 worked: "done" with 1 problem.
+    assert agents["matcher"]["state"] == "done" and agents["matcher"]["problems"] == 1
+    assert agents["judge"]["state"] == "done" and agents["judge"]["problems"] == 0
     assert agents["finder"]["state"] == "done" and agents["finder"]["detail"] == "Found 9 citations"
     assert agents["critic"] == {"state": "done", "now": [], "done": 1, "total": 1,
-                                "detail": "kept the first answer"}, agents["critic"]
+                                "detail": "kept the first answer", "problems": 0}, agents["critic"]
     assert agents["reporter"]["state"] == "waiting"   # only the API runs the Reporter
 
 
@@ -158,13 +159,27 @@ def check_fast_run_through_api() -> None:
     agents = job["agents"]
     assert list(agents) == agent_board.AGENTS
     for name, info in agents.items():
-        assert set(info) == {"state", "now", "done", "total", "detail"}, (name, info)
-        assert info["state"] in {"done", "skipped", "error"} and info["now"] == [], (name, info)
+        assert set(info) == {"state", "now", "done", "total", "detail", "problems"}, (name, info)
+        assert info["state"] in {"done", "skipped"} and info["now"] == [], (name, info)
     assert agents["finder"]["done"] is None and agents["reporter"]["total"] is None
     assert agents["reporter"] == {"state": "done", "now": [], "done": None, "total": None,
-                                  "detail": "9 results"}, agents["reporter"]
+                                  "detail": "9 results", "problems": 0}, agents["reporter"]
     assert agents["matcher"]["done"] == agents["matcher"]["total"] == 9
+    assert agents["matcher"]["problems"] == 1          # citation 6 (the fake fails)
     assert agents["critic"]["state"] == "done"
+
+
+def check_error_only_when_all_failed() -> None:
+    """2B-1 a): "error" only when EVERY citation an agent worked on failed."""
+    # Every fake Matcher call fails ("TEST" is in every sentence).
+    _, agents, _ = run_with_board(FAKE_DRAFT, fake_services(fail_on="TEST"))
+    assert agents["matcher"]["state"] == "error" and agents["matcher"]["problems"] == 5
+    # The Retriever and the Judge only "passed" (no work): "done", no problems.
+    assert agents["retriever"]["state"] == agents["judge"]["state"] == "done"
+    assert agents["judge"]["problems"] == 0
+    # Only one of five fails: "done" with 1 problem.
+    _, agents, _ = run_with_board(FAKE_DRAFT, fake_services(fail_on="three"))
+    assert agents["matcher"]["state"] == "done" and agents["matcher"]["problems"] == 1
 
 
 def check_new_board_waits() -> None:
@@ -185,6 +200,13 @@ def check_detail_cleaning() -> None:
     assert clean(f"mail {made_up} please") == "mail please"
     assert clean("key gsk_" + "A" * 20 + " end") == "key end"
     assert clean("token " + "x" * 40) == "token"
+    # 2B-1 b): a long DOI is kept (cut with the rest), not removed as key-like.
+    long_doi = "10.1234/" + "abcdefghij" * 6
+    kept = clean(f"DOI {long_doi}")
+    assert kept.startswith("DOI 10.1234/abcdefghij") and kept.endswith("…"), kept
+    assert len(kept) <= agent_board.MAX_DETAIL
+    assert clean(f"({long_doi[:30]})") == f"({long_doi[:30]})"   # in brackets too
+    assert clean("10.1234-" + "x" * 40) == ""                     # no "/": not a DOI
     long_text = clean("word " * 40)
     assert len(long_text) <= agent_board.MAX_DETAIL and long_text.endswith("…")
     assert clean(None) == "" and clean("  ") == ""
@@ -265,6 +287,7 @@ CHECKS = [
     ("parallel citations are all listed in 'now' (at most 3)", check_parallel_numbers),
     ("cap, earlier and budget skips are not counted as work", check_skipped_not_counted),
     ("fast run through the API: all finished, old keys the same", check_fast_run_through_api),
+    ("error only when every citation failed; else done + problems", check_error_only_when_all_failed),
     ("a new job: every agent waiting", check_new_board_waits),
     ("detail cleaning: no links, emails, keys; short", check_detail_cleaning),
     ("no callback or a broken one: same results", check_no_callback_same_results),

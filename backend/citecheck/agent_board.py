@@ -11,7 +11,8 @@ when it polls GET /jobs/{id}:
 - It only REPORTS. It never changes a record or a result.
 - Citations run in threads, so every change happens under one lock.
 - States: waiting, working, done, skipped (no work for this agent in this run,
-  or its service is not there), error (at least one citation failed in it).
+  or its service is not there), error (EVERY citation it worked on failed, or
+  the job failed while it worked). "problems" counts the citations that failed.
 - Finder and Reporter run once per job, so their "done" and "total" are None.
 - Citations skipped on purpose (cap, budget, earlier) are not work for any agent.
 - Details are short and cleaned (clean_detail): only text from the user's draft
@@ -36,16 +37,28 @@ LINK = re.compile(r"\S*://\S*"                                    # http://..., 
                   r"|\bwww\.\S+"                                  # www.example.com
                   r"|\b[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}/\S*")    # doi.org/10.1/x (not 10.1/x)
 KEY_LIKE = re.compile(r"\b(?:gsk_|sk-)\S+"                        # common API key starts
-                      r"|\b[A-Za-z0-9_-]{32,}\b")                 # one very long "word"
+                      r"|[A-Za-z0-9_-]{32,}")                     # a very long run of letters
+
+
+def looks_like_doi(word: str) -> bool:
+    """A DOI starts with "10." and contains a "/" (for example 10.1038/nature14539)."""
+    word = word.lstrip("([{\"'")
+    return word.startswith("10.") and "/" in word
+
+
+def unsafe_word(word: str) -> bool:
+    """True for a word that may be a link, an email or a key. A DOI is kept, even
+    a long one (it is cut with the rest of the detail)."""
+    if looks_like_doi(word):
+        return False
+    return any(pattern.search(word) for pattern in (EMAIL, LINK, KEY_LIKE))
 
 
 def clean_detail(text) -> str:
-    """A detail that is safe to show: no links, emails or key-like text, one line,
+    """A detail that is safe to show: no links, emails or key-like words, one line,
     at most about 60 characters ("…" when cut). "" when nothing is left."""
-    text = str(text or "")
-    for pattern in (EMAIL, LINK, KEY_LIKE):
-        text = pattern.sub("", text)
-    text = " ".join(text.split())
+    words = str(text or "").split()
+    text = " ".join(word for word in words if not unsafe_word(word))
     if len(text) > MAX_DETAIL:
         text = text[:MAX_DETAIL - 1].rstrip() + "…"
     return text
@@ -99,8 +112,10 @@ class AgentBoard:
 
     def __init__(self):
         self._lock = threading.Lock()
+        # "worked" = citations this agent really ran for (a "pass" is not work);
+        # "errors" = how many of them failed in this agent.
         self._agents = {name: {"now": set(), "busy": False, "done": 0, "total": None,
-                               "errors": 0, "finished": False, "failed": False,
+                               "worked": 0, "errors": 0, "finished": False, "failed": False,
                                "unavailable": False, "detail": ""}
                         for name in AGENTS}
 
@@ -138,6 +153,8 @@ class AgentBoard:
                 else:
                     info["now"].discard(number)
                     info["done"] += 1
+                if event in ("end", "error"):
+                    info["worked"] += 1
                 if event == "error":
                     info["errors"] += 1
             if agent == "finder" and event == "end":
@@ -169,7 +186,10 @@ class AgentBoard:
         if info["total"] == 0:                    # no citation to work on
             return "done" if info["finished"] else "skipped"
         if info["done"] >= info["total"]:
-            return "error" if info["errors"] else "done"
+            # "error" only when EVERY citation it worked on failed; otherwise "done"
+            # (the failures are counted in "problems").
+            all_failed = info["worked"] > 0 and info["errors"] == info["worked"]
+            return "error" if all_failed else "done"
         return "waiting"                          # between citations
 
     def snapshot(self) -> dict:
@@ -179,5 +199,6 @@ class AgentBoard:
                            "now": sorted(info["now"]),
                            "done": None if name in ONCE_PER_JOB else info["done"],
                            "total": None if name in ONCE_PER_JOB else info["total"],
-                           "detail": info["detail"]}
+                           "detail": info["detail"],
+                           "problems": info["errors"]}   # citations that failed here
                     for name, info in self._agents.items()}

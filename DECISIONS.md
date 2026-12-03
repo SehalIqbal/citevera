@@ -1397,3 +1397,14 @@ and no PDF link, so the Retriever had no text and the Judge had to say "cannot t
    - Only fakes.services() reads it, so the real services are never slowed.
    - The app's fake services have no Critic, so the Critic shows "skipped" in fake mode.
 8. **Checks:** check_agents.py (9 checks, fake services), added to run_all_checks.py.
+
+## Agent panel (Part E), step 2B-1: two backend fixes (2026-12-04)
+1. **Error state:** an agent shows "error" only when EVERY citation it really worked on
+   failed (a "pass" is not work). Otherwise it shows "done", and the new field
+   "problems" counts the citations that failed in it (0 when none). A job that fails
+   while an agent works still shows "error" for that agent.
+2. **DOIs in details:** the cleaning now works word by word. A word that starts with
+   "10." and contains "/" (also inside brackets) is kept, even when it is long; the
+   detail is still cut to about 60 characters. Other key-like words are still removed.
+3. **Checks:** check_agents (a new check for "error" vs "done + problems", and long
+   DOI cases in the cleaning check).
