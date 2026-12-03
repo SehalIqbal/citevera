@@ -78,6 +78,12 @@ try {
   check('job finishes', status.status === 'done');
   check('progress done/total', status.progress.done === 5 && status.progress.total === 5);
   check('one event per citation', status.events.length === 5);
+  // Part E: the agent panel data comes through the same module, finished at the end.
+  const agentKeys = ['finder', 'matcher', 'retraction', 'retriever', 'judge', 'critic', 'reporter'];
+  check('agent panel data: 7 agents, none still working, Matcher 5 of 5',
+    Boolean(status.agents) && Object.keys(status.agents).join() === agentKeys.join()
+    && Object.values(status.agents).every((a) => a.state !== 'working' && a.now.length === 0)
+    && status.agents.matcher.done === 5 && status.agents.matcher.total === 5);
 
   const report = await getReport(job.job_id, BASE);
   check('report is marked as test mode', report.test_mode === true);

@@ -1408,3 +1408,39 @@ and no PDF link, so the Retriever had no text and the Judge had to say "cannot t
    detail is still cut to about 60 characters. Other key-like words are still removed.
 3. **Checks:** check_agents (a new check for "error" vs "done + problems", and long
    DOI cases in the cleaning check).
+
+## Agent panel (Part E), step 2B-2: the panel on the results page (2026-12-04)
+1. **Files:**
+   - Text rules in agents.js, so check_display.mjs can test them.
+   - AgentPanel.jsx is the panel; AgentStep.jsx is one agent with its tip;
+     AgentPanel.css holds their styles.
+   - CheckPage keeps status.agents from each poll, also after the run ends.
+2. **Layout:**
+   - A grid in CheckPage.css: the form at the top left, the panel on the right
+     (sticky), the results under the form.
+   - Below 900px: form, then panel, then results.
+   - The JSX moved into two wrapper divs, so most of CheckPage's diff is indentation
+     (git diff -w shows the real change).
+   - No "agents" from the server (an older server): no panel, one column as before.
+3. **Each agent:**
+   - An icon AND a word for the state; "done · N problem(s)" when problems > 0.
+   - The count ("5 of 15") and the citations it works on now.
+   - An "AI model" tag on Judge and Critic only. The Finder's tip says "AI model only
+     as a backup."
+4. **Tip:**
+   - A button per agent, so it opens on hover, keyboard focus and tap; Escape closes it
+     (also when opened by hover).
+   - role="tooltip" with aria-describedby.
+   - Left part: the fixed words. Right part: the backend detail, "No detail available"
+     when empty, and "Latest update: …" when several citations are active.
+5. **Motion:** the pulse runs only on "working" agents while the check runs. It is off
+   after the run, and off with prefers-reduced-motion.
+6. **Wording fixes:**
+   - whyLine drops a leading "skipped:" (the badge already says SKIPPED).
+   - The stop block says "Checked citation N ("…")." once, instead of a second
+     "Last checked" line, when only one citation was checked.
+7. **Checks:**
+   - 11 new checks in check_display.mjs.
+   - One in check_citecheck_api.mjs: the agents data comes through the service module,
+     with nothing left working at the end.
+   - Not tried in a real browser (no headless browser installed).

@@ -126,7 +126,9 @@ export function summarySentence(report) {
 
 // F3: the "Why: ..." line of a compact card (the backend's review reason).
 export function whyLine(item) {
-  const reason = (item.review_reason || '').trim();
+  // Part E wording fix: the card's badge already says SKIPPED, so a reason like
+  // "skipped: already checked ..." is shown without its "skipped:" start.
+  const reason = (item.review_reason || '').trim().replace(/^skipped:\s*/i, '');
   if (!reason) return '';
   const text = reason.charAt(0).toUpperCase() + reason.slice(1);
   return `Why: ${/[.!?]$/.test(text) ? text : `${text}.`}`;
@@ -158,8 +160,13 @@ export function stopSummaryLines(stop) {
       + '(already checked in an earlier run).';
   }
   const n = stop.checked_to;
+  // Part E wording fix: when only ONE citation was checked and it is also the
+  // last checked one, say it once: 'Checked citation 5 ("TEST five").'
+  const lastIsOnly = n > 0 && n === start && stop.last_checked
+    && stop.last_checked.number === n;
   let checked = 'No citations were checked.';
-  if (n > 0) checked = n === start ? `Checked citation ${n}.` : `Checked citations ${start} to ${n}.`;
+  if (lastIsOnly) checked = `Checked citation ${n} ("${stop.last_checked.start}").`;
+  else if (n > 0) checked = n === start ? `Checked citation ${n}.` : `Checked citations ${start} to ${n}.`;
   let notChecked = '';
   if (stop.skipped_count > 0 && !stop.one_block) {
     // A gap (parallel budget stop): list the numbers instead of a range.
@@ -173,7 +180,7 @@ export function stopSummaryLines(stop) {
   }
   const reasons = (stop.reasons || []).map((r) => SKIP_REASON_WORDS[r] || r);
   const reason = reasons.length > 0 ? `Reason: ${reasons.join(' and ')}.` : '';
-  const last = stop.last_checked
+  const last = stop.last_checked && !lastIsOnly
     ? `Last checked: citation ${stop.last_checked.number}, "${stop.last_checked.start}"`
     : '';
   return [earlier, `${checked}${notChecked}`, reason, last].filter(Boolean);

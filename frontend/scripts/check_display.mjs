@@ -7,6 +7,10 @@ import {
   budgetWarning, checkRestFrom, checkRestWarning, runCostLine, skippedText,
   stopSummaryLines, summarySentence, whyLine,
 } from '../src/components/citecheck/verdicts.js';
+import {
+  AGENTS, NO_DETAIL, STATE_ICONS, TIP_NOW, TIP_WHAT, activeText, agentInfo, countText, detailLine,
+  hasAgentPanel, panelTitle, stateWord,
+} from '../src/components/citecheck/agents.js';
 
 let failed = 0;
 function check(name, ok) {
@@ -160,5 +164,74 @@ check('summary sentence names the earlier skips apart',
     skipped: 2, skipped_earlier: 2 } })
   === '5 citations checked: 1 need attention, 2 look fine, 2 skipped (2 already checked in an earlier run).');
 
+
+// Part E, step 2B: the live agent panel (text rules in agents.js).
+const panelInfo = (fields) => agentInfo({ judge: fields }, 'judge');
+check('agent panel: a word and an icon for every state (never colour alone)',
+  ['waiting', 'working', 'done', 'skipped', 'error'].every((state) =>
+    stateWord(panelInfo({ state })) === state && STATE_ICONS[state])
+  && new Set(Object.values(STATE_ICONS)).size === 5);
+check('agent panel: "done · 1 problem", "done · 2 problems"; error stays "error"',
+  stateWord(panelInfo({ state: 'done', problems: 1 })) === 'done · 1 problem'
+  && stateWord(panelInfo({ state: 'done', problems: 2 })) === 'done · 2 problems'
+  && stateWord(panelInfo({ state: 'done', problems: 0 })) === 'done'
+  && stateWord(panelInfo({ state: 'error', problems: 3 })) === 'error');
+check('agent panel: the count "5 of 15"; none for Finder, Reporter or no total',
+  countText(panelInfo({ done: 5, total: 15 })) === '5 of 15'
+  && countText(agentInfo({ finder: { done: null, total: null } }, 'finder')) === ''
+  && countText(panelInfo({ done: 0, total: 0 })) === '');
+check('agent panel: "citation 6" and "citations 4, 5, 6"',
+  activeText(panelInfo({ now: [6] })) === 'citation 6'
+  && activeText(panelInfo({ now: [4, 5, 6] })) === 'citations 4, 5, 6'
+  && activeText(panelInfo({ now: [] })) === '');
+check('agent panel: "No detail available"; "Latest update" when several are active',
+  detailLine(panelInfo({ detail: '' })) === NO_DETAIL && NO_DETAIL === 'No detail available'
+  && detailLine(panelInfo({ detail: '  ' })) === 'No detail available'
+  && detailLine(panelInfo({ detail: 'TEST detail', now: [6] })) === 'TEST detail'
+  && detailLine(panelInfo({ detail: 'TEST detail', now: [4, 5] })) === 'Latest update: TEST detail');
+const whatOf = Object.fromEntries(AGENTS.map((a) => [a.key, a.what]));
+check('agent panel: the 7 agents in order, with the fixed tip texts',
+  AGENTS.map((a) => a.name).join('|')
+    === 'Finder|Matcher|Retraction checker|Retriever|Judge|Critic|Reporter'
+  && whatOf.finder === 'Reads your draft and finds every sentence that points to a source, '
+    + 'and the list of sources at the end.'
+  && whatOf.matcher === 'Takes each source from your list and looks for the real paper in '
+    + 'public libraries of research papers.'
+  && whatOf.retraction === 'Checks if the paper was officially withdrawn. Papers only posted '
+    + 'on arXiv cannot be checked this way.'
+  && whatOf.retriever === 'Gets the text of the paper and picks the few parts most related to '
+    + 'your sentence.'
+  && whatOf.judge === 'An AI model reads those parts and decides if the paper really says what '
+    + 'your sentence claims.'
+  && whatOf.critic === 'If the Judge is unsure, it asks for a second look at more parts of the paper.'
+  && whatOf.reporter === 'Collects all the answers and shows them on this page. These are hints '
+    + 'for a human to check, not a final judgement.'
+  && TIP_WHAT === 'What it does' && TIP_NOW === 'Right now, for your draft');
+check('agent panel: "AI model" tag only on Judge and Critic; Finder has the backup note',
+  AGENTS.filter((a) => a.model).map((a) => a.key).join(',') === 'judge,critic'
+  && AGENTS[0].note === 'AI model only as a backup.'
+  && AGENTS.slice(1).every((a) => !a.note));
+check('agent panel: hidden without "agents" (older server); missing agent = waiting',
+  !hasAgentPanel(undefined) && !hasAgentPanel(null) && !hasAgentPanel({})
+  && hasAgentPanel({ finder: { state: 'done' } })
+  && agentInfo({}, 'critic').state === 'waiting' && agentInfo(null, 'critic').detail === '');
+check('agent panel: the title says "being checked" while running',
+  panelTitle(true) === 'How your draft is being checked'
+  && panelTitle(false) === 'How your draft was checked');
+
+// Part E wording fixes.
+check('Why line on an earlier-skipped card says "skipped" once (the badge says it)',
+  whyLine({ review_reason: 'skipped: already checked in an earlier run' })
+    === 'Why: Already checked in an earlier run.');
+check('stop block: one checked citation that is also the last checked is said once',
+  stopSummaryLines({ started_at: 5, earlier_count: 4, checked_to: 5, skipped_from: null,
+    total: 5, skipped_count: 0, skipped_numbers: [], one_block: false, reasons: [],
+    last_checked: { number: 5, start: 'TEST five' } }).join('|')
+    === 'Citations 1 to 4 were skipped on purpose (already checked in an earlier run).'
+    + '|Checked citation 5 ("TEST five").'
+  && stopSummaryLines({ checked_to: 1, skipped_from: 2, total: 3, skipped_count: 2,
+    skipped_numbers: [], one_block: true, reasons: ['cap'],
+    last_checked: { number: 1, start: 'TEST one' } }).join('|')
+    === 'Checked citation 1 ("TEST one"). Not checked: 2 to 3 (2 citations).|Reason: per-run limit.');
 console.log(failed === 0 ? '\nALL PASSED' : `\n${failed} FAILED`);
 process.exit(failed === 0 ? 0 : 1);

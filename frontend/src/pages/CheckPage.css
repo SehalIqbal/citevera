@@ -141,3 +141,26 @@
 /* Part D: the "Check the rest" button and its short warning, inside the stop block. */
 .check-rest { margin-top: 8px; }
 .check-rest-warning { font-size: 0.875rem; margin-top: 4px; }
+
+/* Part E: the agent panel on the right of the form and results (one column
+   when there is no panel). The panel stays in view while the page scrolls. */
+.check-layout.has-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  grid-template-areas: "top panel" "main panel";
+  grid-template-rows: auto 1fr;      /* a tall panel stretches the results row, not the form row */
+  column-gap: 24px;
+  align-items: start;
+}
+.check-layout.has-panel .check-top { grid-area: top; }
+.check-layout.has-panel .agent-panel { grid-area: panel; position: sticky; top: 16px; }
+.check-layout.has-panel .check-main { grid-area: main; min-width: 0; }
+/* Small screens: form, then the panel, then everything else. */
+@media (max-width: 900px) {
+  .check-layout.has-panel {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "top" "panel" "main";
+    grid-template-rows: auto;
+  }
+  .check-layout.has-panel .agent-panel { position: static; margin-bottom: 16px; }
+}
