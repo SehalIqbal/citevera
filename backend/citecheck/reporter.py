@@ -204,6 +204,43 @@ def limit_message(records: list[CitationRecord]) -> str:
     return " ".join(parts)
 
 
+START_WORDS = 8   # Part C: how many words of the last checked sentence are shown
+
+
+def first_words(text: str, count: int = START_WORDS) -> str:
+    """The first words of a sentence, with "…" if it was cut."""
+    words = text.split()
+    return " ".join(words[:count]) + ("…" if len(words) > count else "")
+
+
+def stop_summary(records: list[CitationRecord]) -> dict | None:
+    """Part C: where the run stopped, for the block at the top of the results.
+    None when no citation was skipped by the per-run limit ("cap") or the
+    request budget ("budget"). Numbers are citation numbers (1 = first in the
+    draft), never page numbers."""
+    skipped = [n for n, record in enumerate(records, start=1)
+               if record.skip_reason in ("cap", "budget")]
+    if not skipped:
+        return None
+    first = skipped[0]
+    last_checked = first - 1                      # 0 = no citation was checked
+    return {
+        "checked_to": last_checked,
+        "skipped_from": first,
+        "total": len(records),
+        "skipped_count": len(skipped),
+        "skipped_numbers": skipped,
+        # True when the skipped ones are exactly first..total (the usual case).
+        # With parallel branches a budget stop can leave a gap: then the page
+        # lists the numbers instead of a range.
+        "one_block": skipped == list(range(first, len(records) + 1)),
+        "reasons": sorted({records[n - 1].skip_reason for n in skipped}),
+        "last_checked": None if last_checked == 0 else {
+            "number": last_checked,
+            "start": first_words(records[last_checked - 1].sentence)},
+    }
+
+
 def make_report(records: list[CitationRecord], requests_used: dict | None = None) -> dict:
     counts = {verdict: sum(r.verdict == verdict for r in records) for verdict in VERDICTS}
     counts["retracted"] = sum(r.retracted is True for r in records)
@@ -235,5 +272,6 @@ def make_report(records: list[CitationRecord], requests_used: dict | None = None
         "requests_used": requests_used or {},
         "message": "" if records else ZERO_CITATIONS,   # F2: why there is nothing to show
         "limit_message": limit_message(records),         # F2: over the per-run limit
+        "stop_summary": stop_summary(records),           # Part C: where the run stopped
         "items": items,
     }

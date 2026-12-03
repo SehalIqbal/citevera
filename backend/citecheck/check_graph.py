@@ -143,6 +143,11 @@ def check_citation_limit() -> None:
     assert report["limit_message"].startswith("Only the first 2 of 5 citations were checked")
     assert report["summary_counts"]["skipped"] == 3
     assert reporter.make_report(records[:2])["limit_message"] == ""
+    stop = report["stop_summary"]                            # Part C
+    assert stop["checked_to"] == 2 and stop["skipped_from"] == 3 and stop["total"] == 5
+    assert stop["skipped_count"] == 3 and stop["one_block"] and stop["reasons"] == ["cap"]
+    assert stop["last_checked"] == {"number": 2, "start": "TEST claim two [2]."}
+    assert reporter.make_report(records[:2])["stop_summary"] is None
 
 
 def check_budget_reached() -> None:
@@ -180,6 +185,9 @@ def check_budget_reached() -> None:
     report = reporter.make_report(records)
     assert "3 citations not checked: request budget reached" in report["limit_message"]
     assert [i["skip_reason"] for i in sorted(report["items"], key=lambda i: i["number"])] ==         ["", "", "budget", "budget", "budget"]
+    stop = report["stop_summary"]                            # Part C
+    assert stop["checked_to"] == 2 and stop["skipped_numbers"] == [3, 4, 5]
+    assert stop["reasons"] == ["budget"] and stop["one_block"]
 
 
 def check_normal_run_skips_nothing() -> None:
@@ -191,6 +199,24 @@ def check_normal_run_skips_nothing() -> None:
     assert all(r.status == "judged" and r.skip_reason == "" for r in records)
     report = reporter.make_report(records)
     assert report["limit_message"] == "" and report["summary_counts"]["skipped"] == 0
+    assert report["stop_summary"] is None                    # Part C: no block
+
+
+def check_stop_summary_edges() -> None:
+    """Part C: a gap in the skipped numbers (parallel budget stop), a stop before
+    the first citation, and the first 8 words of a long sentence."""
+    from citecheck import reporter
+    from citecheck.record import CitationRecord
+
+    def rec(sentence, skip=""):
+        return CitationRecord(sentence=sentence, reference_text="[1] T.", skip_reason=skip)
+    long = "TEST one two three four five six seven eight nine [1]."
+    gap = reporter.stop_summary([rec(long), rec("b", "budget"), rec("c"), rec("d", "budget")])
+    assert gap["checked_to"] == 1 and gap["skipped_numbers"] == [2, 4] and not gap["one_block"]
+    assert gap["last_checked"]["start"] == "TEST one two three four five six seven…"
+    none_checked = reporter.stop_summary([rec("a", "budget"), rec("b", "cap")])
+    assert none_checked["checked_to"] == 0 and none_checked["last_checked"] is None
+    assert none_checked["reasons"] == ["budget", "cap"]
 
 
 CHECKS = [
@@ -203,6 +229,7 @@ CHECKS = [
     ("Part B: request budget reached: started = error, not started = SKIPPED",
      check_budget_reached),
     ("Part B: a normal run has no skipped citations", check_normal_run_skips_nothing),
+    ("Part C: stop summary with a gap, or before the first citation", check_stop_summary_edges),
 ]
 
 

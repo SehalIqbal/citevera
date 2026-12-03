@@ -80,6 +80,10 @@
   padding: 10px 12px;
   margin: 8px 0;
 }
+/* Part C: the "where we stopped" block uses the .notice look; less space between lines. */
+.stop-summary p { margin: 2px 0; }
+/* Part C: the run's requests and budget left: a small, quiet line (like .page-notice). */
+.run-cost { color: var(--secondary); font-size: 0.875rem; margin: 2px 0 8px; }
 .error-notice {
   background: #F8DEDB;                 /* the RETRACTED tint */
   border: 2px solid var(--red);

@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import HowToRead from '../components/citecheck/HowToRead';
 import ResultCard from '../components/citecheck/ResultCard';
+import StopSummary from '../components/citecheck/StopSummary';
 import SummaryPanel from '../components/citecheck/SummaryPanel';
-import { filterButtons, filterKey } from '../components/citecheck/verdicts';
+import {
+  budgetWarning, filterButtons, filterKey, runCostLine,
+} from '../components/citecheck/verdicts';
 import { BRAND } from '../brand';
 import { extractFileText, getJob, getReport, startTextJob, wait } from '../services/citecheck';
 import './CheckPage.css';
@@ -169,7 +172,14 @@ export default function CheckPage() {
               TEST MODE: these results come from FAKE services and are made up.
             </p>
           )}
-          {report.limit_message && <p className="notice" role="alert">{report.limit_message}</p>}
+          {/* Part C: the run's own requests and the budget left (numbers only). */}
+          {runCostLine(report) && <p className="run-cost">{runCostLine(report)}</p>}
+          {budgetWarning(report) && <p className="notice" role="alert">{budgetWarning(report)}</p>}
+          {/* Part C: the "where we stopped" block replaces the older one-line
+              limit message; reports without stop_summary still show that line. */}
+          {report.stop_summary
+            ? <StopSummary stop={report.stop_summary} />
+            : report.limit_message && <p className="notice" role="alert">{report.limit_message}</p>}
           {report.citations === 0 ? (
             <p className="notice" role="alert">{report.message}</p>
           ) : (

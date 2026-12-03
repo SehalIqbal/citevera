@@ -4,7 +4,7 @@
 import {
   HOW_TO_READ, LOW_CONFIDENCE_STAMP, NOT_CHECKED_ARXIV, NOT_CHECKED_NO_DOI, NOT_CHECKED_OTHER_DOI,
   STAMPS, filterButtons, filterKey, isLowConfidenceSupport, retractionText, stampOf,
-  summarySentence, whyLine,
+  budgetWarning, runCostLine, stopSummaryLines, summarySentence, whyLine,
 } from '../src/components/citecheck/verdicts.js';
 
 let failed = 0;
@@ -92,6 +92,37 @@ check('Why line from the review reason',
   && whyLine({ review_reason: 'The DOI in your reference belongs to a retracted paper. Please check that it is the paper you mean.' })
     === 'Why: The DOI in your reference belongs to a retracted paper. Please check that it is the paper you mean.'
   && whyLine({ review_reason: '' }) === '');
+
+// Long drafts, Part C: the "where we stopped" block (citation numbers, no pages).
+const capStop = { checked_to: 15, skipped_from: 16, total: 40, skipped_count: 25,
+  skipped_numbers: [], one_block: true, reasons: ['cap'],
+  last_checked: { number: 15, start: 'Large language models can memorise their training data…' } };
+check('stop block: range, reason (per-run limit), last checked',
+  stopSummaryLines(capStop).join('|') === 'Checked citations 1 to 15. Not checked: 16 to 40 '
+  + '(25 citations).|Reason: per-run limit.|Last checked: citation 15, '
+  + '"Large language models can memorise their training data…"');
+check('stop block: request budget reached, never the word daily',
+  stopSummaryLines({ ...capStop, reasons: ['budget'] })[1] === 'Reason: request budget reached.'
+  && !stopSummaryLines({ ...capStop, reasons: ['budget', 'cap'] }).join(' ').includes('daily'));
+check('stop block: a gap lists the numbers; nothing checked has no last line',
+  stopSummaryLines({ checked_to: 0, skipped_from: 1, total: 4, skipped_count: 2,
+    skipped_numbers: [1, 3], one_block: false, reasons: ['budget'], last_checked: null })
+    .join('|') === 'No citations were checked. Not checked: 2 citations (numbers 1, 3).'
+    + '|Reason: request budget reached.');
+check('stop block: no stop summary, no block', stopSummaryLines(null).length === 0);
+
+// Part C: the run's requests and the budget left, numbers only.
+const costReport = { requests_used: { groq: 12, external: 1 },
+  budget: { groq: { used: 1211, cap: 1300 }, external: { used: 1500, cap: 2000 } } };
+check('run cost line',
+  runCostLine(costReport) === 'This run used 12 AI requests and 1 lookup request. '
+  + 'Budget left: 89 AI, 500 lookup.');
+check('older report without the numbers: no line', runCostLine({ requests_used: {} }) === '');
+check('warning only when less than 10% is left',
+  budgetWarning(costReport) === 'Warning: the AI request budget is nearly used up (less than '
+  + '10% left). A long draft may stop early.'
+  && budgetWarning({ budget: { groq: { used: 100, cap: 1300 },
+    external: { used: 1500, cap: 2000 } } }) === '');
 
 console.log(failed === 0 ? '\nALL PASSED' : `\n${failed} FAILED`);
 process.exit(failed === 0 ? 0 : 1);

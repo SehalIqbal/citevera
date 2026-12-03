@@ -128,3 +128,70 @@ export function whyLine(item) {
   const text = reason.charAt(0).toUpperCase() + reason.slice(1);
   return `Why: ${/[.!?]$/.test(text) ? text : `${text}.`}`;
 }
+
+// Long drafts, Part C: the "where we stopped" block, from the backend's
+// report.stop_summary (null when nothing was skipped by the limit or the budget).
+// Citation numbers only: pasted text has no pages.
+export const SKIP_REASON_WORDS = {
+  cap: 'per-run limit',
+  budget: 'request budget reached',
+};
+
+function plural(count, word) {
+  return `${count} ${word}${count === 1 ? '' : 's'}`;
+}
+
+// The lines of the block: [range, reason, last checked] (empty strings are left out).
+export function stopSummaryLines(stop) {
+  if (!stop) return [];
+  const n = stop.checked_to;
+  let checked = 'No citations were checked.';
+  if (n === 1) checked = 'Checked citation 1.';
+  if (n > 1) checked = `Checked citations 1 to ${n}.`;
+  let notChecked;
+  if (!stop.one_block) {
+    // A gap (parallel budget stop): list the numbers instead of a range.
+    notChecked = `Not checked: ${plural(stop.skipped_count, 'citation')} `
+      + `(numbers ${stop.skipped_numbers.join(', ')}).`;
+  } else if (stop.skipped_count === 1) {
+    notChecked = `Not checked: citation ${stop.skipped_from} (1 citation).`;
+  } else {
+    notChecked = `Not checked: ${stop.skipped_from} to ${stop.total} `
+      + `(${stop.skipped_count} citations).`;
+  }
+  const reasons = (stop.reasons || []).map((r) => SKIP_REASON_WORDS[r] || r);
+  const last = stop.last_checked
+    ? `Last checked: citation ${stop.last_checked.number}, "${stop.last_checked.start}"`
+    : '';
+  return [`${checked} ${notChecked}`, `Reason: ${reasons.join(' and ')}.`, last]
+    .filter(Boolean);
+}
+
+// Part C: the run's own cost and the budget left, numbers only
+// (report.requests_used and report.budget). "" for older reports without them.
+const BUDGET_NAMES = { groq: 'AI', external: 'lookup' };
+
+function budgetLeft(budget, kind) {
+  return Math.max(0, budget[kind].cap - budget[kind].used);
+}
+
+export function runCostLine(report) {
+  const used = report.requests_used;
+  const budget = report.budget;
+  if (!used || !budget || !budget.groq || !budget.external) return '';
+  return `This run used ${plural(used.groq ?? 0, 'AI request')} and `
+    + `${plural(used.external ?? 0, 'lookup request')}. `
+    + `Budget left: ${budgetLeft(budget, 'groq')} AI, ${budgetLeft(budget, 'external')} lookup.`;
+}
+
+// A plain warning when less than 10% of a budget is left ("" otherwise).
+export function budgetWarning(report) {
+  const budget = report.budget;
+  if (!budget || !budget.groq || !budget.external) return '';
+  const low = ['groq', 'external']
+    .filter((kind) => budgetLeft(budget, kind) < 0.1 * budget[kind].cap)
+    .map((kind) => BUDGET_NAMES[kind]);
+  if (low.length === 0) return '';
+  return `Warning: the ${low.join(' and ')} request budget is nearly used up (less than 10% `
+    + 'left). A long draft may stop early.';
+}

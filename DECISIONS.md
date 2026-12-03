@@ -1276,3 +1276,32 @@ and no PDF link, so the Retriever had no text and the Judge had to say "cannot t
      and no service is called for them;
    - a normal run skips nothing;
    - the API report has the budget numbers.
+
+## Long drafts, Part C: "where the check stopped" and the run's cost (2026-12-03)
+1. **Backend:** reporter.stop_summary sends `stop_summary` in the report. It is null
+   when no citation was skipped by "cap" or "budget". It holds:
+   - the last checked number, the first skipped number, the total and the count;
+   - the skipped numbers and whether they form ONE block at the end;
+   - the reasons;
+   - the last checked citation (its number and its first 8 words).
+   It is backward compatible: a new key, and nothing else changed.
+2. **Page:** a block at the top of the results (StopSummary.jsx; words in verdicts.js):
+   - "Checked citations 1 to N. Not checked: N+1 to M (K citations)."
+   - "Reason: per-run limit." or "Reason: request budget reached." (from skip_reason)
+   - "Last checked: citation N, "first eight words…""
+   Citation numbers only, no page numbers. Table and fragment skips are not part of it:
+   those citations were processed.
+3. **A gap is possible:** with 3 branches in parallel, a budget stop can leave a gap.
+   The block then lists the numbers instead of a range, so it never claims a range
+   that is not true.
+4. **The block replaces the one-line limit_message** on the page. A report without
+   stop_summary still shows the old line. The SKIPPED cards and stamps are unchanged.
+5. **Cost line:** "This run used X AI requests and Y lookup requests. Budget left: Z AI,
+   W lookup.", from requests_used and budget. A plain warning appears when less than
+   10% of a budget is left.
+6. **Checks:**
+   - 4 additions in check_graph (cap, budget, normal run, and a gap or nothing-checked case);
+   - 7 in check_display.mjs.
+   - check_citecheck_api.mjs passed with the app running on fake services.
+7. **Known, not fixed:** `npx eslint src` reports 2 errors in old files that are not part
+   of this work (CritiquePanel.jsx, HistoryPage.jsx). The changed files lint clean.
