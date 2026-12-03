@@ -137,3 +137,7 @@
   .draft-actions { flex-direction: column; align-items: stretch; }
   .btn-primary { width: 100%; }
 }
+
+/* Part D: the "Check the rest" button and its short warning, inside the stop block. */
+.check-rest { margin-top: 8px; }
+.check-rest-warning { font-size: 0.875rem; margin-top: 4px; }

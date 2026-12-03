@@ -412,6 +412,22 @@ def check_report_not_checked() -> None:
     assert "TEST reason" in table["review_reason"]
 
 
+def check_start_from_request() -> None:
+    """Part D: a bad start_from is refused with a short message (never the draft);
+    a good one starts a job whose report marks the earlier citations."""
+    for bad in ("abc", 0, -1, 99, True, 2.5, "3x", ""):
+        status, answer = start({"text": FAKE_DRAFT, "start_from": bad})
+        assert status == 400, (bad, status, answer)
+        assert answer["detail"].startswith("start_from "), answer
+        assert "TEST" not in answer["detail"] and len(answer["detail"]) < 80, answer
+    status, answer = start({"text": FAKE_DRAFT, "start_from": "3"})
+    assert status == 200, answer
+    report = client().get(f"/api/citecheck/jobs/{answer['job_id']}/report").json()
+    skips = [i["skip_reason"] for i in sorted(report["items"], key=lambda i: i["number"])]
+    assert skips[:2] == ["earlier", "earlier"] and "earlier" not in skips[2:], skips
+    assert report["stop_summary"]["started_at"] == 3
+
+
 CHECKS = [
     ("text upload: job runs and gives a report", check_text_upload),
     ("U1: table text shown as not checked, with its reason", check_report_not_checked),
@@ -431,6 +447,8 @@ CHECKS = [
     ("multipart file upload (.txt, .docx) with the same limits", check_multipart_upload),
     ("CORS preflight: 200 for the 4 local dev origins, 400 for another", check_cors_only_local),
     ("CORS: the CITECHECK_ALLOWED_ORIGINS setting", check_cors_setting),
+    ("Part D: start_from is checked; a good one marks the earlier citations",
+     check_start_from_request),
 ]
 
 

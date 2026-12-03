@@ -116,9 +116,12 @@ export function summarySentence(report) {
   const counts = report.summary_counts || {};
   const total = report.citations ?? 0;
   const skipped = counts.skipped ?? 0;
+  // Part D: the ones skipped on purpose (earlier run) are named apart.
+  const earlier = counts.skipped_earlier ?? 0;
+  const earlierNote = earlier > 0 ? ` (${earlier} already checked in an earlier run)` : '';
   return `${total} citation${total === 1 ? '' : 's'} checked: `
     + `${counts.need_attention ?? 0} need attention, ${counts.look_fine ?? 0} look fine`
-    + `${skipped > 0 ? `, ${skipped} skipped` : ''}.`;
+    + `${skipped > 0 ? `, ${skipped} skipped${earlierNote}` : ''}.`;
 }
 
 // F3: the "Why: ..." line of a compact card (the backend's review reason).
@@ -141,30 +144,62 @@ function plural(count, word) {
   return `${count} ${word}${count === 1 ? '' : 's'}`;
 }
 
-// The lines of the block: [range, reason, last checked] (empty strings are left out).
+// The lines of the block: [earlier, range, reason, last checked] (empty ones are
+// left out). Part D: "started_at" is the first citation this run checked (1 when
+// "start from" was not used; older reports do not have it).
 export function stopSummaryLines(stop) {
   if (!stop) return [];
+  const start = stop.started_at ?? 1;
+  let earlier = '';
+  if (start === 2) {
+    earlier = 'Citation 1 was skipped on purpose (already checked in an earlier run).';
+  } else if (start > 2) {
+    earlier = `Citations 1 to ${start - 1} were skipped on purpose `
+      + '(already checked in an earlier run).';
+  }
   const n = stop.checked_to;
   let checked = 'No citations were checked.';
-  if (n === 1) checked = 'Checked citation 1.';
-  if (n > 1) checked = `Checked citations 1 to ${n}.`;
-  let notChecked;
-  if (!stop.one_block) {
+  if (n > 0) checked = n === start ? `Checked citation ${n}.` : `Checked citations ${start} to ${n}.`;
+  let notChecked = '';
+  if (stop.skipped_count > 0 && !stop.one_block) {
     // A gap (parallel budget stop): list the numbers instead of a range.
-    notChecked = `Not checked: ${plural(stop.skipped_count, 'citation')} `
+    notChecked = ` Not checked: ${plural(stop.skipped_count, 'citation')} `
       + `(numbers ${stop.skipped_numbers.join(', ')}).`;
   } else if (stop.skipped_count === 1) {
-    notChecked = `Not checked: citation ${stop.skipped_from} (1 citation).`;
-  } else {
-    notChecked = `Not checked: ${stop.skipped_from} to ${stop.total} `
+    notChecked = ` Not checked: citation ${stop.skipped_from} (1 citation).`;
+  } else if (stop.skipped_count > 1) {
+    notChecked = ` Not checked: ${stop.skipped_from} to ${stop.total} `
       + `(${stop.skipped_count} citations).`;
   }
   const reasons = (stop.reasons || []).map((r) => SKIP_REASON_WORDS[r] || r);
+  const reason = reasons.length > 0 ? `Reason: ${reasons.join(' and ')}.` : '';
   const last = stop.last_checked
     ? `Last checked: citation ${stop.last_checked.number}, "${stop.last_checked.start}"`
     : '';
-  return [`${checked} ${notChecked}`, `Reason: ${reasons.join(' and ')}.`, last]
-    .filter(Boolean);
+  return [earlier, `${checked}${notChecked}`, reason, last].filter(Boolean);
+}
+
+// Part D: the citation the "Check the rest" button starts from, or null when
+// nothing was cut at the end (by the per-run limit or the request budget).
+export function checkRestFrom(stop) {
+  return stop && stop.skipped_count > 0 ? stop.skipped_from : null;
+}
+
+export function checkRestWarning(from) {
+  return `Starts at citation ${from}. Citations before it will show as skipped in the new `
+    + 'results, so keep the earlier results page or a screenshot.';
+}
+
+// The text after "Skipped:" on a SKIPPED card. Part D: "earlier" skips have their
+// own words (not the table text, not "request budget reached").
+export function skippedText(item) {
+  const reason = item.not_checkable_reason || '';
+  if (item.skip_reason === 'earlier') return 'already checked in an earlier run.';
+  // Over the per-run limit or the request budget (older reports: no skip_reason).
+  if (item.skip_reason || reason.startsWith('over the limit')) {
+    return `${reason}. It was not checked at all.`;
+  }
+  return `this looks like table or figure text, not a sentence${reason ? ` (${reason})` : ''}.`;
 }
 
 // Part C: the run's own cost and the budget left, numbers only

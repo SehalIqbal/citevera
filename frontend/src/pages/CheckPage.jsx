@@ -31,6 +31,10 @@ export default function CheckPage() {
   const [report, setReport] = useState(null);
   const [filter, setFilter] = useState('all');
   const [shown, setShown] = useState(PAGE_SIZE);
+  // Part D: the exact text of the last run, for "Check the rest" (never read again
+  // from the box, so citation numbers cannot shift if the box was changed).
+  const [runText, setRunText] = useState('');
+  const busy = useRef(false);      // true while a check runs: blocks a double click
   const stopped = useRef(false);   // set when the page is left, so polling stops
   const fileInput = useRef(null);  // the hidden file input behind the upload button
 
@@ -70,23 +74,39 @@ export default function CheckPage() {
     setFilter('all');
     setShown(PAGE_SIZE);
     setPhase('idle');
+    setRunText('');
   }
 
   async function start(event) {
     event.preventDefault();
+    if (busy.current) return;       // a check is already running
     if (!text.trim()) {
       setError('Please paste a draft or choose a .txt or .docx file.');
       return;
     }
+    setReport(null);                // a new draft: the old results go at once
+    setRunText(text);
+    await runCheck(text);
+  }
+
+  // Part D: "Check the rest": the SAME text as the last run, from citation "from".
+  // The old results stay on screen (button shows "Checking…") until the new ones come.
+  async function checkRest(from) {
+    await runCheck(runText, from);
+  }
+
+  // One check (the whole draft, or Part D: from a citation on).
+  async function runCheck(draft, startFrom) {
+    if (busy.current) return;       // a second click while a check runs does nothing
+    busy.current = true;
     setError('');
-    setReport(null);
     setEvents([]);
     setProgress({ done: 0, total: null });
     setFilter('all');
     setShown(PAGE_SIZE);
     setPhase('running');
     try {
-      const job = await startTextJob(text);   // what is in the box (a file's text too)
+      const job = await startTextJob(draft, undefined, startFrom);
       // Poll the job until it is done or failed.
       while (!stopped.current) {
         const status = await getJob(job.job_id);
@@ -98,10 +118,14 @@ export default function CheckPage() {
       }
       if (stopped.current) return;
       setReport(await getReport(job.job_id));
+      setFilter('all');
+      setShown(PAGE_SIZE);
       setPhase('done');
     } catch (problem) {
       setError(problem.message);   // short messages only, never a traceback
       setPhase('failed');
+    } finally {
+      busy.current = false;
     }
   }
 
@@ -178,7 +202,8 @@ export default function CheckPage() {
           {/* Part C: the "where we stopped" block replaces the older one-line
               limit message; reports without stop_summary still show that line. */}
           {report.stop_summary
-            ? <StopSummary stop={report.stop_summary} />
+            ? <StopSummary stop={report.stop_summary} running={running}
+                onCheckRest={checkRest} />
             : report.limit_message && <p className="notice" role="alert">{report.limit_message}</p>}
           {report.citations === 0 ? (
             <p className="notice" role="alert">{report.message}</p>

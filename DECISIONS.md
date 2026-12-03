@@ -1305,3 +1305,52 @@ and no PDF link, so the Retriever had no text and the Judge had to say "cannot t
    - check_citecheck_api.mjs passed with the app running on fake services.
 7. **Known, not fixed:** `npx eslint src` reports 2 errors in old files that are not part
    of this work (CritiquePanel.jsx, HistoryPage.jsx). The changed files lint clean.
+
+## Long drafts, Part D: "start from citation N" (2026-12-03)
+1. **Why not a plain "run again":** the Judge has no cache, so re-checking the earlier
+   citations would cost Groq calls again. This was approved by the user. No Judge
+   cache was added.
+2. **Request:** an optional `start_from` in POST /jobs (JSON).
+   - Missing means 1, the same as before.
+   - api.checked_start refuses a value that is not a whole number, is below 1, or is
+     more than the citations found, with a short 400 message (never the draft).
+   - The count is the rules-only Finder count, so no request is made. The file upload
+     route has no start_from.
+3. **Pipeline (graph.find_node):** citations before the start get skip_reason
+   "earlier", the verdict "not checked" and the reason "already checked in an earlier
+   run". check_node runs NO step for them: no lookup and no model call. Their numbers
+   stay as in the draft. The per-run cap counts only the citations from the start on.
+   The budget stop is the same as in Part B.
+4. **Report:**
+   - stop_summary has `started_at` (1 when not used) and `earlier_count`;
+   - `skipped_from` is null when nothing was cut at the end;
+   - "earlier" skips are never in skipped_numbers;
+   - summary_counts keeps them in "skipped" and also gives `skipped_earlier`, so the
+     summary sentence names them apart;
+   - review_reason is "skipped: already checked in an earlier run" with order 7, so
+     they are listed last;
+   - limit_message counts from the start ("Only citations S to E of M ...").
+5. **Page:**
+   - The block starts with "Citations 1 to N-1 were skipped on purpose (already
+     checked in an earlier run).", then what this run checked and did not check.
+   - When citations were cut at the end (cap or budget), it has a "Check the rest (from
+     citation N+1)" button with the warning text.
+   - The button uses the stored text of the last run (runText), never the box, so the
+     numbers cannot shift.
+   - It is disabled while a check runs and shows "Checking…". A ref (busy) also blocks
+     a second start before React updates.
+   - The old results stay on screen until the new ones arrive. A normal "Check
+     citations" still clears them at once.
+   - "Earlier" cards say "Skipped: already checked in an earlier run." The words are
+     in verdicts.js (skippedText).
+6. **Finder LLM backup (not changed, needs the user's decision):** graph.find_node calls
+   finder.find_citations on the WHOLE draft. For author-year drafts, finder.py (around
+   line 406) calls use_backup once for each citation the rules cannot read, including
+   ones before start_from. That is 1 Groq call each, 2 when the plain-text fallback is
+   used. Numbered drafts make 0 calls. The skip is applied after the Finder, so the
+   numbering stays the same as in the earlier run.
+7. **Checks** (fake services):
+   - check_graph: start_from 3; start_from with the cap; start_from 1 is the same as none;
+     start_from with the budget stop;
+   - check_api: bad values refused with a short message, and a good value works;
+   - 7 checks in check_display.mjs.

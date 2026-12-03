@@ -38,6 +38,8 @@ MAX_CITATIONS_SETTING = "CITECHECK_MAX_CITATIONS"
 # this setting can still be set LOWER for a run.
 DEFAULT_MAX_CITATIONS = 100
 BUDGET_REASON = "request budget reached"
+# Part D: citations before "start from" are skipped on purpose.
+EARLIER_REASON = "already checked in an earlier run"
 
 
 def max_citations() -> int:
@@ -56,6 +58,17 @@ def apply_limit(records: list[CitationRecord], limit: int) -> None:
         record.not_checkable_reason = f"over the limit of {limit} per run"
         record.notes.append(f"not checked: over the limit of {limit} citations per run "
                             f"(setting {MAX_CITATIONS_SETTING})")
+
+
+def skip_earlier(records: list[CitationRecord]) -> None:
+    """Part D: citations BEFORE the chosen start. No step runs for them and they
+    keep their numbers (citation 16 is still 16)."""
+    for record in records:
+        record.skip_reason = "earlier"
+        record.checkable = False
+        record.not_checkable_reason = EARLIER_REASON
+        record.notes.append(f"not checked: {EARLIER_REASON} (this run started at a "
+                            "later citation)")
 
 
 def skip_for_budget(record: CitationRecord, kind: str) -> None:
@@ -82,6 +95,7 @@ class PipelineState(TypedDict):
     draft: str
     services: dict
     records: list
+    start_from: int          # Part D: 1 = the first citation (the default)
     # Each branch adds (index, record); operator.add joins the lists.
     done: Annotated[list, operator.add]
     rechecked: Annotated[list, operator.add]
@@ -91,11 +105,15 @@ def find_node(state: PipelineState) -> dict:
     # The LLM backup reads only citations the rules cannot read (fakes leave it out).
     records = finder.find_citations(state["draft"], backup=state["services"].get("backup"))
     logger.info("found %d citations to check", len(records))
+    # Part D: skip the citations before the start; the limit counts only the rest.
+    start = state.get("start_from", 1)
+    skip_earlier(records[:start - 1])
+    rest = records[start - 1:]
     limit = max_citations()
-    if len(records) > limit:
-        logger.warning("%d citations: only the first %d are checked (%s)",
-                       len(records), limit, MAX_CITATIONS_SETTING)
-        apply_limit(records, limit)
+    if len(rest) > limit:
+        logger.warning("%d citations from the start: only the first %d are checked (%s)",
+                       len(rest), limit, MAX_CITATIONS_SETTING)
+        apply_limit(rest, limit)
     return {"records": records}
 
 
@@ -112,11 +130,13 @@ def check_node(branch: dict) -> dict:
     record: CitationRecord = branch["record"]
     services = branch["services"]
     steps = ["match", "retraction", "retrieve", "judge"]
+    # Already skipped (over the limit, or Part D: before the start): no step at all.
+    skipped = record.over_limit or record.skip_reason == "earlier"
     used_up = ""
-    if not record.over_limit and "budget_used_up" in services:
+    if not skipped and "budget_used_up" in services:
         used_up = services["budget_used_up"]()   # "" while both budgets have room
-    if record.over_limit:
-        steps = []        # F2: over the per-run limit: nothing is looked up at all
+    if skipped:
+        steps = []        # nothing is looked up at all
     elif used_up:
         # Part B, THE LINE: the budget is used up before this citation STARTS, so
         # it is skipped. A citation that already started keeps its NOT RUN error.
@@ -200,9 +220,10 @@ def build_graph():
 
 
 def run_pipeline(draft_text: str, services: dict | None = None,
-                 max_parallel: int = MAX_PARALLEL) -> list[CitationRecord]:
-    """Check every citation in a draft and return the records."""
+                 max_parallel: int = MAX_PARALLEL, start_from: int = 1) -> list[CitationRecord]:
+    """Check every citation in a draft and return the records. Part D: with
+    start_from N, citations 1 to N-1 are skipped ("already checked in an earlier run")."""
     state = {"draft": draft_text, "services": services or DEFAULT_SERVICES,
-             "records": [], "done": [], "rechecked": []}
+             "records": [], "start_from": start_from, "done": [], "rechecked": []}
     result = build_graph().invoke(state, config={"max_concurrency": max_parallel})
     return result["records"]

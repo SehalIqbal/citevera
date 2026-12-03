@@ -69,11 +69,13 @@ async function call(path, options = {}, base = API_BASE) {
 }
 
 // Start a check from pasted text. Returns { job_id, status }.
-export function startTextJob(text, base) {
+// Part D: "startFrom" (optional) skips citations 1 to startFrom-1.
+export function startTextJob(text, base, startFrom) {
+  const body = startFrom ? { text, start_from: startFrom } : { text };
   return call('/api/citecheck/jobs', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text }),
+    body: JSON.stringify(body),
   }, base);
 }
 

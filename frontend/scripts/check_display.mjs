@@ -4,7 +4,8 @@
 import {
   HOW_TO_READ, LOW_CONFIDENCE_STAMP, NOT_CHECKED_ARXIV, NOT_CHECKED_NO_DOI, NOT_CHECKED_OTHER_DOI,
   STAMPS, filterButtons, filterKey, isLowConfidenceSupport, retractionText, stampOf,
-  budgetWarning, runCostLine, stopSummaryLines, summarySentence, whyLine,
+  budgetWarning, checkRestFrom, checkRestWarning, runCostLine, skippedText,
+  stopSummaryLines, summarySentence, whyLine,
 } from '../src/components/citecheck/verdicts.js';
 
 let failed = 0;
@@ -123,6 +124,41 @@ check('warning only when less than 10% is left',
   + '10% left). A long draft may stop early.'
   && budgetWarning({ budget: { groq: { used: 100, cap: 1300 },
     external: { used: 1500, cap: 2000 } } }) === '');
+
+// Long drafts, Part D: "start from citation N".
+const restStop = { started_at: 16, earlier_count: 15, checked_to: 30, skipped_from: 31,
+  total: 40, skipped_count: 10, skipped_numbers: [], one_block: true, reasons: ['cap'],
+  last_checked: { number: 30, start: 'TEST sentence thirty…' } };
+check('earlier skips: their own line first, then what this run checked',
+  stopSummaryLines(restStop).join('|') === 'Citations 1 to 15 were skipped on purpose '
+  + '(already checked in an earlier run).|Checked citations 16 to 30. Not checked: 31 to 40 '
+  + '(10 citations).|Reason: per-run limit.|Last checked: citation 30, "TEST sentence thirty…"');
+check('earlier skips only: no "not checked", no reason, no button',
+  stopSummaryLines({ started_at: 2, earlier_count: 1, checked_to: 5, skipped_from: null,
+    total: 5, skipped_count: 0, skipped_numbers: [], one_block: false, reasons: [],
+    last_checked: { number: 5, start: 'TEST five' } }).join('|')
+    === 'Citation 1 was skipped on purpose (already checked in an earlier run).'
+    + '|Checked citations 2 to 5.|Last checked: citation 5, "TEST five"'
+  && checkRestFrom({ skipped_count: 0, skipped_from: null }) === null);
+check('Check the rest starts at the first citation cut at the end',
+  checkRestFrom(restStop) === 31 && checkRestFrom(null) === null);
+check('the warning next to the button',
+  checkRestWarning(31) === 'Starts at citation 31. Citations before it will show as skipped '
+  + 'in the new results, so keep the earlier results page or a screenshot.');
+check('earlier card: own words, not the table text, not the budget words',
+  skippedText({ skip_reason: 'earlier', not_checkable_reason: 'already checked in an earlier run' })
+    === 'already checked in an earlier run.');
+check('cap, budget and table cards keep their words',
+  skippedText({ skip_reason: 'budget', not_checkable_reason: 'request budget reached' })
+    === 'request budget reached. It was not checked at all.'
+  && skippedText({ not_checkable_reason: 'over the limit of 30 per run' })
+    === 'over the limit of 30 per run. It was not checked at all.'
+  && skippedText({ not_checkable_reason: 'TEST reason' })
+    === 'this looks like table or figure text, not a sentence (TEST reason).');
+check('summary sentence names the earlier skips apart',
+  summarySentence({ citations: 5, summary_counts: { need_attention: 1, look_fine: 2,
+    skipped: 2, skipped_earlier: 2 } })
+  === '5 citations checked: 1 need attention, 2 look fine, 2 skipped (2 already checked in an earlier run).');
 
 console.log(failed === 0 ? '\nALL PASSED' : `\n${failed} FAILED`);
 process.exit(failed === 0 ? 0 : 1);

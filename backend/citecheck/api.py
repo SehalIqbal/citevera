@@ -3,6 +3,7 @@ The citation-check API (build step 11), a separate FastAPI router.
 
   POST /api/citecheck/jobs               start a check; returns a job id
        body (JSON): {"text": "..."}  or  {"filename": "draft.docx", "file_base64": "..."}
+                    optional "start_from": N (Part D: skip citations 1 to N-1)
   POST /api/citecheck/jobs/upload        the same, as a normal file upload (field "file")
   POST /api/citecheck/extract            only read a .txt/.docx file and return its text
   GET  /api/citecheck/jobs/{job_id}      status and progress (poll this)
@@ -18,6 +19,7 @@ import io
 import threading
 import time
 import uuid
+from typing import Any
 
 from fastapi import APIRouter, BackgroundTasks, File, HTTPException, UploadFile
 from pydantic import BaseModel
@@ -43,6 +45,9 @@ class JobRequest(BaseModel):
     text: str | None = None
     filename: str | None = None
     file_base64: str | None = None
+    # Part D: start at this citation (1 = the first). Any type here, so that a bad
+    # value gets OUR short message from checked_start (not a long validation error).
+    start_from: Any = None
 
 
 def text_from_file(filename: str, data: bytes) -> str:
@@ -82,17 +87,34 @@ def draft_text(request: JobRequest) -> str:
     return checked_text(request.text or "")
 
 
-def run_counting_tokens(text: str, services: dict) -> tuple[list, int]:
+def checked_start(value: Any, text: str) -> int:
+    """Part D: the start citation from the request, or an HTTP error with a short
+    message (the draft is never put in the message). Missing = 1."""
+    if value is None:
+        return 1
+    if isinstance(value, bool) or not str(value).strip().isdigit():
+        raise HTTPException(400, "start_from must be a whole number, 1 or more")
+    number = int(str(value).strip())
+    if number < 1:
+        raise HTTPException(400, "start_from must be a whole number, 1 or more")
+    found = len(finder.find_citations(text))     # rules only: no request, no model call
+    if number > found:
+        raise HTTPException(400, f"start_from is more than the number of citations "
+                                 f"found ({found})")
+    return number
+
+
+def run_counting_tokens(text: str, services: dict, start_from: int = 1) -> tuple[list, int]:
     """Run the pipeline and add up the model tokens that the model itself reports
     (LangChain's usage callback). 0 when nothing was reported (for example fakes)."""
     from langchain_core.callbacks import get_usage_metadata_callback
     with get_usage_metadata_callback() as usage:
-        records = graph.run_pipeline(text, services)
+        records = graph.run_pipeline(text, services, start_from=start_from)
     tokens = sum(counts.get("total_tokens", 0) for counts in usage.usage_metadata.values())
     return records, tokens
 
 
-def run_job(job_id: str, text: str) -> None:
+def run_job(job_id: str, text: str, start_from: int = 1) -> None:
     """Run the pipeline for one job. Never raises: a failure is stored in the job."""
     job = _jobs[job_id]
     with _run_lock:
@@ -109,7 +131,7 @@ def run_job(job_id: str, text: str) -> None:
                 job["events"].append({"citation": index + 1,
                                       "verdict": record.verdict, "status": record.status})
             services["progress"] = progress
-            records, tokens = run_counting_tokens(text, services)
+            records, tokens = run_counting_tokens(text, services, start_from)
             after = budget.summary()
             used = {"groq": after["groq"] - before["groq"],
                     "external": after["external"] - before["external"]}
@@ -134,7 +156,8 @@ def run_job(job_id: str, text: str) -> None:
 @router.post("/jobs")
 def start_job(request: JobRequest, background: BackgroundTasks) -> dict:
     """Start a check from JSON: pasted text, or a base64 file."""
-    return new_job(draft_text(request), background)
+    text = draft_text(request)
+    return new_job(text, background, checked_start(request.start_from, text))
 
 
 @router.post("/jobs/upload")
@@ -186,7 +209,7 @@ def extract_text(file: UploadFile = File(...)) -> dict:
     return {"filename": file.filename, "text": text}
 
 
-def new_job(text: str, background: BackgroundTasks) -> dict:
+def new_job(text: str, background: BackgroundTasks, start_from: int = 1) -> dict:
     job_id = uuid.uuid4().hex
     with _jobs_lock:
         if len(_jobs) >= MAX_JOBS:   # forget the oldest finished job
@@ -196,7 +219,7 @@ def new_job(text: str, background: BackgroundTasks) -> dict:
             del _jobs[finished[0]]
         _jobs[job_id] = {"status": "queued", "progress": {"done": 0, "total": None},
                          "events": [], "report": None, "error": ""}
-    background.add_task(run_job, job_id, text)
+    background.add_task(run_job, job_id, text, start_from)
     return {"job_id": job_id, "status": "queued"}
 
 

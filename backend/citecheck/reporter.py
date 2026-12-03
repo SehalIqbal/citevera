@@ -44,6 +44,9 @@ def review_reason(record: CitationRecord) -> tuple[int, str]:
         return 4, "the verdict has low confidence"
     if record.verdict == "cannot tell":
         return 5, "the available text does not settle it"
+    if record.skip_reason == "earlier":
+        # Part D: skipped on purpose; shown last, after everything this run checked.
+        return 7, f"skipped: {record.not_checkable_reason}"
     if record.verdict == NOT_CHECKED:
         return 5, f"not a checkable claim: {record.not_checkable_reason}"
     return 6, ""
@@ -184,6 +187,8 @@ def summary_counts(records: list[CitationRecord]) -> dict:
     counts["need_attention"] = sum(counts[name] for name in ATTENTION)
     counts["look_fine"] = counts["supported"]
     counts["skipped"] = counts[NOT_CHECKED]
+    # Part D: how many of the skipped ones were skipped on purpose (earlier run).
+    counts["skipped_earlier"] = sum(record.skip_reason == "earlier" for record in records)
     return counts
 
 
@@ -192,10 +197,14 @@ def limit_message(records: list[CitationRecord]) -> str:
     over = sum(record.over_limit for record in records)
     # Part B: citations skipped because the request budget was used up first.
     budget_skipped = sum(record.skip_reason == "budget" for record in records)
+    earlier = sum(record.skip_reason == "earlier" for record in records)   # Part D
     parts = []
     if over:
-        checked = len(records) - over
-        parts.append(f"Only the first {checked} of {len(records)} citations were checked: the "
+        checked = len(records) - over - earlier
+        first = earlier + 1
+        where = (f"the first {checked}" if earlier == 0
+                 else f"citations {first} to {first + checked - 1}")
+        parts.append(f"Only {where} of {len(records)} citations were checked: the "
                      f"limit is {checked} per run (setting CITECHECK_MAX_CITATIONS). The other "
                      f"{over} are marked SKIPPED.")
     if budget_skipped:
@@ -215,25 +224,33 @@ def first_words(text: str, count: int = START_WORDS) -> str:
 
 def stop_summary(records: list[CitationRecord]) -> dict | None:
     """Part C: where the run stopped, for the block at the top of the results.
-    None when no citation was skipped by the per-run limit ("cap") or the
-    request budget ("budget"). Numbers are citation numbers (1 = first in the
-    draft), never page numbers."""
+    None when nothing was skipped. Numbers are citation numbers (1 = first in the
+    draft), never page numbers.
+    Part D: citations skipped on purpose before the start ("earlier") are told
+    apart: "started_at" is the first citation this run checked, and only the
+    "cap" and "budget" skips count as "not checked" at the end."""
+    earlier = sum(record.skip_reason == "earlier" for record in records)
     skipped = [n for n, record in enumerate(records, start=1)
                if record.skip_reason in ("cap", "budget")]
-    if not skipped:
+    if not skipped and not earlier:
         return None
-    first = skipped[0]
-    last_checked = first - 1                      # 0 = no citation was checked
+    started_at = earlier + 1                      # the earlier ones are always 1..earlier
+    first = skipped[0] if skipped else None
+    last_checked = first - 1 if skipped else len(records)
+    if last_checked < started_at:
+        last_checked = 0                          # 0 = this run checked no citation
     return {
+        "started_at": started_at,                 # Part D: 1 when start_from was not used
+        "earlier_count": earlier,                 # Part D: skipped on purpose
         "checked_to": last_checked,
-        "skipped_from": first,
+        "skipped_from": first,                    # None when nothing was cut at the end
         "total": len(records),
         "skipped_count": len(skipped),
         "skipped_numbers": skipped,
         # True when the skipped ones are exactly first..total (the usual case).
         # With parallel branches a budget stop can leave a gap: then the page
         # lists the numbers instead of a range.
-        "one_block": skipped == list(range(first, len(records) + 1)),
+        "one_block": bool(skipped) and skipped == list(range(first, len(records) + 1)),
         "reasons": sorted({records[n - 1].skip_reason for n in skipped}),
         "last_checked": None if last_checked == 0 else {
             "number": last_checked,

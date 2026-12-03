@@ -219,6 +219,95 @@ def check_stop_summary_edges() -> None:
     assert none_checked["reasons"] == ["budget", "cap"]
 
 
+def counted_services(calls: dict) -> dict:
+    """Fake services that count every call of every step (Part D)."""
+    services = fake_services()
+    for step in ("match", "retrieve", "judge"):
+        def counted(record, step=step, real=services[step]):
+            calls.setdefault(step, []).append(record.sentence)
+            return real(record)
+        services[step] = counted
+    services["budget_used_up"] = lambda: ""
+    return services
+
+
+def check_start_from() -> None:
+    """Part D: start_from 3: citations 1 and 2 are "earlier" and reach NO service;
+    3 to 5 are checked; numbers stay as in the draft; the stop summary says so."""
+    from citecheck import reporter
+    calls = {}
+    records = graph.run_pipeline(FAKE_DRAFT, counted_services(calls), start_from=3)
+    assert [r.skip_reason for r in records] == ["earlier", "earlier", "", "", ""]
+    assert all(r.verdict == NOT_CHECKED and r.matched_paper is None and
+               r.not_checkable_reason == graph.EARLIER_REASON for r in records[:2])
+    assert all(r.status == "judged" for r in records[2:])
+    assert len(calls["match"]) == len(calls["judge"]) == 3, calls
+    assert not any("one" in c or "two" in c for c in calls["match"]), calls
+    report = reporter.make_report(records)
+    items = {i["number"]: i for i in report["items"]}
+    assert items[1]["skip_reason"] == "earlier" and items[5]["skip_reason"] == ""
+    assert items[1]["review_reason"] == "skipped: already checked in an earlier run"
+    assert report["summary_counts"]["skipped"] == 2
+    assert report["summary_counts"]["skipped_earlier"] == 2
+    stop = report["stop_summary"]
+    assert stop["started_at"] == 3 and stop["earlier_count"] == 2
+    assert stop["checked_to"] == 5 and stop["skipped_count"] == 0 and stop["skipped_from"] is None
+    assert stop["last_checked"]["number"] == 5
+    assert report["limit_message"] == ""
+
+
+def check_start_from_with_cap() -> None:
+    """Part D: cap 2 and start_from 3: only 3 and 4 are checked, 5 is "cap"."""
+    import os
+    from citecheck import reporter
+    calls = {}
+    old = os.environ.get(graph.MAX_CITATIONS_SETTING)
+    os.environ[graph.MAX_CITATIONS_SETTING] = "2"
+    try:
+        records = graph.run_pipeline(FAKE_DRAFT, counted_services(calls), start_from=3)
+    finally:
+        os.environ.pop(graph.MAX_CITATIONS_SETTING, None)
+        if old is not None:
+            os.environ[graph.MAX_CITATIONS_SETTING] = old
+    assert [r.skip_reason for r in records] == ["earlier", "earlier", "", "", "cap"]
+    assert len(calls["match"]) == 2, calls
+    report = reporter.make_report(records)
+    stop = report["stop_summary"]
+    assert (stop["started_at"], stop["checked_to"], stop["skipped_from"]) == (3, 4, 5)
+    assert stop["reasons"] == ["cap"] and stop["one_block"] and stop["skipped_count"] == 1
+    assert report["limit_message"].startswith("Only citations 3 to 4 of 5 citations were checked")
+
+
+def check_start_from_one_is_unchanged() -> None:
+    """Part D: start_from 1 gives the same result as no start_from."""
+    from citecheck import reporter
+    plain = graph.run_pipeline(FAKE_DRAFT, counted_services({}))
+    one = graph.run_pipeline(FAKE_DRAFT, counted_services({}), start_from=1)
+    assert [r.model_dump() for r in plain] == [r.model_dump() for r in one]
+    assert reporter.make_report(one)["stop_summary"] is None
+
+
+def check_start_from_and_budget() -> None:
+    """Part D with Part B: start_from 2, and the budget is used up after citation 3
+    was judged: 1 is "earlier", 2-3 checked, 4-5 "budget"."""
+    from citecheck import reporter
+    state = {"used_up": "", "judged": 0}
+    services = fake_services()
+    real_judge = services["judge"]
+
+    def judge(record):
+        state["judged"] += 1
+        if state["judged"] == 2:
+            state["used_up"] = "external"
+        return real_judge(record)
+    services.update({"judge": judge, "budget_used_up": lambda: state["used_up"]})
+    records = graph.run_pipeline(FAKE_DRAFT, services, max_parallel=1, start_from=2)
+    assert [r.skip_reason for r in records] == ["earlier", "", "", "budget", "budget"],         [r.skip_reason for r in records]
+    stop = reporter.make_report(records)["stop_summary"]
+    assert (stop["started_at"], stop["checked_to"], stop["skipped_from"]) == (2, 3, 4)
+    assert stop["reasons"] == ["budget"]
+
+
 CHECKS = [
     ("graph runs with all services faked, order kept", check_all_fake),
     ("an error in one citation does not stop the others", check_one_error_does_not_stop_others),
@@ -230,6 +319,10 @@ CHECKS = [
      check_budget_reached),
     ("Part B: a normal run has no skipped citations", check_normal_run_skips_nothing),
     ("Part C: stop summary with a gap, or before the first citation", check_stop_summary_edges),
+    ("Part D: start_from 3: 1-2 earlier (no service), 3-5 checked", check_start_from),
+    ("Part D: start_from 3 with cap 2: 3-4 checked, 5 cap", check_start_from_with_cap),
+    ("Part D: start_from 1 is the same as none", check_start_from_one_is_unchanged),
+    ("Part D: start_from with the budget stop (Part B)", check_start_from_and_budget),
 ]
 
 
