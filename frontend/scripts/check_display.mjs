@@ -2,7 +2,7 @@
 // (no browser, no server). Run from frontend/:
 //   node scripts/check_display.mjs
 import {
-  HOW_TO_READ, LOW_CONFIDENCE_STAMP, NOT_CHECKED_ARXIV, NOT_CHECKED_NO_DOI, NOT_CHECKED_OTHER_DOI,
+  HOW_TO_READ, HOW_TO_READ_TITLE, LOW_CONFIDENCE_NOTE, LOW_CONFIDENCE_STAMP, lowConfidenceNote, NOT_CHECKED_ARXIV, NOT_CHECKED_NO_DOI, NOT_CHECKED_OTHER_DOI,
   STAMPS, filterButtons, filterKey, isLowConfidenceSupport, retractionText, stampOf,
   budgetWarning, checkRestFrom, checkRestWarning, runCostLine, skippedText,
   stopSummaryLines, summarySentence, whyLine,
@@ -11,6 +11,10 @@ import {
   AGENTS, NO_DETAIL, STATE_ICONS, TIP_NOW, TIP_WHAT, activeText, agentInfo, countText, detailLine,
   hasAgentPanel, panelTitle, stateWord,
 } from '../src/components/citecheck/agents.js';
+import {
+  PLAIN_ARXIV, PLAIN_NO_DOI, PLAIN_NOT_CLOSE, PLAIN_QUOTE_DROPPED_LESS_SURE, PLAIN_SECOND_LOOK,
+  PLAIN_YEAR, plainNote, plainNotes, showConfidence, technicalLines,
+} from '../src/components/citecheck/plainNotes.js';
 
 let failed = 0;
 function check(name, ok) {
@@ -23,7 +27,7 @@ const paper = { title: 'TEST paper' };
 // F2 point 5: low confidence is display only; it stays a "supported" verdict.
 const low = { verdict: 'supported', confidence: 'low', retracted: false };
 check('low-confidence support gets its own stamp',
-  stampOf(low) === LOW_CONFIDENCE_STAMP && stampOf(low).label === 'SUPPORTED (LOW CONFIDENCE)');
+  stampOf(low) === LOW_CONFIDENCE_STAMP && stampOf(low).label === 'PROBABLY SUPPORTED');
 check('the data is not changed (verdict and confidence stay)',
   low.verdict === 'supported' && low.confidence === 'low');
 check('it is filtered under Needs a look, like the summary counts it (F5)',
@@ -56,10 +60,22 @@ check('not retracted / retracted / no paper', retractionText({ matched_paper: pa
   === 'Retraction: not retracted' && retractionText({ retracted: true }) === null
   && retractionText({ retracted: null }) === null);
 
-// F2 point 7: one line per stamp, six stamps.
-check('"How to read this" explains the six stamps',
-  HOW_TO_READ.length === 6 && ['SUPPORTED', 'NEEDS A LOOK', 'CONTRADICTED', 'RETRACTED',
-    'COULD NOT VERIFY', 'SKIPPED'].every((label) => HOW_TO_READ.some(([, l]) => l === label)));
+// Plain-words task (was F2 point 7, six stamps): "What the words mean", eight lines.
+check('"What the words mean": eight lines in this order, with the agreed meanings',
+  HOW_TO_READ_TITLE === 'What the words mean'
+  && HOW_TO_READ.map(([, l]) => l).join('|')
+    === 'SUPPORTED|PROBABLY SUPPORTED|NEEDS A LOOK|COULD NOT VERIFY|CONTRADICTED|RETRACTED|'
+    + 'SKIPPED|Retraction: not checked'
+  && HOW_TO_READ[2][2] === 'The paper is real and found, but our check could not settle it. '
+    + 'It does not mean the citation is wrong.'
+  && HOW_TO_READ[3][2] === 'We did not find the paper. It may still be real.'
+  && HOW_TO_READ[4][2] === 'The paper seems to say the opposite.'
+  && HOW_TO_READ[5][2] === 'The paper was withdrawn. Do not rely on it.'
+  && HOW_TO_READ[6][2] === 'Not checked: table text, or too many citations in one run.'
+  && HOW_TO_READ[7][2] === 'We have no retraction data for this paper. This is not the same as fine.');
+check('Why line: "the verdict has low confidence" -> "We could not fully confirm it."',
+  whyLine({ review_reason: 'the verdict has low confidence' }) === 'Why: We could not fully confirm it.'
+  && whyLine({ review_reason: 'the cited paper was retracted' }) === 'Why: The cited paper was retracted.');
 
 // F3: filters by badge kind (each card in exactly one), only those with a card.
 const cards = [
@@ -233,5 +249,84 @@ check('stop block: one checked citation that is also the last checked is said on
     skipped_numbers: [], one_block: true, reasons: ['cap'],
     last_checked: { number: 1, start: 'TEST one' } }).join('|')
     === 'Checked citation 1 ("TEST one"). Not checked: 2 to 3 (2 citations).|Reason: per-run limit.');
+
+// Plain-words task: notes in plain sentences (plainNotes.js); the originals stay
+// unchanged under "Technical details".
+check('plain: "kept the N best ..." -> what was read, without the numbers',
+  plainNote('kept the 5 best of 3 abstract and 12 full-text passages')
+    === "We read the abstract and the paper's text."
+  && plainNote('kept the 2 best of 4 abstract and 0 full-text passages') === 'We read the abstract.'
+  && !/\d/.test(plainNote('kept the 5 best of 3 abstract and 12 full-text passages')));
+check('plain: quote dropped + confidence lowered -> ONE line',
+  plainNotes(["the Judge's quote is not in the passages: quote dropped ('TEST quote')",
+    "'supported' without a quote: confidence lowered"]).join('|')
+    === PLAIN_QUOTE_DROPPED_LESS_SURE
+  && PLAIN_QUOTE_DROPPED_LESS_SURE === "The AI's quote could not be found in the paper's text, "
+    + 'so we removed it and are less sure.');
+check('plain: critic, same answer -> second look; changed answer -> from X to Y',
+  plainNote('critic: second round (low confidence) gave cannot tell without a real quote; '
+    + 'kept the first answer') === PLAIN_SECOND_LOOK
+  && PLAIN_SECOND_LOOK === 'We looked at more of the paper a second time.'
+  && plainNote('critic: second round (cannot tell, and unused passages exist) with 3 new '
+    + 'passages gave supported with a real quote (was cannot tell)')
+    === 'We looked at more of the paper a second time. The second look changed the answer '
+    + 'from needs a look to supported.'
+  && plainNote('critic: second round (low confidence) with 2 new passages gave supported with '
+    + 'a real quote (was supported)') === PLAIN_SECOND_LOOK);
+check('plain: arXiv DOI not in Crossref -> the preprint sentence (by the DOI)',
+  plainNote('retraction not checked: the DOI 10.48550/arxiv.1706.03762 is not registered with '
+    + 'Crossref (for example an arXiv DOI)') === PLAIN_ARXIV
+  && PLAIN_ARXIV === 'This is an arXiv preprint. Preprints have no retraction records, so '
+    + 'retraction was not checked. This does not mean it is fine or retracted.'
+  && plainNote('retraction not checked: the DOI 10.1234/test is not registered with Crossref '
+    + '(for example an arXiv DOI)') !== PLAIN_ARXIV);
+check('plain: no DOI -> "No DOI was found ..."',
+  plainNote('retraction not checked: the matched paper has no DOI') === PLAIN_NO_DOI
+  && PLAIN_NO_DOI === 'No DOI was found for this paper, so retraction was not checked.');
+check('plain: year differs -> please check it is the right paper',
+  plainNote('matched paper: year differs by more than one, or is unknown') === PLAIN_YEAR
+  && PLAIN_YEAR === 'The year of the paper we found differs from your reference. Please check '
+    + 'that it is the right paper.');
+check('plain: versions and published-version DOI notes -> technical details only',
+  plainNote('openalex has 2 versions of this paper; used the one that fits the reference best') === ''
+  && plainNote("retraction checked with the published version's DOI 10.1/x (found in Crossref "
+    + 'by title and first author)') === '');
+check('plain: a skipped source -> "One source (Semantic Scholar) was busy and skipped."',
+  plainNote('matcher: semanticscholar: NOT RUN (semanticscholar was stopped after repeated rate '
+    + 'limits)') === 'One source (Semantic Scholar) was busy and skipped.');
+check('plain: "best score 0.58, needed 0.8" -> a sentence without numbers',
+  plainNote("no paper in openalex, crossref matches well enough (best score 0.58, needed 0.8; "
+    + "searched for: 'TEST title')") === PLAIN_NOT_CLOSE
+  && PLAIN_NOT_CLOSE === 'The closest paper we found was not close enough to your reference, so '
+    + 'we did not use it. The paper may still be real.');
+check('plain: table reasons lose their counts (Why line and Skipped text)',
+  whyLine({ review_reason: 'not a checkable claim: 11 numbers (65% of the words), as in a table '
+    + 'of results' }) === 'Why: Not a checkable claim: mostly numbers, as in a table of results.'
+  && skippedText({ not_checkable_reason: '214 words, too long for one sentence (table or figure '
+    + 'text?)' }) === 'this looks like table or figure text, not a sentence (far too long for one '
+    + 'sentence; it may be table or figure text).');
+const unknown = 'TEST: a note the rules do not know (0.42)';
+check('plain: an unknown note gets no plain line, and stays unchanged in Technical details',
+  plainNote(unknown) === '' && plainNotes([unknown]).length === 0
+  && technicalLines({ notes: [unknown], rounds: 2 }).join('|') === `${unknown}|Judge rounds: 2`);
+check('plain: every original note is kept in Technical details, in order',
+  technicalLines({ notes: ['matched paper: year differs by more than one, or is unknown',
+    'kept the 5 best of 3 abstract and 12 full-text passages'] }).join('|')
+    === 'matched paper: year differs by more than one, or is unknown|kept the 5 best of 3 '
+    + 'abstract and 12 full-text passages');
+check('Confidence shown only on Supported and Contradicted cards',
+  showConfidence({ verdict: 'supported', confidence: 'high' })
+  && showConfidence({ verdict: 'contradicted', confidence: 'medium' })
+  && !showConfidence({ verdict: 'cannot tell', confidence: 'low' })
+  && !showConfidence({ verdict: 'supported', confidence: null }));
+check('low confidence: PROBABLY SUPPORTED and the agreed sentence (no quote)',
+  LOW_CONFIDENCE_NOTE === 'Probably supported. We could not show an exact quote, so please '
+    + 'read the paper.'
+  && lowConfidenceNote({ evidence_quote: '' }) === LOW_CONFIDENCE_NOTE
+  && lowConfidenceNote({ evidence_quote: 'TEST quote' }) !== LOW_CONFIDENCE_NOTE);
+check('the retraction line and the plain note are the same sentence (shown once)',
+  retractionText({ matched_paper: paper, retracted: null, notes: ['retraction not checked: the '
+    + 'DOI 10.48550/arxiv.0000.00003 is not registered with Crossref (for example an arXiv DOI) '
+    + '(TEST, fake service)'] }) === PLAIN_ARXIV);
 console.log(failed === 0 ? '\nALL PASSED' : `\n${failed} FAILED`);
 process.exit(failed === 0 ? 0 : 1);

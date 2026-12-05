@@ -1444,3 +1444,39 @@ and no PDF link, so the Retriever had no text and the Judge had to say "cannot t
    - One in check_citecheck_api.mjs: the agents data comes through the service module,
      with nothing left working at the end.
    - Not tried in a real browser (no headless browser installed).
+
+## Plain words on the result cards (2026-12-05)
+1. **Where:**
+   - The notes, the "Why" reasons and the skip reasons are written by the backend.
+   - The plain sentences are made in the frontend only (new file plainNotes.js, pure
+     functions), so no backend text, verdict, score or rule changed.
+2. **Card:**
+   - "Notes" shows one plain sentence per known note; the two Judge quote notes become
+     one line; a sentence is never shown twice (also not when it is already the
+     retraction line).
+   - EVERY original note stays, unchanged and in order, under a closed "Technical
+     details" section, with the number of Judge rounds (moved there from the card).
+   - A note the rules do not know gets no plain sentence; it is only in Technical
+     details.
+3. **No counts or scores in plain view:**
+   - "best score ..., needed ..." and the Finder's table counts ("N numbers (P% of
+     the words)", marks, brackets, words) are replaced by plain sentences in the notes,
+     the Why line and the Skipped text.
+   - The original text stays in Technical details.
+4. **arXiv vs other DOIs:** the backend writes "(for example an arXiv DOI)" for every
+   DOI that Crossref does not know. The arXiv preprint sentence is now used only when
+   the DOI itself is an arXiv DOI (10.48550/arxiv...); other DOIs get their own
+   sentence. The retraction line uses the same sentences.
+5. **Confidence:** shown only on Supported and Contradicted cards.
+6. **Low confidence:**
+   - The badge says PROBABLY SUPPORTED, with the agreed sentence.
+   - When the card does have a quote, "we could not show an exact quote" would be
+     wrong, so it says the AI was not fully sure instead.
+   - The filter is not changed (still under Needs a look).
+7. **"What the words mean"** (was "How to read this"): eight lines, in this order:
+   Supported, Probably supported, Needs a look, Could not verify, Contradicted, Retracted,
+   Skipped, Retraction "not checked".
+8. **Why line:** the backend reason "the verdict has low confidence" is shown as "We could
+   not fully confirm it." (frontend only; the backend text is unchanged).
+9. **Checks:** check_display.mjs (one check per rewrite; unknown notes unchanged under
+   Technical details); the two old checks for the old wording were updated.

@@ -164,3 +164,6 @@
   }
   .check-layout.has-panel .agent-panel { position: static; margin-bottom: 16px; }
 }
+
+/* Plain-words task: a line of "What the words mean" without a badge (plain words). */
+.how-to-read .how-to-read-term { min-width: 10.5em; font-weight: 700; text-align: center; }

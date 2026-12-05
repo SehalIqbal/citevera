@@ -1,6 +1,9 @@
 // The words and stamp styles on screen (docs/FRONTEND_DESIGN.md, "Stamp Desk").
 // The INTERNAL verdict values from the backend (for example "cannot tell") do not
 // change; only what the user reads does.
+import {
+  PLAIN_ARXIV, PLAIN_NO_DOI, PLAIN_OTHER_DOI, plainNote, plainReviewReason, plainSkipReason,
+} from './plainNotes.js';
 
 // Internal verdict value -> stamp word and style class.
 export const STAMPS = {
@@ -30,8 +33,17 @@ export const VERDICT_WORDS = {
 
 // F2 point 5: a "supported" verdict with LOW confidence. Display only: the verdict
 // and the confidence in the data stay as they are (it is still in the Supported filter).
-export const LOW_CONFIDENCE_STAMP = { label: 'SUPPORTED (LOW CONFIDENCE)', css: 'supported' };
-export const LOW_CONFIDENCE_NOTE = 'We could not fully confirm this: please read the paper.';
+// Plain-words task: the badge says PROBABLY SUPPORTED, and the card explains it.
+export const LOW_CONFIDENCE_STAMP = { label: 'PROBABLY SUPPORTED', css: 'supported' };
+export const LOW_CONFIDENCE_NOTE = 'Probably supported. We could not show an exact quote, so '
+  + 'please read the paper.';
+// When the card DOES have a quote, "could not show an exact quote" would be wrong.
+export const LOW_CONFIDENCE_WITH_QUOTE_NOTE = 'Probably supported. The AI was not fully sure, '
+  + 'so please read the paper.';
+
+export function lowConfidenceNote(item) {
+  return item.evidence_quote ? LOW_CONFIDENCE_WITH_QUOTE_NOTE : LOW_CONFIDENCE_NOTE;
+}
 
 export function isLowConfidenceSupport(item) {
   return item.verdict === 'supported' && item.confidence === 'low' && item.retracted !== true;
@@ -47,33 +59,39 @@ export function stampOf(item) {
 
 // F2 point 6: the retraction line in plain words. null = nothing to show here
 // (a retracted paper is shown in the note box; no matched paper = no line).
-export const NOT_CHECKED_ARXIV = 'Not checked: arXiv papers have no retraction data in our '
-  + 'source. This does not mean the paper is fine or retracted.';
-export const NOT_CHECKED_OTHER_DOI = 'Not checked: this DOI is not in our retraction source '
-  + '(Crossref). This does not mean the paper is fine or retracted.';
-export const NOT_CHECKED_NO_DOI = 'Not checked: the matched paper has no DOI, so it cannot be '
-  + 'looked up. This does not mean the paper is fine or retracted.';
+// Plain-words task: the same sentences as the plain notes (plainNotes.js), so the
+// card can show each one once.
+export const NOT_CHECKED_ARXIV = PLAIN_ARXIV;
+export const NOT_CHECKED_OTHER_DOI = PLAIN_OTHER_DOI;
+export const NOT_CHECKED_NO_DOI = PLAIN_NO_DOI;
+// The two retraction notes that have their own sentence. An arXiv preprint is told
+// apart by its DOI (10.48550/arxiv...), not by the words "for example an arXiv DOI",
+// which the backend writes for every DOI that Crossref does not know.
+const RETRACTION_NOTE = /^retraction not checked: (the doi \S+ is not registered with crossref|the matched paper has no doi)/i;
 
 export function retractionText(item) {
   if (item.retracted === true) return null;
   if (item.retracted === false) return 'Retraction: not retracted';
   if (!item.matched_paper) return null;
-  const notes = (item.notes || []).join(' | ').toLowerCase();
-  if (notes.includes('not registered with crossref')) {
-    return notes.includes('arxiv') ? NOT_CHECKED_ARXIV : NOT_CHECKED_OTHER_DOI;
-  }
-  if (notes.includes('the matched paper has no doi')) return NOT_CHECKED_NO_DOI;
-  return 'Retraction: not checked';
+  const note = (item.notes || []).find((n) => RETRACTION_NOTE.test(n));
+  return note ? plainNote(note) : 'Retraction: not checked';
 }
 
-// "How to read this", one plain line per badge (F3: simpler words).
+// Plain-words task: the "What the words mean" box (was "How to read this"), eight
+// lines: [badge style or "" for plain words, label, meaning].
+export const HOW_TO_READ_TITLE = 'What the words mean';
 export const HOW_TO_READ = [
   ['supported', 'SUPPORTED', 'The paper says what your sentence says.'],
-  ['look', 'NEEDS A LOOK', 'We could not tell. Please read the paper yourself.'],
+  ['supported', 'PROBABLY SUPPORTED', 'The paper seems to agree, but we could not show an '
+    + 'exact quote. Please read the paper.'],
+  ['look', 'NEEDS A LOOK', 'The paper is real and found, but our check could not settle it. '
+    + 'It does not mean the citation is wrong.'],
+  ['nomatch', 'COULD NOT VERIFY', 'We did not find the paper. It may still be real.'],
   ['contradicted', 'CONTRADICTED', 'The paper seems to say the opposite.'],
   ['retracted', 'RETRACTED', 'The paper was withdrawn. Do not rely on it.'],
-  ['nomatch', 'COULD NOT VERIFY', 'We could not find this paper. Check the reference.'],
-  ['skipped', 'SKIPPED', 'Not checked (table text, or too many citations in one run).'],
+  ['skipped', 'SKIPPED', 'Not checked: table text, or too many citations in one run.'],
+  ['', 'Retraction: not checked', 'We have no retraction data for this paper. This is not the '
+    + 'same as fine.'],
 ];
 
 // The filter buttons of the result list: [value, label]. F3: a card is in the
@@ -128,7 +146,10 @@ export function summarySentence(report) {
 export function whyLine(item) {
   // Part E wording fix: the card's badge already says SKIPPED, so a reason like
   // "skipped: already checked ..." is shown without its "skipped:" start.
-  const reason = (item.review_reason || '').trim().replace(/^skipped:\s*/i, '');
+  // Plain-words task: no Finder counts in the line (plainReviewReason).
+  let reason = plainReviewReason((item.review_reason || '').trim().replace(/^skipped:\s*/i, ''));
+  // Plain words for the backend's "the verdict has low confidence" (backend text unchanged).
+  if (/^the verdict has low confidence\.?$/i.test(reason)) reason = 'we could not fully confirm it';
   if (!reason) return '';
   const text = reason.charAt(0).toUpperCase() + reason.slice(1);
   return `Why: ${/[.!?]$/.test(text) ? text : `${text}.`}`;
@@ -206,7 +227,9 @@ export function skippedText(item) {
   if (item.skip_reason || reason.startsWith('over the limit')) {
     return `${reason}. It was not checked at all.`;
   }
-  return `this looks like table or figure text, not a sentence${reason ? ` (${reason})` : ''}.`;
+  // Plain-words task: the Finder's reason without its counts (plainSkipReason).
+  const plain = plainSkipReason(reason);
+  return `this looks like table or figure text, not a sentence${plain ? ` (${plain})` : ''}.`;
 }
 
 // Part C: the run's own cost and the budget left, numbers only

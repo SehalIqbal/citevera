@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import {
-  COULD_NOT_VERIFY_NOTE, LOW_CONFIDENCE_NOTE, VERDICT_WORDS, isLowConfidenceSupport,
+  COULD_NOT_VERIFY_NOTE, VERDICT_WORDS, isLowConfidenceSupport, lowConfidenceNote,
   retractionText, skippedText, stampOf, whyLine,
 } from './verdicts';
+import { plainNotes, showConfidence, technicalLines } from './plainNotes';
 import './ResultCard.css';
 
 // The Retraction Checker's note for a DOI that belongs to a retracted paper even
@@ -55,7 +56,7 @@ function Evidence({ item }) {
     lines.push(<p key="unverified">{COULD_NOT_VERIFY_NOTE}</p>);
   }
   if (isLowConfidenceSupport(item)) {
-    lines.push(<p key="low">{LOW_CONFIDENCE_NOTE}</p>);
+    lines.push(<p key="low">{lowConfidenceNote(item)}</p>);
   }
   if (item.evidence_quote) {
     lines.push(
@@ -75,6 +76,10 @@ export default function ResultCard({ item }) {
   const paper = item.matched_paper;
   const why = whyLine(item);
   const retraction = retractionText(item);
+  // Plain sentences for the notes (plainNotes.js); a sentence that is already the
+  // retraction line is not repeated. The original notes go under "Technical details".
+  const plain = plainNotes(item.notes).filter((line) => line !== retraction);
+  const technical = technicalLines(item);
   const detailsId = `details-${item.number}`;
   return (
     <article className="result-card">
@@ -108,17 +113,27 @@ export default function ResultCard({ item }) {
             <p><span className="detail-label">Reference</span>{item.reference_text || 'no reference entry found'}</p>
           )}
           {retraction && <p>{retraction}</p>}
-          <p className="detail-meta">
-            {item.retracted === true && item.verdict
-              ? `Support check: ${VERDICT_WORDS[item.verdict] || item.verdict} · ` : ''}
-            {item.confidence ? `Confidence: ${item.confidence} · ` : ''}
-            Rounds: {item.rounds}
-          </p>
-          {item.notes && item.notes.length > 0 && (
+          {/* Confidence only on Supported and Contradicted cards; the Judge rounds
+              moved to the technical details. */}
+          {((item.retracted === true && item.verdict) || showConfidence(item)) && (
+            <p className="detail-meta">
+              {[item.retracted === true && item.verdict
+                ? `Support check: ${VERDICT_WORDS[item.verdict] || item.verdict}` : '',
+              showConfidence(item) ? `Confidence: ${item.confidence}` : '']
+                .filter(Boolean).join(' · ')}
+            </p>
+          )}
+          {plain.length > 0 && (
             <>
               <span className="detail-label">Notes</span>
-              <ul className="card-notes">{item.notes.map((note, i) => <li key={i}>{note}</li>)}</ul>
+              <ul className="card-notes">{plain.map((line) => <li key={line}>{line}</li>)}</ul>
             </>
+          )}
+          {technical.length > 0 && (
+            <details className="card-technical">
+              <summary>Technical details</summary>
+              <ul className="card-notes">{technical.map((line, i) => <li key={i}>{line}</li>)}</ul>
+            </details>
           )}
         </div>
       )}

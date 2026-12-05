@@ -1,15 +1,16 @@
-import { HOW_TO_READ } from './verdicts';
+import { HOW_TO_READ, HOW_TO_READ_TITLE } from './verdicts';
 
-// "How to read this": a small box that opens and closes (a real <details>
-// element, so it works with the keyboard), one plain line per badge.
+// "What the words mean" (was "How to read this"): a small box that opens and
+// closes (a real <details> element, so it works with the keyboard), one plain
+// line per word. A line without a badge style shows its words in bold instead.
 export default function HowToRead() {
   return (
     <details className="how-to-read">
-      <summary>How to read this</summary>
+      <summary>{HOW_TO_READ_TITLE}</summary>
       <ul>
         {HOW_TO_READ.map(([css, label, text]) => (
           <li key={label}>
-            <span className={`badge badge-${css}`}>{label}</span>
+            <span className={css ? `badge badge-${css}` : 'how-to-read-term'}>{label}</span>
             <span>{text}</span>
           </li>
         ))}
