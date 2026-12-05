@@ -70,6 +70,75 @@ def check_guess_title() -> None:
     assert matcher.entry_year(ENTRY) == 2020
 
 
+# Step A: six real reference lines from a user's draft, used as TEST TEXT only
+# (no rule in matcher.py knows these words), with the expected titles.
+STEP_A_REAL = {
+    "[3] Wang, L., Ma, C., Feng, X., Zhang, Z., Yang, H., Zhang, J., Chen, Z., Tang, J., "
+    "Chen, X., Lin, Y., Zhao, W. X., Wei, Z., and Wen, J.-R. A Survey on Large Language Model "
+    "Based Autonomous Agents. Frontiers of Computer Science, 18(6), 186345, 2024. "
+    "arXiv:2308.11432.": "A Survey on Large Language Model Based Autonomous Agents",
+    "[12] Li, G., Hammoud, H. A. A. K., Itani, H., Khizbullin, D., and Ghanem, B. CAMEL: "
+    "Communicative Agents for \"Mind\" Exploration of Large Language Model Society. In Advances "
+    "in Neural Information Processing Systems 36 (NeurIPS), 2023. arXiv:2303.17760.":
+        "CAMEL: Communicative Agents for \"Mind\" Exploration of Large Language Model Society",
+    "[14] Jimenez, C. E., Yang, J., Wettig, A., Yao, S., Pei, K., Press, O., and Narasimhan, K. "
+    "SWE-bench: Can Language Models Resolve Real-World GitHub Issues? In International "
+    "Conference on Learning Representations (ICLR), 2024. arXiv:2310.06770.":
+        "SWE-bench: Can Language Models Resolve Real-World GitHub Issues?",
+    "[21] Russell, S. and Norvig, P. Artificial Intelligence: A Modern Approach, 4th edition. "
+    "Pearson, 2020.": "Artificial Intelligence: A Modern Approach, 4th edition",
+    "[22] Mialon, G., Fourrier, C., Swift, C., Wolf, T., LeCun, Y., and Scialom, T. GAIA: A "
+    "Benchmark for General AI Assistants. In International Conference on Learning "
+    "Representations (ICLR), 2024. arXiv:2311.12983.": "GAIA: A Benchmark for General AI Assistants",
+    "[24] Yao, S., Shinn, N., Razavi, P., and Narasimhan, K. tau-bench: A Benchmark for "
+    "Tool-Agent-User Interaction in Real-World Domains. arXiv preprint arXiv:2406.12045, 2024.":
+        "tau-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains",
+}
+# Made-up entries of the same shape with other words (TEST TEXT), so the rule is
+# not tuned to the six above: a small first letter, "A ...", an all-capital word
+# with "?", "&", a lowercase name particle ("L. v.") and "Authors: Title".
+STEP_A_MADE_UP = {
+    "Okafor, N., Brandt, K. L., and Petrova, M.-A. iFlow: Fast TEST Routing for Sparse "
+    "Networks. In Proceedings of the TEST Workshop, 2022.":
+        "iFlow: Fast TEST Routing for Sparse Networks",
+    "Haddad, R. and Lindqvist, E. A Field Guide to TEST Citation Tools. Journal of TEST "
+    "Studies, 12(3), 45-67, 2021.": "A Field Guide to TEST Citation Tools",
+    "Moreau, C., Sato, Y. T., & Werra, L. v. DELTA-Q: Can We Measure TEST Drift? arXiv "
+    "preprint arXiv:0000.00000, 2019.": "DELTA-Q: Can We Measure TEST Drift?",
+    "Moreau, C., Sato, Y. T., Werra, L. v.: DELTA-Q: Can We Measure TEST Drift? arXiv "
+    "preprint arXiv:0000.00000, 2019.": "DELTA-Q: Can We Measure TEST Drift?",
+}
+
+
+def check_title_after_author_list() -> None:
+    """Step A: the title starts right after the whole "Surname, Initials" list,
+    whatever its first word looks like. Real lines and made-up ones."""
+    for entry, expected in {**STEP_A_REAL, **STEP_A_MADE_UP}.items():
+        assert matcher.guess_title(entry) == expected, (entry[:60], matcher.guess_title(entry))
+    # Safety net: a piece that starts like a venue or an arXiv line is never the
+    # title; with no other piece, there is no guess (made-up TEST TEXT).
+    assert matcher.guess_title("Ann Example Writer. In Proceedings of the TEST Conference, "
+                               "2020.") == ""
+    assert matcher.guess_title("Ann Example Writer. arXiv preprint arXiv:0000.00000, 2020.") == ""
+    # Step A refinement (made-up TEST TEXT after a made-up author list):
+    authors = "Okafor, N., Brandt, K. L., and Petrova, M. "
+    # a. A title that starts with "In" is kept when it does not look like a venue.
+    assert matcher.guess_title(authors + "In Defense of TEST Methods. Journal of TEST, 12, "
+                               "2020.") == "In Defense of TEST Methods"
+    assert matcher.guess_title(authors + "In-Context TEST Learning. arXiv preprint "
+                               "arXiv:0000.00000, 2021.") == "In-Context TEST Learning"
+    # b. "In" + a venue word, or "In" + a year or an "(ABC)", is a venue: no guess.
+    assert matcher.guess_title(authors + "In Proceedings of the TEST Conference, 2020.") == ""
+    assert matcher.guess_title(authors + "In International TEST Conference on X (ABC), "
+                               "2024.") == ""
+    # c. KNOWN LIMIT: a title that starts like initials is read as more initials of
+    # the last author ("Petrova, M. A. I." is a valid name), so its first letters are
+    # lost. Before Step A the venue line was taken instead.
+    assert matcher.guess_title(authors + "A. I. in TEST Medicine. Journal of TEST, 3, "
+                               "2019.") == "in TEST Medicine"
+    assert matcher.guess_title(authors + "S. TEST Something. Journal of TEST, 3, 2019.") ==         "TEST Something"
+
+
 def check_guess_title_without_quotes() -> None:
     """U5: Springer, APA with a long author list, CEUR "A. Name, Title, in:", and the
     unquoted "and" style still right. TEST TEXT, made up."""
@@ -518,6 +587,8 @@ CHECKS = [
     ("cascade: DOI and title point to different papers", check_sources_disagree),
     ("saved real answers of each other source", check_saved_answers_per_source),
     ("a title with a glued word is tried again split", check_glued_title_variant),
+    ("Step A: title right after the whole author list (real and made-up lines)",
+     check_title_after_author_list),
     ("Semantic Scholar's place in the cascade (off by default; key or no key)",
      check_semantic_scholar_order),
     ("Semantic Scholar off: never asked, no note; on: its note as before",

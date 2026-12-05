@@ -1607,3 +1607,41 @@ text appears only as test text in the offline checks.
 - **Why:** budget skips were shown as "Not a checkable claim: request budget reached"
   and logged as "not checked: table or fragment", which blamed the user's text.
 - Real table text or a fragment keeps its own wording.
+
+## Step A: title guess after a "Surname, Initials" author list (2026-12-06)
+- **Problem:** for "Surname, A., ..., and Surname, K. Title. Venue, year." the old
+  pattern only accepted a title starting with a capital then a small letter or digit.
+  Titles starting with "A ...", an all-capital word or a small letter failed, and the
+  fallback then took the venue or the arXiv line as the title (5 of 6 lines in a
+  user's 24-reference draft).
+- **Change (matcher.py, general rules only):**
+  - AUTHOR_CHAIN: the authors are a chain of units "Surname, Initials" (initials like
+    "K.", "H. A. A. K.", "J.-R.", maybe a short lowercase particle "L. v."), joined by
+    ", ", ", and ", " and " or "&", maybe ending with "et al.". The title starts right
+    after the chain, with no rule about its first letter. The chain may end before a
+    space or ":", but never inside a name (before another initial or particle).
+    A "(2023)." right after the chain is skipped. The old pattern is kept as a backup.
+  - Safety net (looks_like_venue): a guessed piece that starts like a venue or an
+    arXiv line is not a title, and then there is NO guess (the piece after a venue is
+    a year, volume or ID, never the title). Always a venue: "in:", "In:",
+    "Proceedings", "Proc.", "arXiv", "CoRR", "Journal", "Transactions", "Advances in".
+    "In " counts as a venue only if a venue word follows (Proceedings, Advances,
+    International, Conference, Workshop, Annual, Symposium, ...) or the piece has a
+    four-digit year or an acronym in brackets such as "(ICLR)"; so "In Defense of ..."
+    and "In-Context ..." stay titles.
+  - Unchanged and still first: the quoted, Springer, name-list, APA and
+    year-in-brackets rules.
+- **Measured (benchmark/analysis/stepA_title_compare.py, guess_title only, no network):**
+  388 saved reference entries, 3 titles changed: 2 better (a long author list with
+  "Werra, L. v." in two formats: '' and "In: !” CoRR, vol" -> "Starcoder: may the source
+  be with you") and 1 venue line no longer searched ("In: CoRR, vol" -> no guess; the
+  real title is still not found there: a garbled "al, e." author list).
+- **Checks:** check_matcher "Step A" (the six real lines as test text, four made-up
+  lines of the same shape, two safety-net cases).
+- **Known limits:** a real title that starts with "Journal", "Proceedings" or "arXiv"
+  is dropped by the safety net (none in the 388 saved entries). A title that starts
+  like initials ("A. I. in ...", "S. Something") after "Surname, M." is read as more
+  initials of that author ("Petrova, M. A. I." is a valid name), so its first letters
+  are lost ("in TEST Medicine", similarity 0.89 to the full title). Not fixed: the text
+  alone cannot tell them apart; before Step A the venue line was taken instead.
+  The matches themselves were not re-run (titles only).

@@ -73,8 +73,41 @@ NAME_LIST_COMMA = re.compile(rf"^(?:{INITIALS_FIRST_NAME},\s*)+(?:et al\.,\s*)?"
                              rf"|[A-Z][a-z]+\s+[A-Z][\w'’-]+,)")
 # Where the title of such a reference ends: ", in:" or ", In " or a typical venue
 # word or a year after a comma ("..., Title, Proceedings of ...", "..., Title, 2019.").
-TITLE_END_COMMA = re.compile(rf",\s+(?:in:|In\s|Proceedings|Proc\.|arXiv|CoRR|Journal|"
-                             rf"Transactions|Advances in|{YEAR}\b)")
+VENUE_WORDS = r"in:|In\s|Proceedings|Proc\.|arXiv|CoRR|Journal|Transactions|Advances in"
+TITLE_END_COMMA = re.compile(rf",\s+(?:{VENUE_WORDS}|{YEAR}\b)")
+
+# Step A: the author list "Surname, A., Surname, B. C., and Surname, D.-E. Title".
+# One unit = a surname (one or two words, particles such as "van" allowed) and its
+# initials ("K.", "H. A. A. K.", "J.-R."), maybe with a short lowercase particle
+# ("Werra, L. v." for "von Werra"). Units are joined by ", ", ", and ", " and " or
+# "&"; "et al." may end the list. The list ends before a space or a ":". The title
+# starts right after it, whatever its first letter or word looks like ("A Survey",
+# "CAMEL", "tau-"); a "(2023)." right after the list is skipped.
+INITIALS = rf"{author_year._CAPITAL}\.(?:-{author_year._CAPITAL}\.)?"
+AUTHOR_UNIT = (rf"{author_year._PARTICLES}{author_year._CAPITAL}{author_year._REST}"
+               rf"(?:\s+{author_year._CAPITAL}{author_year._REST})?,\s+{INITIALS}(?:\s*{INITIALS})*"
+               r"(?:\s+[a-z]\.)?")
+AUTHOR_CHAIN = re.compile(rf"^{AUTHOR_UNIT}(?:(?:,\s+(?:and\s+|&\s+)?|\s+(?:and|&)\s+){AUTHOR_UNIT})*"
+                          rf"(?:,?\s+et al\.)?(?=:|\s(?!\s*(?:{INITIALS}|[a-z]\.)))")   # never inside a name
+# Step A safety net: a guessed title that starts like a venue or an arXiv line is
+# not a title. These starts are always a venue:
+VENUE_START = re.compile(r"^(?:in:|In:|Proceedings|Proc\.|arXiv|CoRR|Journal|Transactions|"
+                         r"Advances in)")
+# A start with "In " is a venue only if it also looks like one (so "In Defense of
+# ..." stays a title): a venue word follows, or there is a year or an "(ICLR)".
+IN_VENUE_WORD = re.compile(r"^In\s+(?:the\s+)?(?:Proceedings|Proc\.|arXiv|CoRR|Journal|"
+                           r"Transactions|Advances|International|Conference|Workshop|Annual|"
+                           r"Symposium)\b")
+YEAR_OR_ACRONYM = re.compile(rf"\b{YEAR}\b|\([A-Z][A-Za-z0-9&-]*[A-Z][A-Za-z0-9&-]*\)")
+
+
+def looks_like_venue(piece: str) -> bool:
+    """Step A: True if this piece is a venue or an arXiv line, not a title."""
+    if VENUE_START.match(piece):
+        return True
+    if piece.startswith("In "):
+        return bool(IN_VENUE_WORD.match(piece) or YEAR_OR_ACRONYM.search(piece))
+    return False
 
 
 # ---------------------------------------------------------------------------
@@ -144,15 +177,23 @@ def read_title(entry: str) -> str:
         if len(title.split()) >= 2:
             return title
     year_in_brackets = re.search(rf"\({YEAR}[a-z]?\)\.?\s*", entry[:300])
+    # Step A: the whole author chain first; the older pattern only if the chain does not fit.
+    authors = (AUTHOR_CHAIN.match(entry) or INITIALS_AUTHORS.match(entry)
+               if author_year.SURNAME_INITIAL.match(entry) else None)
     if year_in_brackets:                         # "Smith, A. (2020). Title. ..."
         rest = entry[year_in_brackets.end():]
-    elif author_year.SURNAME_INITIAL.match(entry) and INITIALS_AUTHORS.match(entry):
-        rest = entry[INITIALS_AUTHORS.match(entry).end():]   # "Bell, S., and Bala, K. Title"
+    elif authors:                                # "Bell, S., and Bala, K. Title"
+        rest = re.sub(rf"^:?\s*(?:\({YEAR}[a-z]?\)\.?\s*)?", "", entry[authors.end():])
     else:                                        # "Fabio Petroni, ... Miller. Title"
         pieces = PIECE_END.split(entry, maxsplit=1)
         rest = pieces[1] if len(pieces) == 2 else ""
     title = PIECE_END.split(rest.strip(), maxsplit=1)[0]
     title = re.sub(rf",\s*{YEAR}[a-z]?\.?$", "", title).strip(" .")
+    # Step A safety net: a piece that starts like a venue or an arXiv line is not
+    # the title. Then there is no guess (the piece after it is a year, a volume or
+    # an ID, never the title, so it is not tried).
+    if looks_like_venue(title):
+        return ""
     return title if len(title.split()) >= 2 else ""
 
 
