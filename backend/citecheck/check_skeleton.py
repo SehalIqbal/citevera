@@ -200,8 +200,12 @@ def check_placeholder_values() -> None:
     assert real_value("someone@example.org", email=True) == "someone@example.org"
     assert real_value("your_email_here@example.org", email=True) == ""
     assert real_value("not-an-email-address", email=True) == ""
-    # The cascade order and the header follow "real key present".
+    # The cascade order and the header follow "real key present" (with
+    # Semantic Scholar switched ON: it is off by default, fix batch 1).
+    import os
     old = sources.S2_KEY
+    old_setting = os.environ.get(sources.S2_SETTING)
+    os.environ[sources.S2_SETTING] = "1"
     try:
         sources.S2_KEY = real_value("your_semantic_scholar_api_key_here")
         assert [n for n, _ in sources.cascade()][-1] == "semanticscholar"
@@ -211,6 +215,66 @@ def check_placeholder_values() -> None:
         assert sources.s2_headers() == {"x-api-key": "TESTkeyAbCdEf0123456789"}
     finally:
         sources.S2_KEY = old
+        os.environ.pop(sources.S2_SETTING, None)
+        if old_setting is not None:
+            os.environ[sources.S2_SETTING] = old_setting
+
+
+class CollectLines(logging.Handler):
+    """Keeps the messages of one logger in a list (for the timing log checks)."""
+
+    def __init__(self):
+        super().__init__()
+        self.lines = []
+
+    def emit(self, record):
+        self.lines.append(record.getMessage())
+
+
+def collect_log(name: str, action) -> list[str]:
+    """Run action() and return the INFO (and higher) messages of the logger
+    `name`, without printing them. The logger's settings are put back after."""
+    log = logging.getLogger(name)
+    handler, old_level, old_propagate = CollectLines(), log.level, log.propagate
+    log.addHandler(handler)
+    log.setLevel("INFO")
+    log.propagate = False
+    try:
+        action()
+    finally:
+        log.removeHandler(handler)
+        log.setLevel(old_level)
+        log.propagate = old_propagate
+    return handler.lines
+
+
+def check_rate_limit_timing_log() -> None:
+    """Timing log: one line per Groq call with the number of 429 answers and the
+    seconds waited after them. The waits themselves are the same as before."""
+    lines = collect_log("citecheck.rate_limit", lambda: call_with_retry(lambda: "ok"))
+    assert lines == ["groq call: 0 answers 429, 0 s waited after them"], lines
+
+    calls, waits = [], []
+
+    def fails_twice():
+        calls.append(1)
+        if len(calls) == 1:
+            raise fake_429({"retry-after": "7"})
+        if len(calls) == 2:
+            raise fake_429({})   # no "retry-after": the default 20 s
+        return "ok"
+    lines = collect_log("citecheck.rate_limit",
+                        lambda: call_with_retry(fails_twice, sleep=waits.append))
+    assert waits == [7, 20], waits
+    assert lines[-1] == "groq call: 2 answers 429, 27 s waited after them", lines
+
+    def always_fails():
+        raise fake_429({})
+    waits.clear()
+    lines = collect_log("citecheck.rate_limit", lambda: expect_error(
+        RateLimitGiveUp, lambda: call_with_retry(always_fails, sleep=waits.append)))
+    assert waits == [20, 20, 20], waits
+    assert lines[-1] == "groq call: 4 answers 429, 60 s waited after them (gave up)", lines
 
 
 CHECKS = [
@@ -222,6 +286,7 @@ CHECKS = [
     ("logging works", check_logging),
     ("rate-limit helper retries, then stops", check_rate_limit),
     ("rate-limit wait is capped at 60 seconds", check_wait_cap),
+    ("timing log: per Groq call, 429 answers and seconds waited", check_rate_limit_timing_log),
     ("reset_run clears stopped services and sets new limits", check_reset_run),
     ("placeholder keys and emails count as 'no key'", check_placeholder_values),
 ]

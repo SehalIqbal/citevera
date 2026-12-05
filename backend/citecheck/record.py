@@ -10,6 +10,9 @@ from pydantic import BaseModel, ConfigDict, Field
 # The verdict for a "sentence" that the Finder marked as table text or a fragment
 # (U1): it is not a claim, so the Judge does not check it.
 NOT_CHECKED = "not checked: table or fragment"
+# Fix batch 1: the words for a citation skipped because the request budget was
+# used up (it keeps the NOT_CHECKED verdict; only the shown reason differs).
+BUDGET_SKIPPED = "not checked: the request budget was used up"
 
 # validate_assignment: also check values that are changed after creation.
 # extra="forbid": reject misspelled field names instead of ignoring them.

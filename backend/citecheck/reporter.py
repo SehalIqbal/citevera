@@ -10,7 +10,7 @@ The results are flags for a human to review, never an accusation.
 """
 import re
 
-from citecheck.record import NOT_CHECKED, CitationRecord
+from citecheck.record import BUDGET_SKIPPED, NOT_CHECKED, CitationRecord
 
 NOTICE = ("These results are automatic flags for a human to review. They are not a "
           "judgement about any author, and a flag can be wrong.")
@@ -47,6 +47,8 @@ def review_reason(record: CitationRecord) -> tuple[int, str]:
     if record.skip_reason == "earlier":
         # Part D: skipped on purpose; shown last, after everything this run checked.
         return 7, f"skipped: {record.not_checkable_reason}"
+    if record.skip_reason == "budget":
+        return 5, BUDGET_SKIPPED   # fix batch 1: not "not a checkable claim"
     if record.verdict == NOT_CHECKED:
         return 5, f"not a checkable claim: {record.not_checkable_reason}"
     return 6, ""

@@ -1,11 +1,14 @@
 """
-Several Groq keys, for EVALUATION runs only (benchmark/evaluate.py --multi-key).
+Several Groq keys (GROQ_API_KEY, GROQ_API_KEY_2, GROQ_API_KEY_3), used together.
 
 How it works:
-- It is ON only when the environment variable EVAL_MULTI_KEY is "1". The
-  evaluation script sets it; the live app never does, so the app keeps using
-  the single key GROQ_API_KEY exactly as before.
-- Each request goes to the next key in turn: key 1, 2, 3, 1, 2, 3 ...
+- ON when 2 or more real keys are set (the app and the evaluation), or when
+  EVAL_MULTI_KEY is "1". OFF with CITECHECK_SINGLE_KEY=1: then only
+  GROQ_API_KEY is used, exactly as before.
+- Each key has its OWN pause between its requests (KEY_PAUSE_SECONDS, the
+  same 10 seconds as the single-key pause in judge.py). A request takes the key
+  that is free soonest, so with 3 keys up to 3 requests can be sent at the same
+  time (one per key), and the load is spread: key 1, 2, 3, 1, 2, 3 ...
 - Every key gets the same model, prompt and settings; only the key differs.
 - A key that answers 429 (rate limit or daily limit) is skipped for as long
   as Groq asks (its "retry-after" wait), and the SAME request is sent again
@@ -13,9 +16,9 @@ How it works:
 - If every key answers 429, the error is passed on, and the normal rate-limit
   helper (call_with_retry) waits and tries again, as it always did.
 - Logs and the budget file name keys only as "key 1", "key 2", "key 3".
-Requests are sent one at a time (no threads).
 """
 import os
+import threading
 import time
 
 from langchain_core.callbacks import UsageMetadataCallbackHandler
@@ -24,16 +27,21 @@ from citecheck import budget
 from citecheck.log import get_logger
 from citecheck.rate_limit import wait_seconds
 
-FLAG = "EVAL_MULTI_KEY"
+FLAG = "EVAL_MULTI_KEY"                 # "1" = several keys (evaluation runs)
+SINGLE_FLAG = "CITECHECK_SINGLE_KEY"    # "1" = use only GROQ_API_KEY, as before
+KEY_PAUSE_SECONDS = 10   # per key; the same as judge.PAUSE_SECONDS (8K tokens per minute, not verified)
 logger = get_logger("groq_keys")
 
-# The clock; the check script replaces it, so that it does not really wait.
+# The clock and the wait; the check scripts replace them, so they do not really wait.
 NOW = time.monotonic
+SLEEP = time.sleep
 
 # Shared by every RotatingLLM, because judge.make_llm() builds a new one for
-# each decision. "turn" = which key in the list is next; "skip_until" =
-# {key number: time until which that key is skipped}.
-_state = {"turn": 0, "skip_until": {}}
+# each decision. "free_at" = {key number: time when that key may send again}
+# (its own pause); "skip_until" = {key number: time until which that key is
+# skipped after a 429}. Citations run in threads, so changes are made under a lock.
+_state = {"free_at": {}, "skip_until": {}}
+_keys_lock = threading.Lock()
 
 
 class AllKeysExhausted(Exception):
@@ -42,9 +50,18 @@ class AllKeysExhausted(Exception):
     status_code = 429
 
 
-def multi_key_on() -> bool:
-    """True only in evaluation runs that ask for several keys."""
-    return os.environ.get(FLAG) == "1"
+def multi_key_on(keys=None) -> bool:
+    """True when several keys should be used: EVAL_MULTI_KEY=1, or 2 or more real
+    keys are set and CITECHECK_SINGLE_KEY is not "1". ("keys" can be given in the
+    checks; otherwise the real (number, key) list is read from the settings.)"""
+    if os.environ.get(FLAG) == "1":
+        return True
+    if os.environ.get(SINGLE_FLAG) == "1":
+        return False
+    if keys is None:
+        from core.config import groq_key_list
+        keys = groq_key_list()
+    return len(keys) >= 2
 
 
 # U4a: the Judge's reasoning effort, as a PROCESS setting (an environment
@@ -65,9 +82,27 @@ def effort_options() -> dict:
 
 
 def reset() -> None:
-    """Start again with key 1 and no skipped keys (used by the checks)."""
-    _state["turn"] = 0
-    _state["skip_until"] = {}
+    """Start again: every key free, none skipped (used by the checks)."""
+    with _keys_lock:
+        _state["free_at"] = {}
+        _state["skip_until"] = {}
+
+
+def take_key(numbers: list[int], tried: set) -> tuple[int | None, float]:
+    """Choose the key for the next request: not tried yet in this request, not
+    skipped after a 429, and free soonest (the lowest number when several are
+    free). Reserve its next slot (its own pause). Returns (key number, time at
+    which it may send), or (None, 0) when no key is left."""
+    with _keys_lock:
+        now = NOW()
+        usable = [n for n in numbers
+                  if n not in tried and _state["skip_until"].get(n, 0) <= now]
+        if not usable:
+            return None, 0.0
+        number = min(usable, key=lambda n: (_state["free_at"].get(n, 0.0), n))
+        start = max(now, _state["free_at"].get(number, 0.0))
+        _state["free_at"][number] = start + KEY_PAUSE_SECONDS
+        return number, start
 
 
 def is_rate_limit(error: Exception) -> bool:
@@ -83,7 +118,11 @@ def tokens_used(handler: UsageMetadataCallbackHandler) -> int:
 
 class RotatingLLM:
     """Looks like a ChatGroq model to judge.py (it has invoke and
-    with_structured_output), but sends each request with the next key."""
+    with_structured_output), but sends each request with the key that is free
+    soonest. It keeps each key's own pause, so judge.one_call skips its single
+    shared pause for it (paces_itself)."""
+
+    paces_itself = True
 
     def __init__(self, models: list[tuple[int, object]]):
         self.models = models   # (key number, the same model built with that key)
@@ -94,28 +133,34 @@ class RotatingLLM:
                             for number, model in self.models])
 
     def invoke(self, prompt):
-        sent = 0            # requests sent by this invoke
+        models = dict(self.models)   # key number -> model
+        tried = set()                # keys tried by this request (each at most once)
         last_error = None
-        for _ in range(len(self.models)):          # look at each key at most once
-            position = _state["turn"] % len(self.models)
-            _state["turn"] = position + 1          # the next request starts at the next key
-            number, model = self.models[position]
-            if _state["skip_until"].get(number, 0) > NOW():
-                continue                           # this key is exhausted for now
-            if sent > 0:
+        while True:
+            number, start = take_key(list(models), tried)
+            if number is None:
+                break                              # no key left for this request
+            tried.add(number)
+            wait = max(0.0, start - NOW())
+            if wait > 0:
+                SLEEP(wait)   # this key's own pause; other keys can send meanwhile
+            # Logging only: one line per request, the key NUMBER (never the key)
+            # and how long this request waited for that key's own pause.
+            logger.info("groq request: key %d (waited %.1f s)", number, wait)
+            if len(tried) > 1:
                 # A retry on another key is a new request: count it in the
                 # overall budget too (judge.one_call counted the first one).
                 budget.spend("groq", "groq")
-            sent += 1
             budget.note_key(number, calls=1)
             handler = UsageMetadataCallbackHandler()   # counts this request's tokens
             try:
-                answer = model.invoke(prompt, config={"callbacks": [handler]})
+                answer = models[number].invoke(prompt, config={"callbacks": [handler]})
             except Exception as error:
                 if not is_rate_limit(error):
                     raise                          # other errors: passed on, as before
                 seconds = wait_seconds(error)
-                _state["skip_until"][number] = NOW() + seconds
+                with _keys_lock:
+                    _state["skip_until"][number] = NOW() + seconds
                 logger.warning("key %d hit a rate or daily limit (429): skipped for %g s, "
                                "trying the next key", number, seconds)
                 last_error = error
@@ -124,7 +169,8 @@ class RotatingLLM:
             return answer
         # Every key hit a limit. Forget the skips, so that after the normal
         # pause (call_with_retry) all keys are tried again.
-        _state["skip_until"] = {}
+        with _keys_lock:
+            _state["skip_until"] = {}
         logger.warning("all %d keys hit a limit: pausing as usual", len(self.models))
         if last_error is not None:
             raise last_error
@@ -149,5 +195,5 @@ def make_rotating_llm(keys=None, make_model=make_groq_model) -> RotatingLLM:
     from core.config import groq_key_list
     keys = groq_key_list() if keys is None else keys
     if not keys:
-        raise ValueError("EVAL_MULTI_KEY=1, but no Groq key is set in backend/.env")
+        raise ValueError("several Groq keys were asked for, but no Groq key is set in backend/.env")
     return RotatingLLM([(number, make_model(key)) for number, key in keys])

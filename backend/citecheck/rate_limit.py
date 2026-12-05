@@ -33,15 +33,19 @@ def call_with_retry(call, sleep=time.sleep):
     up to MAX_RETRIES times. Other errors are passed on unchanged.
     The check script passes a fake "sleep" so that it does not really wait."""
     retries = 0
+    waited = 0.0   # logging only: seconds slept after 429 answers in this call
     while True:
         try:
-            return call()
+            result = call()
         except Exception as error:
             # Groq's errors carry the HTTP status in "status_code".
             if getattr(error, "status_code", None) != 429:
                 raise
             if retries == MAX_RETRIES:
                 logger.error("rate limit (429): giving up after %d retries", MAX_RETRIES)
+                # Timing log: every answer was 429 (the first try and each retry).
+                logger.info("groq call: %d answers 429, %g s waited after them (gave up)",
+                            retries + 1, waited)
                 raise RateLimitGiveUp(
                     f"Groq still says 'too many requests' after {MAX_RETRIES} retries. "
                     "Wait a while and try again."
@@ -55,3 +59,8 @@ def call_with_retry(call, sleep=time.sleep):
             logger.warning("rate limit (429): waiting %g seconds, then retry %d of %d",
                            seconds, retries, MAX_RETRIES)
             sleep(seconds)
+            waited += seconds
+            continue
+        # Timing log: one line per call. Each retry followed one 429 answer.
+        logger.info("groq call: %d answers 429, %g s waited after them", retries, waited)
+        return result

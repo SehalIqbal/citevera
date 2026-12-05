@@ -78,8 +78,9 @@ def match(record):
         record.verdict = "could not verify"
         record.notes.append("TEST: no paper found (fake service)")
         if number_of(record) == "4":   # so the page can show a named source warning
-            record.notes.append("matcher: semanticscholar: NOT RUN (semanticscholar was "
-                                "stopped after repeated rate limits) (TEST, fake service)")
+            # Fix batch 1: a source that is ON (Semantic Scholar is off by default).
+            record.notes.append("matcher: crossref: rate limit, gave up after retries "
+                                "(TEST, fake service)")
         return record
     number = number_of(record)
     author, year = author_and_year(record.reference_text)

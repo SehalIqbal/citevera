@@ -206,11 +206,23 @@ SEMANTIC_SCHOLAR = ("semanticscholar", {"title": s2_title, "doi": s2_doi})
 ARXIV_SOURCE = ("arxiv", {"title": arxiv_title})
 
 
+# Fix batch 1: Semantic Scholar is OFF unless this setting is "1". Without a
+# key it was rate limited in almost every run, and its notes only added noise.
+S2_SETTING = "CITECHECK_USE_SEMANTIC_SCHOLAR"
+
+
+def semantic_scholar_on() -> bool:
+    """True only when CITECHECK_USE_SEMANTIC_SCHOLAR is "1" (read on every call)."""
+    return os.environ.get(S2_SETTING, "").strip() == "1"
+
+
 def cascade() -> list:
     """The order the Matcher asks the sources (it stops at the first match).
-    With a Semantic Scholar key: as in PROJECT_CONTEXT.md. Without one, the
-    shared keyless pool is often rate limited, so Semantic Scholar comes LAST:
-    it is asked only when the other three found nothing."""
+    Semantic Scholar OFF (the default): it is not in the list, so it is never
+    asked and gets no note. ON, with a key: as in PROJECT_CONTEXT.md. ON without
+    a key: the shared keyless pool is often rate limited, so it comes LAST."""
+    if not semantic_scholar_on():
+        return [OPENALEX, CROSSREF_SOURCE, ARXIV_SOURCE]
     if S2_KEY:
         return [OPENALEX, CROSSREF_SOURCE, SEMANTIC_SCHOLAR, ARXIV_SOURCE]
     return [OPENALEX, CROSSREF_SOURCE, ARXIV_SOURCE, SEMANTIC_SCHOLAR]

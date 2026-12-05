@@ -299,6 +299,9 @@ check('plain: "best score 0.58, needed 0.8" -> a sentence without numbers',
     + "searched for: 'TEST title')") === PLAIN_NOT_CLOSE
   && PLAIN_NOT_CLOSE === 'The closest paper we found was not close enough to your reference, so '
     + 'we did not use it. The paper may still be real.');
+check('fix batch 1: a budget skip says the budget was used up (not "not a checkable claim")',
+  whyLine({ skip_reason: 'budget', review_reason: 'not checked: the request budget was used up' })
+    === 'Why: Not checked: the request budget was used up.');
 check('plain: table reasons lose their counts (Why line and Skipped text)',
   whyLine({ review_reason: 'not a checkable claim: 11 numbers (65% of the words), as in a table '
     + 'of results' }) === 'Why: Not a checkable claim: mostly numbers, as in a table of results.'

@@ -192,6 +192,66 @@ def check_pdf_failure_and_size_limit() -> None:
     assert not retriever.readable("short")
 
 
+TIME = r"\d+\.\d s"   # a number of seconds in the timing line, e.g. "0.0 s"
+
+
+def check_timing_line() -> None:
+    """Timing log only: retrieve() keeps the seconds of each sub-step (fake
+    embedder, fake full text, no network), and the passages it chooses are
+    exactly those chosen without the timing code (choose_passages called alone)."""
+    import re
+    abstract = "A TEST abstract about models. It has two short sentences."
+    full = ["Self-attention replaces recurrence in our TEST model."] + FILLER
+    item = CitationRecord(sentence="Self-attention replaces recurrence [1].", reference_text="[1] T.",
+                          matched_paper=paper_with(abstract), status="matched")
+    item = retriever.retrieve(item, get_full_text=lambda p: (full, ""), embedder=flat_embedder)
+    line = retriever.timing_line()
+    count = len(retriever.cut_passages(abstract)) + len(full)
+    pattern = (f"^abstract {TIME}; full text {TIME}; {count} passages \\(cut {TIME}\\); "
+               f"embeddings for {count} passages {TIME} \\(no saved copy: computed now\\); "
+               f"ranking {TIME}$")
+    assert re.match(pattern, line), line
+    assert retriever.timing_line() == ""   # read once, then forgotten
+    # Same passages as without the timing code.
+    query = retriever.judge.claim_for(item)
+    chosen, rest, _ = retriever.choose_passages(query, retriever.cut_passages(abstract), full,
+                                                embedder=flat_embedder)
+    assert item.passages == chosen and item.extra_passages == rest
+    # Keyword-only ranking: no embeddings are computed, and the line says so.
+    item = CitationRecord(sentence="Self-attention replaces recurrence [1].", reference_text="[1] T.",
+                          matched_paper=paper_with(abstract), status="matched")
+    retriever.retrieve(item, get_full_text=lambda p: (full, ""), mode="keyword")
+    assert "; embeddings not used; ranking " in retriever.timing_line()
+
+
+def check_timing_full_text_source() -> None:
+    """Timing log only: the line says whether the full text came from the saved
+    text (cache) or was downloaded, with the PDF read time. Fakes, no network;
+    the cache files go to a temporary folder."""
+    import tempfile
+    text = "Self-attention replaces recurrence in this TEST model. " * 60   # readable
+    old = (webcache.cache_file, webcache.get_pdf, retriever.pdf_text)
+    with tempfile.TemporaryDirectory() as folder:
+        def temp_cache_file(service, key, suffix=".json"):
+            return Path(folder) / service / (str(abs(hash(key))) + suffix)
+        webcache.cache_file = temp_cache_file
+        webcache.get_pdf = lambda service, url: Path(folder) / "fake.pdf"
+        retriever.pdf_text = lambda path: text
+        try:
+            lines = []
+            for _ in range(2):   # 1st: downloaded (and saved), 2nd: from the saved text
+                item = CitationRecord(sentence="Self-attention replaces recurrence [1].",
+                                      reference_text="[1] T.", status="matched",
+                                      matched_paper=paper_with("A TEST abstract.", arxiv_id="0000.00001"))
+                retriever.retrieve(item, embedder=flat_embedder)
+                lines.append(retriever.timing_line())
+                assert item.passages
+        finally:
+            webcache.cache_file, webcache.get_pdf, retriever.pdf_text = old
+    assert "; full text downloaded (download 0.0 s, PDF read 0.0 s) " in lines[0], lines[0]
+    assert "; full text from cache " in lines[1], lines[1]
+
+
 def check_no_evidence() -> None:
     item = CitationRecord(sentence="TEST claim [1].", reference_text="[1] T.", status="matched",
                           matched_paper=paper_with(""))
@@ -311,6 +371,8 @@ CHECKS = [
     ("full-text copies of the abstract are dropped", check_abstract_copy_dropped),
     ("full-text passages are used next to the abstract", check_full_text_used),
     ("PDF failure and size limit fall back to the abstract", check_pdf_failure_and_size_limit),
+    ("timing log: seconds per Retriever sub-step, same passages chosen", check_timing_line),
+    ("timing log: full text from cache or downloaded", check_timing_full_text_source),
     ("A3: error notes show the HTTP status number (no URL or key)",
      check_error_notes_have_status),
     ("no abstract and no full text: the cannot-tell note", check_no_evidence),

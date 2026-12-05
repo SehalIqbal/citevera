@@ -330,8 +330,7 @@ def check_fake_demo_draft() -> None:
     # So every new display can be seen on the page with the fakes (TEST only):
     eight = by_number["8"]
     assert eight.verdict == "supported" and eight.confidence == "low"          # point 5
-    assert report["source_problems"] == [
-        "Semantic Scholar was not asked (stopped after earlier rate limits) for 1 citation."]
+    assert report["source_problems"] == ["Crossref was rate limited for 1 citation."]
     three = " ".join(by_number["3"].notes)                                     # point 6
     assert "not registered with Crossref" in three and "arxiv" in three and "TEST" in three
 

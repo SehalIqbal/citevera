@@ -68,13 +68,14 @@ def ask(text: str, llm=None) -> tuple[list[str], str, str]:
         prompt = PROMPT.format(text=text)
         structured = llm.with_structured_output(Reading, method="json_schema", strict=True)
         try:
-            answer = call_with_retry(lambda: judge.one_call(lambda: structured.invoke(prompt)),
+            answer = call_with_retry(lambda: judge.one_call(lambda: structured.invoke(prompt),
+                                                            structured),
                                      sleep=judge.SLEEP).model_dump()
         except (RateLimitGiveUp, budget.BudgetUsedUp, budget.ServiceStopped):
             raise
         except Exception as error:
             logger.warning("structured output failed (%s): plain-text fallback", type(error).__name__)
-            reply = call_with_retry(lambda: judge.one_call(lambda: llm.invoke(prompt)),
+            reply = call_with_retry(lambda: judge.one_call(lambda: llm.invoke(prompt), llm),
                                     sleep=judge.SLEEP)
             answer = read_plain(str(reply.content))
     except RateLimitGiveUp:

@@ -21,6 +21,7 @@ import os
 import re
 import threading
 import time
+import unicodedata
 from typing import Literal
 
 from pydantic import BaseModel
@@ -166,8 +167,9 @@ class Verdict(BaseModel):
 
 def make_llm():
     """The Groq model from GROQ_MODEL, temperature 0, library retries OFF.
-    Evaluation runs with EVAL_MULTI_KEY=1 get the same model over several
-    keys in turn (groq_keys.py); everything else uses GROQ_API_KEY only."""
+    With 2 or more keys set (or EVAL_MULTI_KEY=1), the same model over all keys,
+    each with its own pause (groq_keys.py). With one key, or with
+    CITECHECK_SINGLE_KEY=1, GROQ_API_KEY only, as before."""
     if groq_keys.multi_key_on():
         return groq_keys.make_rotating_llm()
     from langchain_groq import ChatGroq
@@ -178,12 +180,16 @@ def make_llm():
                     **groq_keys.effort_options())   # U4a: {} unless a run sets it
 
 
-def one_call(action):
-    """Run one Groq request: wait for the pause, count it, then send it."""
+def one_call(action, llm=None):
+    """Run one Groq request: wait for the pause, count it, then send it.
+    Several keys (groq_keys.RotatingLLM, "paces_itself"): each key keeps its own
+    pause there, so the single shared pause here is skipped and requests on
+    different keys can run at the same time."""
     with _lock:
-        wait = _last_call[0] + PAUSE_SECONDS - time.monotonic()
-        if wait > 0:
-            SLEEP(wait)
+        if not getattr(llm, "paces_itself", False):
+            wait = _last_call[0] + PAUSE_SECONDS - time.monotonic()
+            if wait > 0:
+                SLEEP(wait)
         budget.spend("groq", SERVICE)     # counted before it is sent
         _last_call[0] = time.monotonic()
     return action()
@@ -216,14 +222,15 @@ def ask(claim: str, passages: list[str], llm=None) -> dict:
     prompt = current_prompt().format(claim=claim, passages=numbered)
     structured = llm.with_structured_output(Verdict, method="json_schema", strict=True)
     try:
-        verdict = call_with_retry(lambda: one_call(lambda: structured.invoke(prompt)), sleep=SLEEP)
+        verdict = call_with_retry(lambda: one_call(lambda: structured.invoke(prompt), structured),
+                                  sleep=SLEEP)
         return {**verdict.model_dump(), "method": "structured"}
     except (RateLimitGiveUp, budget.BudgetUsedUp, budget.ServiceStopped):
         raise
     except Exception as error:
         logger.warning("structured output failed (%s): using the plain-text fallback",
                        type(error).__name__)
-    reply = call_with_retry(lambda: one_call(lambda: llm.invoke(prompt)), sleep=SLEEP)
+    reply = call_with_retry(lambda: one_call(lambda: llm.invoke(prompt), llm), sleep=SLEEP)
     return {**read_plain_answer(str(reply.content)), "method": "fallback"}
 
 
@@ -231,29 +238,43 @@ def ask(claim: str, passages: list[str], llm=None) -> dict:
 # Checking the answer and filling the record
 # ---------------------------------------------------------------------------
 
+# Fix batch 1: characters that look the same but are different code points.
+# Every hyphen and dash (U+2010 to U+2015) and the minus sign (U+2212) -> "-".
+DASHES = {chr(code): "-" for code in list(range(0x2010, 0x2016)) + [0x2212]}
+SMART_QUOTES = {"‘": "'", "’": "'", "‚": "'", "‛": "'",
+                "“": '"', "”": '"', "„": '"', "‟": '"'}
+
+
 def plain(text: str) -> str:
-    """Lower case, straight quotes, single spaces: for comparing quotes."""
-    text = text.replace("’", "'").replace("‘", "'").replace("“", '"').replace("”", '"')
+    """The form used to compare a quote with the passages (both sides):
+    Unicode NFKC (this also turns ligatures such as "ﬁ" into "fi" and "…" into
+    "..."), every dash to "-", smart quotes to plain quotes, single spaces,
+    lower case. Only the way characters are written changes, never the words."""
+    text = unicodedata.normalize("NFKC", text)
+    for special, simple in {**DASHES, **SMART_QUOTES}.items():
+        text = text.replace(special, simple)
     return re.sub(r"\s+", " ", text).strip().lower()
 
 
-MIN_PIECE_WORDS = 4   # a shorter piece between "..." is not evidence
+MIN_PIECE_WORDS = 4   # every piece between "..." must have at least this many words
 
 
 def quote_is_real(quote: str, passages: list[str]) -> bool:
-    """Is the quote really in the passages? A quote with "..." (or "…") counts
-    only if EVERY piece of 4 or more words is found, in the same order;
-    shorter pieces are ignored, and at least one long piece is needed."""
-    if "..." not in quote and "…" not in quote:
-        piece = plain(quote).strip(" .\"'")
+    """Is the quote really in the passages (both sides normalised by plain())?
+    A quote with "..." (or "…") is cut into pieces: EVERY piece must have 4 or
+    more words and be found, in the same order; otherwise the quote fails.
+    (Empty pieces, from dots at the very start or end, are not pieces.)"""
+    text = plain(quote)
+    if "..." not in text:
+        piece = text.strip(" .\"'")
         return bool(piece) and any(piece in plain(p) for p in passages)
-    pieces = [p.strip(" .,;:\"'") for p in re.split(r"\.\.\.|…", plain(quote))]
-    long_pieces = [p for p in pieces if len(p.split()) >= MIN_PIECE_WORDS]
-    if not long_pieces:
+    pieces = [p.strip(" .,;:\"'") for p in text.split("...")]
+    pieces = [p for p in pieces if p]
+    if not pieces or any(len(p.split()) < MIN_PIECE_WORDS for p in pieces):
         return False
-    text, position = plain(" ".join(passages)), 0
-    for piece in long_pieces:
-        found = text.find(piece, position)
+    joined, position = plain(" ".join(passages)), 0
+    for piece in pieces:
+        found = joined.find(piece, position)
         if found < 0:
             return False
         position = found + len(piece)

@@ -1480,3 +1480,130 @@ and no PDF link, so the Retriever had no text and the Judge had to say "cannot t
    not fully confirm it." (frontend only; the backend text is unchanged).
 9. **Checks:** check_display.mjs (one check per rewrite; unknown notes unchanged under
    Technical details); the two old checks for the old wording were updated.
+
+## Timing logs: seconds per step and 429 waits (2026-12-05)
+1. **Before:**
+   - No per-step time was stored anywhere: jobs live only in memory, and the logs go
+     only to the terminal.
+   - Each 429 wait was logged as a WARNING line, but with no total per call and no time
+     per step.
+2. **Added (logging only, no behaviour change):**
+   - rate_limit.call_with_retry writes one INFO line per Groq call: the number of 429
+     answers and the seconds waited after them ("(gave up)" when it stops).
+   - graph.py writes one INFO line per agent step per citation (Matcher, Retraction
+     Checker, Retriever, Judge, and the Critic's second look): "citation N: judge took
+     X s", with "(failed)" when the step raised.
+3. **What the step time includes:** everything inside the step: network time, the Judge's
+   fixed pause between Groq calls (judge.PAUSE_SECONDS, one lock for all citations) and
+   waits after 429 answers.
+4. **Where:** the terminal only (CITECHECK_LOG_LEVEL INFO or DEBUG), like the other log
+   lines. Nothing is saved to a file.
+5. **Checks:**
+   - check_skeleton: 0, 2 and 4 answers 429, with the waits unchanged.
+   - check_graph: a line per step and citation, the Critic, a failed step, and the same
+     results.
+6. **Retriever sub-steps (added later the same day, logging only):**
+   - One more INFO line per citation, written by graph.py after the Retriever step, e.g.
+     "citation 3: retriever: abstract 0.0 s; full text from cache 0.4 s; 41 passages
+     (cut 0.0 s); model loaded 19.6 s (first use); embeddings for 41 passages 0.8 s
+     (no saved copy: computed now); ranking 0.0 s".
+   - Full text: "from cache" (saved text), "downloaded (download X s, PDF read Y s)" or
+     "PDF file from cache (...)"; "none (no open PDF known)" when there is no PDF link.
+   - Embeddings: there is NO saved copy of embeddings in the code; they are computed
+     every time, and the line says so. "embeddings not used" in keyword-only mode.
+   - The embeddings time leaves out the model load; the ranking time leaves out the
+     embeddings.
+   - How: retriever.retrieve() keeps the numbers per thread (each citation runs in its
+     own thread) and the old body is now fill_passages(); nothing chosen changes.
+   - Checks: check_retriever (line format with a fake embedder, same passages as
+     choose_passages alone, keyword mode, cache vs download with fakes in a temp folder)
+     and check_graph (one line per citation). The real model load was seen by eye only
+     (19.6 s on this laptop), not in a check.
+
+## All Groq keys used together (2026-12-05)
+1. **Problem:**
+   - The app used only GROQ_API_KEY; the rotation in groq_keys.py was on only for
+     evaluation runs (EVAL_MULTI_KEY=1).
+   - judge.one_call had ONE 10-second pause shared by every Groq call, so even with
+     rotation at most one call was sent every 10 seconds.
+2. **Change:**
+   - Several keys are used whenever 2 or more real keys are set (the app too).
+     CITECHECK_SINGLE_KEY=1 switches back to GROQ_API_KEY only. EVAL_MULTI_KEY=1
+     still works.
+   - Each key has its own 10-second pause (groq_keys.KEY_PAUSE_SECONDS). A request
+     takes the key that is free soonest; the wait is outside the lock, so up to
+     3 requests (one per key) are sent at the same time.
+   - judge.one_call skips its shared pause only for a model that keeps its own
+     (RotatingLLM.paces_itself); one key works exactly as before.
+3. **Unchanged:**
+   - Judge prompt, decision and checks; Critic; Matcher; pass rules.
+   - 429 handling (skip that key, then the normal retry), and the one request budget
+     (every call counts, retries on another key too).
+   - Logs and the budget file name keys only as "key 1/2/3".
+   - The Finder's LLM backup uses the same path. benchmark/classify_set_a.py does not
+     pass the model, so it keeps the shared pause (slower, as before).
+4. **Assumption:** the 3 keys belong to 3 different Groq accounts (the user's answer),
+   so each has its own limit. If keys shared one account, this would give more 429s.
+5. **Checks:**
+   - check_multi_key: one key or CITECHECK_SINGLE_KEY=1 means the first key only;
+     2+ keys means all keys; each key has its own pause; 3 requests at once go to 3
+     keys at the same time.
+   - check_judge: every per-key model has the library retries off.
+6. **Request log line (logging only):**
+   - In the several-key path, one INFO line per Groq request: "groq request: key N
+     (waited X s)", with the key number only and the seconds that request waited for its
+     key's own pause.
+   - A retry on another key after a 429 is a new request, so it gets its own line.
+   - check_multi_key h): one line per request, order 1, 2, 3, no key text.
+
+## Groq cap raised 1300 → 1900 for test runs (2026-12-06)
+- **What:** in backend/data/run_budget.json (Git-ignored) only `limits.groq` was changed,
+  from 1300 to 1900. The counts (groq 1300, external 1754), by_key, stopped and the lookup
+  cap (2000) were not touched. No code change.
+- **Why:** two full runs of the 30-citation draft used the last 60 Groq calls (the cap was
+  reached during the second run), and we want many test runs before the demo.
+- **Backup:** backend/data/run_budget_backup.json (the file as it was, cap 1300).
+- **How to switch back:** copy the backup over run_budget.json, or set `limits.groq` back to
+  1300. Note: the counts then go back to the backup's counts too if the backup is copied.
+- **Safety:** the cap still works: the app stops at 1900 Groq requests. The lookup budget
+  has 246 requests left (1754 of 2000); a draft with many new papers could use it up.
+
+## Fix batch 1 (2026-12-06)
+General rules only: no paper name, title, author or quote is in the code. Real run
+text appears only as test text in the offline checks.
+
+### 1. Semantic Scholar off by default
+- **What:** sources.cascade() leaves Semantic Scholar out unless the environment
+  variable CITECHECK_USE_SEMANTIC_SCHOLAR is "1" (read on every call). No Semantic
+  Scholar code was deleted. ON keeps the old order (third with a key, last without).
+- **Why:** with no key it was rate limited or stopped in almost every run, so it only
+  added "NOT RUN" notes and a "Not every data source answered" line on the page.
+- **Effect:** OFF = never asked, no note, no page line. A source that is ON and does not
+  answer still gets its note. The fake demo's source warning now uses Crossref.
+
+### 2. Quote check: both sides normalised, words never relaxed
+- **What:** judge.plain() (used for the quote AND the passages) now does Unicode NFKC
+  (ligatures, "…" -> "..."), every dash U+2010-U+2015 and the minus U+2212 -> "-",
+  smart quotes -> plain quotes, single spaces, lower case.
+- **"..." rule (stricter):** EVERY piece must have 4 or more words and be found in
+  order; one short piece fails the whole quote (before, short pieces were ignored).
+  Empty pieces from dots at the very start or end are not pieces.
+- **Why:** a real quote was dropped only because the PDF text and the quote used
+  different hyphen characters.
+- The card shows the quote as the Judge wrote it; a dropped quote is reported as before.
+
+### 3. Greek letters in title matching: NOT BUILT
+- The requested check showed the premise was wrong: "tau-bench: ..." against
+  "τ-bench: ..." already scored 0.97 with the old code (above 0.8), so Greek letters
+  were not why that citation failed. The edit was undone.
+- **What the cache shows:** the OpenAlex search for that citation was for the text
+  "arXiv preprint arXiv 2406 12045", so the Matcher guessed the venue line as the title.
+  Two made-up entry formats did not reproduce this; the real reference line is needed.
+
+### 4. Wording for budget skips
+- **What:** record.BUDGET_SKIPPED = "not checked: the request budget was used up",
+  used by reporter.review_reason (card "Why" line) and the graph's per-citation log line
+  when skip_reason is "budget". The verdict itself is unchanged.
+- **Why:** budget skips were shown as "Not a checkable claim: request budget reached"
+  and logged as "not checked: table or fragment", which blamed the user's text.
+- Real table text or a fragment keeps its own wording.

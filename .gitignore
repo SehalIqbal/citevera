@@ -31,3 +31,8 @@ pilot/cache/
 # OS
 .DS_Store
 Thumbs.db
+# Saved run logs and the budget backup (local only)
+backend/run_log.txt
+backend/run_log_first_run.txt
+backend/run_lines.txt
+backend/data/run_budget_backup.json

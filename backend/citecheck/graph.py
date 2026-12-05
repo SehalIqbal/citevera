@@ -17,6 +17,7 @@ Main function: run_pipeline(draft_text) -> list of CitationRecord.
 """
 import operator
 import os
+import time
 from typing import Annotated, TypedDict
 
 from langgraph.graph import END, START, StateGraph
@@ -25,7 +26,7 @@ from langgraph.types import Send
 from citecheck import (budget, critic, finder, finder_backup, judge, matcher,
                        retraction_checker, retriever)
 from citecheck.log import get_logger
-from citecheck.record import NOT_CHECKED, CitationRecord
+from citecheck.record import BUDGET_SKIPPED, NOT_CHECKED, CitationRecord
 
 logger = get_logger("graph")
 
@@ -111,6 +112,15 @@ def tell(services: dict, agent, event: str, index=None, record=None, extra=None)
         logger.warning("progress report failed: %s", type(error).__name__)
 
 
+def log_step_time(index: int, agent: str, started: float, failed: bool = False) -> None:
+    """Timing log only: how many seconds one agent step took for one citation,
+    e.g. "citation 3: judge took 12.4 s". It includes any wait inside the step
+    (the pause between Groq calls, waits after 429 answers, network time)."""
+    seconds = time.monotonic() - started
+    logger.info("citation %d: %s took %.1f s%s", index + 1, agent, seconds,
+                " (failed)" if failed else "")
+
+
 class PipelineState(TypedDict):
     draft: str
     services: dict
@@ -179,7 +189,14 @@ def check_node(branch: dict) -> dict:
                 current = step
                 was_error = record.status == "error"
                 tell(services, AGENT_OF[step], "start", index, record)
+                started = time.monotonic()
                 record = services[step](record)
+                log_step_time(index, AGENT_OF[step], started)   # timing log only
+                if step == "retrieve":
+                    # Timing log only: the Retriever's sub-steps for this citation.
+                    parts = retriever.timing_line()
+                    if parts:
+                        logger.info("citation %d: retriever: %s", index + 1, parts)
                 # "error" only if THIS step made the citation fail.
                 failed = record.status == "error" and not was_error
                 tell(services, AGENT_OF[step], "error" if failed else "end", index, record)
@@ -191,6 +208,7 @@ def check_node(branch: dict) -> dict:
         record.notes.append(f"pipeline error in this citation: {type(error).__name__}")
         logger.warning("citation %d failed: %s", branch["index"] + 1, type(error).__name__)
         if current and current not in reported:
+            log_step_time(index, AGENT_OF[current], started, failed=True)   # timing log only
             tell(services, AGENT_OF[current], "error", index, record)
             reported.append(current)
     # Part E: a citation that is checked counts once for every agent, also when a
@@ -199,7 +217,9 @@ def check_node(branch: dict) -> dict:
         for step in CITATION_STEPS:
             if step in services and step not in reported:
                 tell(services, AGENT_OF[step], "pass", index, record)
-    logger.info("citation %d: %s", branch["index"] + 1, record.verdict or record.status)
+    # Fix batch 1: a budget skip says so (its verdict is the table-text label).
+    outcome = BUDGET_SKIPPED if record.skip_reason == "budget" else record.verdict or record.status
+    logger.info("citation %d: %s", branch["index"] + 1, outcome)
     progress = services.get("progress")
     if progress:
         progress(branch["index"], record)   # for the API's progress view
@@ -235,12 +255,14 @@ def recheck_node(branch: dict) -> dict:
     before = list(record.passages)   # Part E: to tell "new answer" from "kept the first answer"
     tell(services, "critic", "start", branch["index"], record, branch["reason"])
     failed = False
+    started = time.monotonic()
     try:
         record = services["critic"](record, branch["reason"])
     except Exception as error:
         record.notes.append(f"critic error in this citation: {type(error).__name__}; "
                             "kept the first answer")
         failed = True
+    log_step_time(branch["index"], "critic", started, failed)   # timing log only
     tell(services, "critic", "error" if failed else "end", branch["index"], record, before)
     return {"rechecked": [(branch["index"], record)]}
 

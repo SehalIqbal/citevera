@@ -11,7 +11,7 @@ import threading
 import time
 
 from citecheck import budget, graph
-from citecheck.record import NOT_CHECKED, MatchedPaper
+from citecheck.record import NOT_CHECKED, CitationRecord, MatchedPaper
 
 # TEST TEXT, made up for checking the pipeline. [1] and [2] are real, well-known
 # papers; [3] is a made-up entry that should give "could not verify".
@@ -190,6 +190,29 @@ def check_budget_reached() -> None:
     assert stop["reasons"] == ["budget"] and stop["one_block"]
 
 
+def check_budget_skip_wording() -> None:
+    """Fix batch 1: a citation skipped because the request budget was used up says
+    "not checked: the request budget was used up" in the log line AND in the card's
+    reason; table text or a fragment keeps its own words. Fakes only."""
+    from citecheck import reporter
+    from citecheck.check_skeleton import collect_log
+    from citecheck.record import BUDGET_SKIPPED
+    services = dict(fake_services(), budget_used_up=lambda: "groq")   # used up from the start
+    out = {}
+    lines = collect_log("citecheck.graph",
+                        lambda: out.update(records=graph.run_pipeline(FAKE_DRAFT, services)))
+    outcome = sorted(line for line in lines if line.startswith("citation ") and ": not checked" in line)
+    assert outcome == [f"citation {n}: not checked: the request budget was used up"
+                       for n in range(1, 6)], outcome
+    assert not any("table or fragment" in line for line in lines), lines
+    items = reporter.make_report(out["records"])["items"]
+    assert all(item["review_reason"] == BUDGET_SKIPPED for item in items), items
+    # Real table text keeps its wording (no skip_reason).
+    table = CitationRecord(sentence="1 2 3 [1].", reference_text="[1] TEST.", verdict=NOT_CHECKED,
+                           checkable=False, not_checkable_reason="mostly numbers")
+    assert reporter.review_reason(table)[1] == "not a checkable claim: mostly numbers"
+
+
 def check_normal_run_skips_nothing() -> None:
     """Part B (c): budget left and under the limit: nothing is skipped."""
     from citecheck import reporter
@@ -308,8 +331,67 @@ def check_start_from_and_budget() -> None:
     assert stop["reasons"] == ["budget"]
 
 
+def check_step_timing_log() -> None:
+    """Timing log: one line per agent step per citation ("citation 3: judge took
+    0.0 s"), also for the Critic and for a step that failed. Results unchanged."""
+    import re
+    from citecheck.check_skeleton import collect_log
+    services = dict(fake_services(fail_on="three"), critic=lambda record, reason: record,
+                    rounds_left=lambda: 5)
+    fake_judge = services["judge"]
+
+    def judge_one_round(record):   # the Critic only looks at first-round answers
+        record = fake_judge(record)
+        record.rounds = 1
+        return record
+    services["judge"] = judge_one_round
+    out = {}
+    lines = collect_log("citecheck.graph",
+                        lambda: out.update(records=graph.run_pipeline(FAKE_DRAFT, services)))
+    timing = [line for line in lines if " took " in line]
+    pattern = re.compile(r"^citation (\d): (matcher|retriever|judge|critic) took \d+\.\d s( \(failed\))?$")
+    assert timing and all(pattern.match(line) for line in timing), timing
+    for number in (1, 2, 4, 5):
+        for agent in ("matcher", "retriever", "judge"):
+            assert any(line.startswith(f"citation {number}: {agent} took ") for line in timing)
+    assert any(line.startswith("citation 3: matcher took ") and line.endswith("(failed)")
+               for line in timing), timing
+    assert any(": critic took " in line for line in timing), timing   # a second look ran
+    plain = graph.run_pipeline(FAKE_DRAFT, dict(services))
+    assert [r.model_dump() for r in out["records"]] == [r.model_dump() for r in plain]
+
+
+def check_retriever_timing_line() -> None:
+    """Timing log only: with the REAL Retriever (fake abstract, fake full text,
+    fake embedder: no network, no model) the graph logs one line per citation,
+    "citation N: retriever: abstract ... s; ...; ranking ... s"."""
+    from citecheck import retriever
+    from citecheck.check_skeleton import collect_log
+    services = fake_services()
+    fake_match = services["match"]
+
+    def match_with_abstract(record):
+        record = fake_match(record)
+        record.matched_paper.abstract = "A TEST abstract about the claim."
+        return record
+    services["match"] = match_with_abstract
+    services["retrieve"] = lambda record: retriever.retrieve(
+        record, get_full_text=lambda paper: (["A TEST full-text passage."], ""),
+        embedder=lambda texts: [[1.0, 0.0] for _ in texts])
+    out = {}
+    lines = collect_log("citecheck.graph",
+                        lambda: out.update(records=graph.run_pipeline(FAKE_DRAFT, services)))
+    timing = sorted(line for line in lines if ": retriever: " in line)
+    assert len(timing) == 5, timing
+    for number, line in enumerate(timing, 1):
+        assert line.startswith(f"citation {number}: retriever: abstract ") and "; ranking " in line, line
+    assert all(r.passages for r in out["records"])
+
+
 CHECKS = [
     ("graph runs with all services faked, order kept", check_all_fake),
+    ("timing log: seconds per agent step per citation", check_step_timing_log),
+    ("timing log: one Retriever sub-step line per citation", check_retriever_timing_line),
     ("an error in one citation does not stop the others", check_one_error_does_not_stop_others),
     ("at most 3 citations run at the same time", check_parallel_limit),
     ("draft without citations gives an empty list", check_no_citations),
@@ -317,6 +399,8 @@ CHECKS = [
     ("F2.8: over the per-run limit: not checked, no service called", check_citation_limit),
     ("Part B: request budget reached: started = error, not started = SKIPPED",
      check_budget_reached),
+    ("fix batch 1: budget skip says 'the request budget was used up' (log and card)",
+     check_budget_skip_wording),
     ("Part B: a normal run has no skipped citations", check_normal_run_skips_nothing),
     ("Part C: stop summary with a gap, or before the first citation", check_stop_summary_edges),
     ("Part D: start_from 3: 1-2 earlier (no service), 3-5 checked", check_start_from),

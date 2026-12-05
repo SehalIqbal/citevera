@@ -21,6 +21,7 @@ import json
 import os
 import re
 import threading
+import time
 
 import requests
 from pypdf import PdfReader
@@ -45,6 +46,63 @@ NO_TEXT_FETCHED_NOTE = ("the paper was found, but its text could not be fetched 
 STOPWORDS = set("""a an the and or of in on for to with by from as at is are was were be
 been this that these those it its we our their they which who using use used based via
 into than then also can may such not no more most other both each between over under""".split())
+
+
+# ---------------------------------------------------------------------------
+# Timing log only: nothing here changes which passages are chosen.
+# Each citation runs in its own thread, so each thread keeps its own numbers.
+# ---------------------------------------------------------------------------
+
+_timing = threading.local()
+
+
+def add_time(name: str, value) -> None:
+    """Add seconds (or a count) to this thread's timing numbers."""
+    parts = getattr(_timing, "parts", None)
+    if parts is not None:
+        parts[name] = parts.get(name, 0) + value
+
+
+def note_full_text(source: str) -> None:
+    """Say where the full text came from, e.g. "from cache" or "downloaded"."""
+    parts = getattr(_timing, "parts", None)
+    if parts is not None:
+        parts["full_source"] = source
+
+
+def timing_text(parts: dict) -> str:
+    """One short text from the timing numbers, e.g.
+    "abstract 0.0 s; full text from cache 0.4 s; 300 passages (cut 0.1 s); ...".
+    The embeddings time includes the model load, so the load is taken off;
+    the ranking time is the whole choice minus the embeddings."""
+    pieces = []
+    if "abstract" in parts:
+        pieces.append(f"abstract {parts['abstract']:.1f} s")
+    if "full_text" in parts:
+        source = parts.get("full_source", "")
+        pieces.append(f"full text {source + ' ' if source else ''}{parts['full_text']:.1f} s")
+    if "passages" in parts:
+        pieces.append(f"{parts['passages']} passages (cut {parts.get('cut', 0):.1f} s)")
+    load = parts.get("model_load", 0)
+    if "model_load" in parts:
+        pieces.append(f"model loaded {load:.1f} s (first use)")
+    embedding = parts.get("embeddings", 0)
+    if "embedded" in parts:
+        pieces.append(f"embeddings for {parts['embedded']} passages {embedding - load:.1f} s "
+                      f"(no saved copy: computed now)")
+    elif "ranking" in parts:
+        pieces.append("embeddings not used")
+    if "ranking" in parts:
+        pieces.append(f"ranking {parts['ranking'] - embedding:.1f} s")
+    return "; ".join(pieces)
+
+
+def timing_line() -> str:
+    """The timing text of the last retrieve() in this thread ("" if none),
+    then forgotten. graph.py logs it as "citation N: retriever: ..."."""
+    text = getattr(_timing, "line", "")
+    _timing.line = ""
+    return text
 
 
 def sentences_of(text: str) -> list[str]:
@@ -130,11 +188,17 @@ def full_text_passages(paper) -> tuple[list[str], str]:
     Never raises: full text is a bonus, the abstract is enough."""
     service, url = pdf_source(paper)
     if not url:
+        note_full_text("none (no open PDF known)")   # timing log only
         return [], ""
     saved = webcache.cache_file("fulltext", url)
     if saved.exists():
+        note_full_text("from cache")   # timing log only
         text = json.loads(saved.read_text(encoding="utf-8"))["text"]
     else:
+        # Timing log only: was the PDF file already saved, or downloaded now?
+        pdf_saved = webcache.cache_file(service, url, ".pdf").exists()
+        started = time.monotonic()
+        note_full_text("PDF file from cache" if pdf_saved else "downloaded (failed)")
         try:
             path = webcache.get_pdf(service, url)
         except webcache.TooLarge:
@@ -146,15 +210,23 @@ def full_text_passages(paper) -> tuple[list[str], str]:
             return [], f"full text could not be downloaded ({webcache.short_error(error)})"
         if path is None:
             return [], "full text not available (the link gave no PDF)"
+        fetched = time.monotonic()
         try:
             text = pdf_text(path)
         except Exception as error:
             return [], f"full text could not be read ({type(error).__name__})"
+        # Timing log only: the download (or saved file) time and the PDF read time.
+        note_full_text(f"{'PDF file from cache' if pdf_saved else 'downloaded'} "
+                       f"(download {fetched - started:.1f} s, PDF read "
+                       f"{time.monotonic() - fetched:.1f} s)")
         saved.parent.mkdir(parents=True, exist_ok=True)
         saved.write_text(json.dumps({"url": url, "text": text}), encoding="utf-8")
     if not readable(text):
         return [], "full text could not be read (too little text in the PDF)"
-    return cut_passages(text)[:MAX_FULLTEXT_PASSAGES], ""
+    started = time.monotonic()
+    passages = cut_passages(text)[:MAX_FULLTEXT_PASSAGES]
+    add_time("cut", time.monotonic() - started)   # timing log only
+    return passages, ""
 
 
 # ---------------------------------------------------------------------------
@@ -175,9 +247,11 @@ def embed(texts: list[str]):
     """Meaning vectors from the local model (loaded once, files on disk only)."""
     with _model_lock:
         if not _model:
+            started = time.monotonic()
             os.environ.setdefault("HF_HUB_OFFLINE", "1")   # never download in a run
             from sentence_transformers import SentenceTransformer
             _model.append(SentenceTransformer(EMBED_MODEL))
+            add_time("model_load", time.monotonic() - started)   # timing log only
     return _model[0].encode(texts, normalize_embeddings=True)
 
 
@@ -189,7 +263,10 @@ def keyword_scores(query: str, passages: list[str]) -> list[float]:
 
 def meaning_scores(query: str, passages: list[str], embedder=None) -> list[float]:
     """Cosine similarity between the query and each passage (vectors are normalised)."""
+    started = time.monotonic()
     vectors = (embedder or embed)([query] + passages)
+    add_time("embeddings", time.monotonic() - started)   # timing log only
+    add_time("embedded", len(passages))
     return [float(sum(a * b for a, b in zip(vectors[0], v))) for v in vectors[1:]]
 
 
@@ -314,7 +391,19 @@ def fill_from_doi(paper, get_by_doi) -> bool:
 def retrieve(record: CitationRecord, get_work=None, get_full_text=None,
              embedder=None, mode: str = "hybrid", get_by_doi=None) -> CitationRecord:
     """Fill record.passages (and extra_passages) from the abstract and the open
-    full text. The four functions can be fakes in tests (no network)."""
+    full text. The four functions can be fakes in tests (no network).
+    Timing log only: the seconds of each sub-step are kept for timing_line()."""
+    _timing.parts = {}
+    try:
+        return fill_passages(record, get_work, get_full_text, embedder, mode, get_by_doi)
+    finally:
+        _timing.line = timing_text(_timing.parts)
+        _timing.parts = None
+
+
+def fill_passages(record: CitationRecord, get_work, get_full_text, embedder,
+                  mode: str, get_by_doi) -> CitationRecord:
+    """The work of retrieve() (see there)."""
     get_work = get_work or openalex.work_by_id
     get_full_text = get_full_text or full_text_passages
     get_by_doi = get_by_doi or sources.openalex_doi
@@ -324,6 +413,7 @@ def retrieve(record: CitationRecord, get_work=None, get_full_text=None,
         return record
     # R1: decided BEFORE anything is filled; every other paper takes the old path.
     doi_lookup = needs_doi_lookup(paper)
+    started = time.monotonic()   # timing log only: the abstract (with a DOI lookup)
     text_found = False
     if doi_lookup:
         text_found = fill_from_doi(paper, get_by_doi)
@@ -345,11 +435,17 @@ def retrieve(record: CitationRecord, get_work=None, get_full_text=None,
         record.status = "error"
         record.notes.append(f"retriever failed: network or server error ({webcache.short_error(error)})")
         return record
+    add_time("abstract", time.monotonic() - started)   # timing log only
 
+    started = time.monotonic()
     full_parts, full_note = get_full_text(paper)
+    add_time("full_text", time.monotonic() - started)   # timing log only
     if full_note:
         record.notes.append(full_note)
+    started = time.monotonic()
     abstract_parts = cut_passages(abstract) if abstract else []
+    add_time("cut", time.monotonic() - started)   # timing log only
+    add_time("passages", len(abstract_parts) + len(full_parts))
     if not abstract_parts and not full_parts:
         if doi_lookup and not text_found:
             record.notes.append(NO_TEXT_FETCHED_NOTE)   # R1: say why, not only "cannot tell"
@@ -359,7 +455,9 @@ def retrieve(record: CitationRecord, get_work=None, get_full_text=None,
         record.notes.append("no abstract: evidence from the full text only")
 
     query = judge.claim_for(record)
+    started = time.monotonic()
     chosen, rest, note = choose_passages(query, abstract_parts, full_parts, embedder, mode)
+    add_time("ranking", time.monotonic() - started)   # timing log only (embeddings are taken off)
     record.passages = chosen
     record.extra_passages = rest
     if note:

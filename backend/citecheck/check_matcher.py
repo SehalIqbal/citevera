@@ -292,14 +292,62 @@ def check_glued_title_variant() -> None:
     assert matcher.title_variants("Attention is all you need") == []
 
 
+def with_s2_setting(value, action):
+    """Run action() with CITECHECK_USE_SEMANTIC_SCHOLAR set to value (None = not
+    set), then put the old value back."""
+    import os
+    from citecheck import sources
+    old = os.environ.pop(sources.S2_SETTING, None)
+    try:
+        if value is not None:
+            os.environ[sources.S2_SETTING] = value
+        return action()
+    finally:
+        os.environ.pop(sources.S2_SETTING, None)
+        if old is not None:
+            os.environ[sources.S2_SETTING] = old
+
+
 def check_semantic_scholar_order() -> None:
     from citecheck import sources
-    names = [name for name, _ in sources.cascade()]
+
+    def names():
+        return [name for name, _ in sources.cascade()]
+    # Fix batch 1: OFF by default (not set, or anything but "1").
+    for value in (None, "", "0", "yes"):
+        assert with_s2_setting(value, names) == ["openalex", "crossref", "arxiv"], value
+    on = with_s2_setting("1", names)
     if sources.S2_KEY:
-        assert names == ["openalex", "crossref", "semanticscholar", "arxiv"]
+        assert on == ["openalex", "crossref", "semanticscholar", "arxiv"]
     else:   # without a key it is asked only when the other three found nothing
-        assert names == ["openalex", "crossref", "arxiv", "semanticscholar"]
+        assert on == ["openalex", "crossref", "arxiv", "semanticscholar"]
     assert sources.s2_headers() == ({"x-api-key": sources.S2_KEY} if sources.S2_KEY else {})
+
+
+def check_semantic_scholar_off_no_note() -> None:
+    """Fix batch 1: OFF = Semantic Scholar is never asked and the record has no
+    note about it. ON and not answering = its note, as before. The real
+    cascade() order is used, with fake sources (no network)."""
+    from citecheck import sources
+    fakes = {"OPENALEX": ("openalex", source([])), "CROSSREF_SOURCE": ("crossref", source([])),
+             "ARXIV_SOURCE": ("arxiv", {"title": lambda title: []}),
+             "SEMANTIC_SCHOLAR": ("semanticscholar",
+                                  source(error=budget.ServiceStopped(
+                                      "semanticscholar was stopped after repeated rate limits")))}
+    old = {name: getattr(sources, name) for name in fakes}
+    try:
+        for name, fake in fakes.items():
+            setattr(sources, name, fake)
+        off = with_s2_setting(None, lambda: matcher.match_record(record(ENTRY),
+                                                                 sources=sources.cascade()))
+        on = with_s2_setting("1", lambda: matcher.match_record(record(ENTRY),
+                                                               sources=sources.cascade()))
+    finally:
+        for name, value in old.items():
+            setattr(sources, name, value)
+    assert off.verdict == "could not verify"
+    assert not any("semanticscholar" in note.lower() for note in off.notes), off.notes
+    assert any(note.startswith("matcher: semanticscholar: NOT RUN") for note in on.notes), on.notes
 
 
 class FakeErrorResponse:
@@ -470,7 +518,10 @@ CHECKS = [
     ("cascade: DOI and title point to different papers", check_sources_disagree),
     ("saved real answers of each other source", check_saved_answers_per_source),
     ("a title with a glued word is tried again split", check_glued_title_variant),
-    ("Semantic Scholar's place in the cascade (key or no key)", check_semantic_scholar_order),
+    ("Semantic Scholar's place in the cascade (off by default; key or no key)",
+     check_semantic_scholar_order),
+    ("Semantic Scholar off: never asked, no note; on: its note as before",
+     check_semantic_scholar_off_no_note),
 ]
 
 
