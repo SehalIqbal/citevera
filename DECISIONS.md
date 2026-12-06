@@ -1808,3 +1808,39 @@ as test text in the checks). C8 (housekeeping) and the Phase 4 regression on the
   pilot/GATE2_REPORT.md, not the 40 first aimed for) must be repeated before the
   evaluation freeze, because the extra field may change the model's labels. Not yet
   measured: no Groq call was made for this change.
+
+## Card explanation in four parts (2026-12-07, branch card-explain)
+- **What:** a judged card (supported / contradicted / cannot tell) explains itself in four
+  labelled parts: "What we read", "Does the meaning match? (the AI's view)", "Is the
+  evidence verified? (our check)" and "What to do". "What to do" is the visible line under
+  the sentence (it replaces the Why line and the old next-step sentence on judged cards);
+  the other three are under Show details, with a closed "Passages we gave the AI" list
+  (judge_passages; older reports: passages). Cards that were not judged keep their Why line.
+- **Rule:** parts 1, 3 and 4 state only facts from the report (notes and fields, with the
+  real numbers). Part 2 is the only part about meaning, and it shows the AI's own reason
+  as its words. No stamp rule changed (stampOf is untouched).
+- **Numbers:** "N pieces in all" = abstract + full-text pieces from the Retriever's note
+  "kept the K best of A abstract and F full-text passages" (before repeats are removed).
+  F = 300 is the Retriever's cap, so the card then says "the first 300 pieces of the full
+  text". Without that note (nothing left out) the abstract count is the number shown.
+- **Choices beyond the request (for accuracy):**
+  - "The AI said it was not sure" is shown only when the AI itself gave low confidence.
+    When our rules lowered it (dropped or missing quote, changed answer) part 3 or the
+    "first answered" line says why; after the plain-text fallback the card says the
+    answer was read from plain text.
+  - No text at all: part 2 says the AI was not asked (it was not).
+  - Full text read but no abstract, a second look used or not, and a sentence with several
+    citations each have their own sentence in part 1.
+  - SUPPORTED without a quote (medium/high) and RETRACTED have their own "What to do".
+- **D1-D9 (vague texts found earlier):** D1/D2/D3 are replaced by the four parts on judged
+  cards and new reporter texts; D4 (no entry vs no title), D5 (several papers vs sources
+  disagree), D6 (some sources busy while others answered; ERROR vs COULD NOT VERIFY
+  wording), D7 (DOI, arXiv ID other paper, arXiv ID author, near title) get their own
+  card notes from the Matcher's notes; D8 splits "too little text" from "could not be
+  read"; D9 gives the per-run limit its own Why line ("Not checked: over the limit ...").
+- **Words:** no "settle"; "check" is no longer a noun in card text, except the requested
+  part title "(our check)" and "our quote check" on the How-to-read line.
+- **How to read:** one plain line per stamp, ERROR added.
+- **Not verified:** the page was not looked at in a browser (lint, build and
+  check_display.mjs only). "Cited as" for author-year references uses the first surname
+  of the entry; a marker it cannot find is not shown.

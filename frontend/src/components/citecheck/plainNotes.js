@@ -36,7 +36,7 @@ export const PLAIN_AMBIGUOUS = 'Several different papers fit your reference abou
 export const PLAIN_SOURCES_DISAGREE = 'Two sources pointed to different papers, so we did not '
   + 'pick one.';
 export const PLAIN_NO_TEXT = 'We could not get any text of this paper (no abstract or open '
-  + 'text), so the check could not decide.';
+  + 'full text), so the AI had nothing to read.';
 export const PLAIN_NO_ENTRY = 'We could not find this source in your reference list.';
 export const PLAIN_ID_UNKNOWN = 'The arXiv ID in your reference was not found in any source. '
   + 'We matched the paper by its title only, so please check the reference.';
@@ -162,33 +162,29 @@ export function showConfidence(item) {
     && (item.verdict === 'supported' || item.verdict === 'contradicted');
 }
 
-// ---- One plain sentence under the stamp of a NEEDS A LOOK or PROBABLY SUPPORTED
-// card: what happened and what to do. Chosen ONLY from the notes the backend
-// already writes; display only (no verdict changes). Checked in this order, the
-// first that fits is used.
-export const NEXT_NO_TEXT = (why) => `We could not get any text of this paper (${why}). `
-  + 'Please read the paper to check this sentence.';
-export const NEXT_NO_QUOTE = 'The AI could not show an exact quote from the paper for this '
-  + 'sentence. Please find the supporting part in the paper yourself.';
-export const NEXT_SEVERAL = 'This sentence cites several papers, and we could not clearly see '
-  + 'which part comes from this one. Please check that this paper supports its part.';
-export const NEXT_ABSTRACT_ONLY = (why) => `We could only read the abstract (${why}). `
-  + 'Please check the full paper for this sentence.';
-export const NEXT_DEFAULT = 'The text we read does not clearly show this sentence. Please check '
-  + 'the paper.';
+// ---- Facts the card's "What we read" part is built from (only the backend's own
+// notes and fields; nothing is guessed).
 
 // Why there was no full text, from the Retriever's note: its reason code (Step C)
-// first, then the older wording of the same notes.
+// first, then the older wording of the same notes. "too little text" has its own
+// words (D8): the PDF was read, but it gave too little text.
 const FULL_TEXT_WHY = [
   [/reason code: no_pdf_link|^full text not used: no open pdf/, 'no open full text is known for it'],
   [/reason code: too_large|^full text skipped: the pdf is larger/, 'its PDF is too large for us to read'],
   [/reason code: not_run|^full text not run/, 'the request budget was used up'],
   [/reason code: download_failed|^full text could not be downloaded/, 'its PDF could not be downloaded'],
   [/reason code: not_a_pdf|^full text not available/, 'its link did not give a PDF'],
-  [/reason code: (parse_failed|too_little_text)|^full text could not be read/, 'its PDF could not be read'],
+  [/reason code: too_little_text|too little text in the pdf/, 'its PDF gave too little text to use'],
+  [/reason code: parse_failed|^full text could not be read/, 'its PDF could not be read'],
 ];
 
-function fullTextWhy(notes) {
+// The notes in lower case (the rules below compare lower case).
+export function lowerNotes(item) {
+  return (item.notes || []).map((note) => String(note).toLowerCase());
+}
+
+// Why there was no full text ("" = no reason in the notes).
+export function fullTextWhy(notes) {
   for (const note of notes) {
     if (!note.startsWith('full text')) continue;
     const found = FULL_TEXT_WHY.find(([pattern]) => pattern.test(note));
@@ -197,47 +193,88 @@ function fullTextWhy(notes) {
   return '';
 }
 
-// Only these two badges get the sentence (NEEDS A LOOK, PROBABLY SUPPORTED).
-// A PROBABLY SUPPORTED card without a quote already shows "Probably supported. We
-// could not show an exact quote, ..." (verdicts.js), so it gets no second sentence.
-function needsNextStep(item) {
-  if (item.retracted === true) return false;
-  if (item.verdict === 'cannot tell') return true;
-  return item.verdict === 'supported' && item.confidence === 'low' && Boolean(item.evidence_quote);
-}
-
-// The card's passages: true / false, or null for an older report without them.
-function hasPassages(item) {
-  return Array.isArray(item.passages) ? item.passages.length > 0 : null;
-}
-
-export function nextStepSentence(item) {
-  if (!needsNextStep(item)) return '';
-  const notes = (item.notes || []).map((note) => String(note).toLowerCase());
-  const has = (start) => notes.some((note) => note.startsWith(start));
-  const fullWhy = fullTextWhy(notes);
-  // "No text at all" ONLY when the Judge got no passages (or the Retriever / Judge
-  // said so). A missing "kept the ..." line does NOT mean no text: the Retriever
-  // writes that line only when it left something out.
-  if (hasPassages(item) === false || has('no evidence text available')
-    || has('no passages of the cited paper')) {
-    let why = 'no abstract and no open full text';
-    if (has('the paper was found, but its text could not be fetched')) {
-      why = 'a data source may have been busy';
-    } else if (fullWhy) {
-      why = `no abstract, and ${fullWhy}`;
-    }
-    return NEXT_NO_TEXT(why);
+// The Retriever's counts: "kept the K best of A abstract and F full-text passages"
+// -> { kept, abstract, full }, or null when the note is not there (it is written
+// only when something was left out).
+export function readCounts(notes) {
+  for (const note of notes) {
+    const m = note.match(/^kept the (\d+) best of (\d+) abstract and (\d+) full-text passages/);
+    if (m) return { kept: Number(m[1]), abstract: Number(m[2]), full: Number(m[3]) };
   }
-  if (has("the judge's quote is not in the passages") || has("'supported' without a quote")
-    || has("'contradicted' without a real conflicting quote")) return NEXT_NO_QUOTE;
-  if (has('several citations in one sentence')) return NEXT_SEVERAL;
-  // Abstract only: passages, a full-text skipped/failed note, and no full-text
-  // passages used (with or without a "kept the ..." line).
-  const readFull = notes.some((note) => /^kept the \d+ best of \d+ abstract and [1-9]\d* full-text/.test(note))
-    || has('no abstract: evidence from the full text only');
-  if (fullWhy && !readFull) return NEXT_ABSTRACT_ONLY(fullWhy);
-  return NEXT_DEFAULT;
+  return null;
+}
+
+// The Critic's second look, from its note: { used: true, extra: M } when its
+// answer replaced the first one, { used: false } when the first answer stayed,
+// { none: true } when there was nothing more to read, null when there was none.
+export function secondLook(notes) {
+  for (const note of notes) {
+    const m = note.match(/^critic: second round \(.*\) with (\d+) new passages gave .+ with a real quote/);
+    if (m) return { used: true, extra: Number(m[1]) };
+    if (note.startsWith('critic: second round')) return { used: false };
+    if (note.startsWith('critic: wanted a second round')) return { none: true };
+  }
+  return null;
+}
+
+// The passages the Judge saw for the final answer. Older reports have no
+// judge_passages: their "passages" field held the same list.
+export function judgePassages(item) {
+  if (Array.isArray(item.judge_passages)) return item.judge_passages;
+  return Array.isArray(item.passages) ? item.passages : [];
+}
+
+// True when the AI had no text at all (the Retriever or the Judge said so, or
+// the card has an empty passage list).
+export function hadNoText(item) {
+  const notes = lowerNotes(item);
+  if (notes.some((n) => n.startsWith('no evidence text available')
+    || n.startsWith('no passages of the cited paper'))) return true;
+  return (Array.isArray(item.judge_passages) || Array.isArray(item.passages))
+    && judgePassages(item).length === 0;
+}
+
+// ---- "Cited as [6]": the citation marker as written in the draft. Numbered:
+// the bracket in the sentence that holds this entry's number (or "[6]" from the
+// reference list). Author-year: the brackets around the first author's surname,
+// or "Surname ... (2023)". "" when it cannot be found (nothing is made up).
+function bracketNumbers(text) {
+  const numbers = [];
+  for (const part of text.split(',')) {
+    const range = part.trim().match(/^(\d+)\s*[-–]\s*(\d+)$/);
+    if (range) {
+      for (let n = Number(range[1]); n <= Number(range[2]) && n - Number(range[1]) < 200; n += 1) {
+        numbers.push(n);
+      }
+    } else if (/^\d+$/.test(part.trim())) {
+      numbers.push(Number(part.trim()));
+    }
+  }
+  return numbers;
+}
+
+function escapeRegex(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+export function citedAs(item) {
+  const sentence = String(item.sentence || '');
+  const reference = String(item.reference_text || '').trim();
+  const number = reference.match(/^\[(\d+)\]/);
+  if (number) {
+    const wanted = Number(number[1]);
+    for (const m of sentence.matchAll(/\[([^\]]+)\]/g)) {
+      if (bracketNumbers(m[1]).includes(wanted)) return m[0];
+    }
+    return `[${wanted}]`;
+  }
+  const surname = (reference.match(/^([A-Z][\p{L}'’-]+)/u) || [])[1];
+  if (!surname) return '';
+  const name = escapeRegex(surname);
+  const inBrackets = sentence.match(new RegExp(`\\([^()]*\\b${name}\\b[^()]*\\)`, 'u'));
+  if (inBrackets) return inBrackets[0];
+  const narrative = sentence.match(new RegExp(`\\b${name}\\b[^()]{0,40}?\\(\\d{4}[a-z]?\\)`, 'u'));
+  return narrative ? narrative[0] : '';
 }
 
 // The Notes list of a card: plainNotes(), plus "We read the abstract." when the
@@ -245,11 +282,27 @@ export function nextStepSentence(item) {
 // when every abstract passage was used and no full text was read, so the passages
 // came from the abstract (with no abstract it writes "no abstract: evidence from
 // the full text only" or "no evidence text available" instead).
+// A judged card (supported / contradicted / cannot tell) says what was read and
+// what happened to the quote in its four parts (verdicts.js: cardParts), so
+// those lines are left out of its Notes here (the originals stay in Technical details).
 export const READ_ABSTRACT = 'We read the abstract.';
+const JUDGED = ['supported', 'contradicted', 'cannot tell'];
+const IN_THE_PARTS = new Set([
+  "We read the abstract and the paper's text.", "We read the paper's text.", READ_ABSTRACT,
+  PLAIN_QUOTE_DROPPED, PLAIN_QUOTE_DROPPED_LESS_SURE, PLAIN_NO_QUOTE_LESS_SURE,
+  PLAIN_CONTRADICTED_NO_QUOTE, PLAIN_NO_SECOND_LOOK, PLAIN_NO_TEXT,
+]);
+
+function hasPassages(item) {
+  return Array.isArray(item.passages) ? item.passages.length > 0 : null;
+}
 
 export function cardNotes(item) {
   const lines = plainNotes(item.notes);
-  const notes = (item.notes || []).map((note) => String(note).toLowerCase());
+  if (JUDGED.includes(item.verdict)) {
+    return lines.filter((line) => !IN_THE_PARTS.has(line) && !line.startsWith(PLAIN_SECOND_LOOK));
+  }
+  const notes = lowerNotes(item);
   const explained = notes.some((note) => note.startsWith('kept the ')
     || note.startsWith('no abstract: evidence from the full text only')
     || note.startsWith('no evidence text available'));

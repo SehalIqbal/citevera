@@ -456,8 +456,21 @@ def check_c7_reason_lines() -> None:
     assert reasons[:6] == [reporter.UNVERIFIED_REASONS[code] for code in
                            ("unreadable", "not_found", "details_mismatch", "ambiguous",
                             "rate_limited", "")], reasons
-    assert reasons[6] == reporter.MODEL_BUSY_REASON and "could not be reached" in reasons[7]
+    assert reasons[6] == reporter.MODEL_BUSY_REASON
+    assert reasons[7].startswith("no data source could be reached")   # ERROR, not "search"
     assert reasons[8] == reporter.BOOK_REASON
+    # D9: a citation over the per-run limit is "not checked", not "not a checkable claim".
+    cap = rec(verdict=NOT_CHECKED, skip_reason="cap", checkable=False,
+              not_checkable_reason="over the limit of 30 per run")
+    assert reporter.review_reason(cap) == (5, "not checked: over the limit of 30 per run")
+    # No card text says "settle" or uses "check" as a noun.
+    for text in list(reporter.UNVERIFIED_REASONS.values()) + [
+            reporter.MODEL_BUSY_REASON, reasons[7],
+            reporter.review_reason(rec(status="error"))[1],
+            reporter.review_reason(rec(verdict="cannot tell", status="judged"))[1],
+            reporter.review_reason(rec(verdict="supported", status="judged",
+                                       confidence="low"))[1]]:
+        assert "settle" not in text and "the check" not in text and "support check" not in text, text
     no_match = [r for r in reasons if "no matching paper" in r]
     assert len(no_match) == 2, no_match       # only "not_found" and the old empty code
     assert all("unverified_reason" in item for item in report["items"])

@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import {
-  VERDICT_WORDS, couldNotVerifyNote, isLowConfidenceSupport, lowConfidenceNote,
-  retractionText, skippedText, stampOf, whyLine,
+  VERDICT_WORDS, cardParts, couldNotVerifyNote, retractionText, skippedText, stampOf, whyLine,
 } from './verdicts';
 import {
-  cardNotes, idWarningLine, nextStepSentence, showConfidence, technicalLines,
+  cardNotes, citedAs, idWarningLine, judgePassages, showConfidence, technicalLines,
 } from './plainNotes';
 import './ResultCard.css';
 
@@ -32,8 +31,9 @@ function NoticeLink({ doi }) {
   );
 }
 
-// What the details show about the evidence: the retraction text, why it was
-// skipped, could-not-verify, low confidence, and the quote from the paper.
+// What the details show for a card that was NOT judged: the retraction text, why
+// it was skipped, and could-not-verify. (A judged card explains itself in its four
+// parts, which also show the quote.)
 function Evidence({ item }) {
   const lines = [];
   if (item.retracted === true) {
@@ -57,27 +57,42 @@ function Evidence({ item }) {
   if (item.verdict === 'could not verify' && item.retracted !== true) {
     lines.push(<p key="unverified">{couldNotVerifyNote(item)}</p>);   // C7: says why
   }
-  if (isLowConfidenceSupport(item)) {
-    lines.push(<p key="low">{lowConfidenceNote(item)}</p>);
-  }
-  if (item.evidence_quote) {
-    lines.push(
-      <blockquote key="quote" className="card-quote">
-        Quote from the cited paper: “{item.evidence_quote}”
-      </blockquote>,
-    );
-  }
   return lines.length ? <div className="card-evidence">{lines}</div> : null;
 }
 
-// One compact card per citation: badge, the user's sentence, one "Why:" line.
+// One labelled part of a judged card's explanation.
+function Part({ title, text }) {
+  return (
+    <p>
+      <span className="detail-label">{title}</span>
+      {text}
+    </p>
+  );
+}
+
+// The passages the Judge saw for the final answer, closed at first.
+function JudgePassages({ item }) {
+  const passages = judgePassages(item);
+  if (passages.length === 0) return null;
+  return (
+    <details className="card-technical">
+      <summary>Passages we gave the AI ({passages.length})</summary>
+      <ol className="card-notes">{passages.map((text, i) => <li key={i}>{text}</li>)}</ol>
+    </details>
+  );
+}
+
+// One compact card per citation: badge, how it was cited, the user's sentence, and
+// one line: "What to do" for a judged card (part 4 of its explanation), else "Why:".
 // Everything else is under "Show details" (closed at first).
 export default function ResultCard({ item }) {
   const [open, setOpen] = useState(false);
   const stamp = stampOf(item);
   const paper = item.matched_paper;
-  const why = whyLine(item);
-  const nextStep = nextStepSentence(item);   // NEEDS A LOOK / PROBABLY SUPPORTED only
+  const parts = cardParts(item);              // [] when the card was not judged
+  const todo = parts.find(([key]) => key === 'todo');
+  const why = parts.length ? '' : whyLine(item);
+  const cited = citedAs(item);
   const idWarning = idWarningLine(item);      // any verdict: the arXiv ID was found nowhere
   const retraction = retractionText(item);
   // Plain sentences for the notes (plainNotes.js); a sentence that is already the
@@ -89,11 +104,13 @@ export default function ResultCard({ item }) {
     <article className="result-card">
       <div className="card-top">
         <span className={`badge badge-${stamp.css}`}>{stamp.label}</span>
-        <span className="card-number">Citation {item.number}</span>
+        <span className="card-number">
+          Citation {item.number}{cited ? ` · Cited as ${cited}` : ''}
+        </span>
       </div>
       {idWarning && <p className="card-next">{idWarning}</p>}
-      {nextStep && <p className="card-next">{nextStep}</p>}
       <p className="card-sentence">{item.sentence}</p>
+      {todo && <p className="card-why"><strong>{todo[1]}:</strong> {todo[2]}</p>}
       {why && <p className="card-why">{why}</p>}
 
       <button type="button" className="details-toggle" aria-expanded={open}
@@ -104,6 +121,10 @@ export default function ResultCard({ item }) {
       {open && (
         <div id={detailsId} className="card-details">
           <Evidence item={item} />
+          {parts.filter(([key]) => key !== 'todo').map(([key, title, text]) => (
+            <Part key={key} title={title} text={text} />
+          ))}
+          {parts.length > 0 && <JudgePassages item={item} />}
           {paper ? (
             <div className="card-paper">
               <span className="detail-label">Matched paper</span>
@@ -124,7 +145,7 @@ export default function ResultCard({ item }) {
           {((item.retracted === true && item.verdict) || showConfidence(item)) && (
             <p className="detail-meta">
               {[item.retracted === true && item.verdict
-                ? `Support check: ${VERDICT_WORDS[item.verdict] || item.verdict}` : '',
+                ? `Support: ${VERDICT_WORDS[item.verdict] || item.verdict}` : '',
               showConfidence(item) ? `Confidence: ${item.confidence}` : '']
                 .filter(Boolean).join(' · ')}
             </p>

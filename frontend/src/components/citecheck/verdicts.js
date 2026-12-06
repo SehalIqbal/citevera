@@ -2,7 +2,8 @@
 // The INTERNAL verdict values from the backend (for example "cannot tell") do not
 // change; only what the user reads does.
 import {
-  PLAIN_ARXIV, PLAIN_NO_DOI, PLAIN_OTHER_DOI, plainNote, plainReviewReason, plainSkipReason,
+  PLAIN_ARXIV, PLAIN_NO_DOI, PLAIN_OTHER_DOI, fullTextWhy, hadNoText, judgePassages, lowerNotes,
+  plainNote, plainReviewReason, plainSkipReason, readCounts, secondLook,
 } from './plainNotes.js';
 
 // Internal verdict value -> stamp word and style class.
@@ -35,13 +36,59 @@ export const UNVERIFIED_NOTES = {
   ambiguous: 'Several different papers fit this reference about equally well, so we did not '
     + 'pick one.',
   rate_limited: 'A data source was busy (rate limited) or could not be reached, so the search '
-    + 'could not finish. This does not mean the paper is missing: please run the check again later.',
+    + 'could not finish. This does not mean the paper is missing: please try again later.',
 };
 export const MODEL_BUSY_NOTE = 'We found the paper, but the AI model was busy (rate limited), '
-  + 'so the support check could not finish. Please run the check again later.';
+  + 'so it could not judge this sentence. Please try again later.';
+
+// One reason code can stand for several cases (D4, D5, D6, D7). The Matcher's own
+// note tells them apart, so the card names the real case.
+export const UNREADABLE_NO_ENTRY = 'We could not find this source in your reference list, so '
+  + 'there was nothing to look up.';
+export const AMBIGUOUS_SOURCES_DISAGREE = 'Two sources pointed to different papers for this '
+  + 'reference (one by its DOI, one by its title), so we did not pick one. Please check the '
+  + 'reference.';
+export const MISMATCH_DOI = 'The DOI in your reference belongs to a paper that does not fit the '
+  + 'rest of your reference. Please check the DOI.';
+export const MISMATCH_ARXIV_OTHER = 'The arXiv ID in your reference belongs to a different paper. '
+  + 'Please check the ID.';
+export const MISMATCH_ARXIV_AUTHOR = 'The arXiv ID in your reference points to a paper with this '
+  + 'title, but the first author in your reference does not fit it. Please check the reference.';
+export const MISMATCH_TITLE = 'We found a paper with this title, but the first author or the '
+  + 'year in your reference does not fit it. Please check the reference.';
+const SOURCE_WORDS = {
+  openalex: 'OpenAlex', crossref: 'Crossref', semanticscholar: 'Semantic Scholar', arxiv: 'arXiv',
+};
+export const SOME_SOURCES_BUSY = (busy, answered) => `Some data sources were busy or could not `
+  + `be reached (${busy}), so the search was not complete. The sources that did answer `
+  + `(${answered}) found no matching paper. Please try again later.`;
+
+function sourceList(names) {
+  return [...new Set(names)].map((name) => SOURCE_WORDS[name] || name).join(', ');
+}
 
 export function couldNotVerifyNote(item) {
   if (item.unverified_reason === 'rate_limited' && item.matched_paper) return MODEL_BUSY_NOTE;
+  const notes = lowerNotes(item);
+  const has = (start) => notes.some((note) => note.startsWith(start));
+  if (item.unverified_reason === 'unreadable' && has('no reference entry')) return UNREADABLE_NO_ENTRY;
+  if (item.unverified_reason === 'ambiguous' && has('sources disagree')) return AMBIGUOUS_SOURCES_DISAGREE;
+  if (item.unverified_reason === 'details_mismatch') {
+    if (has('the doi in the entry points to a paper that does not match')) return MISMATCH_DOI;
+    if (has('the arxiv id in your reference belongs to a different paper')) return MISMATCH_ARXIV_OTHER;
+    if (has('the arxiv id in your reference points to this paper, but the first author')) {
+      return MISMATCH_ARXIV_AUTHOR;
+    }
+    if (has('found a paper with this title')) return MISMATCH_TITLE;
+  }
+  if (item.unverified_reason === 'rate_limited') {
+    // D6: busy sources, but others DID answer and found nothing: say both.
+    const busy = notes.map((n) => n.match(/^matcher: (\w+): /)).filter(Boolean).map((m) => m[1]);
+    const searched = notes.map((n) => n.match(/^no paper in (.+?) matches well enough/)).find(Boolean);
+    if (busy.length > 0 && searched) {
+      return SOME_SOURCES_BUSY(sourceList(busy), sourceList(searched[1].split(', ')));
+    }
+  }
   return UNVERIFIED_NOTES[item.unverified_reason] || COULD_NOT_VERIFY_NOTE;
 }
 
@@ -58,15 +105,6 @@ export const VERDICT_WORDS = {
 // and the confidence in the data stay as they are (it is still in the Supported filter).
 // Plain-words task: the badge says PROBABLY SUPPORTED, and the card explains it.
 export const LOW_CONFIDENCE_STAMP = { label: 'PROBABLY SUPPORTED', css: 'supported' };
-export const LOW_CONFIDENCE_NOTE = 'Probably supported. We could not show an exact quote, so '
-  + 'please read the paper.';
-// When the card DOES have a quote, "could not show an exact quote" would be wrong.
-export const LOW_CONFIDENCE_WITH_QUOTE_NOTE = 'Probably supported. The AI was not fully sure, '
-  + 'so please read the paper.';
-
-export function lowConfidenceNote(item) {
-  return item.evidence_quote ? LOW_CONFIDENCE_WITH_QUOTE_NOTE : LOW_CONFIDENCE_NOTE;
-}
 
 export function isLowConfidenceSupport(item) {
   return item.verdict === 'supported' && item.confidence === 'low' && item.retracted !== true;
@@ -78,6 +116,157 @@ export function stampOf(item) {
   if (item.status === 'error' && !item.verdict) return ERROR_STAMP;
   if (isLowConfidenceSupport(item)) return LOW_CONFIDENCE_STAMP;
   return STAMPS[item.verdict] || UNJUDGED_STAMP;
+}
+
+// ---- The explanation of a JUDGED card (supported / contradicted / cannot tell) in
+// four labelled parts. Parts 1, 3 and 4 state only facts from the report (the
+// backend's notes and fields, with the real numbers). Part 2 is the AI's view:
+// the only words about MEANING are the AI's own reason, shown as its words.
+// Display only: no stamp or verdict changes here (stampOf above is unchanged).
+export const PART_TITLES = {
+  read: 'What we read',
+  meaning: "Does the meaning match? (the AI's view)",
+  evidence: 'Is the evidence verified? (our check)',
+  todo: 'What to do',
+};
+export const OLD_REPORT_MEANING = 'This report was made before explanations were saved.';
+export const NO_TEXT_MEANING = 'The AI was not asked, because there was no text to give it.';
+export const NO_REASON = 'The AI gave no explanation.';
+export const NOT_SURE = 'The AI said it was not sure.';
+export const FALLBACK_NOT_SURE = "The AI's answer could only be read from plain text, so we count "
+  + 'it as not sure.';
+export const EVIDENCE_DROPPED = "No. The AI quoted evidence that is not in the paper's text, so we "
+  + "do not show it. The meaning above is the AI's reading only.";
+export const EVIDENCE_NO_QUOTE = 'The AI gave no quote, so nothing was verified.';
+export const EVIDENCE_NOT_APPLICABLE = 'Not applicable.';
+export const TODO = {
+  supported: 'Nothing needed. Open the paper if you want the full context.',
+  supportedNoQuote: "Read the part of the paper that your sentence describes. The AI's reading "
+    + 'was not backed by a verified quote.',
+  probably: "Read the part of the paper that your sentence describes. The AI's reading was not "
+    + 'backed by a verified quote, or it was not sure.',
+  look: 'Check this sentence against the paper yourself.',
+  contradicted: 'Read the quote. If the paper really says this, change your sentence.',
+  retracted: 'The paper was retracted. Do not rely on it.',
+};
+const MEANING_LEAD = {
+  supported: 'Yes. ',
+  'cannot tell': 'Not shown in what the AI read. ',
+  contradicted: 'The AI says the paper conflicts with your sentence. ',
+};
+const MAX_FULLTEXT_PIECES = 300;   // the Retriever uses at most the first 300 full-text pieces
+
+function pieces(count) {
+  return `${count} piece${count === 1 ? '' : 's'}`;
+}
+
+export function hasCardParts(item) {
+  return ['supported', 'contradicted', 'cannot tell'].includes(item.verdict);
+}
+
+// Part 1: what text there was, how much, and what the AI was shown.
+export function whatWeRead(item) {
+  const notes = lowerNotes(item);
+  const has = (start) => notes.some((note) => note.startsWith(start));
+  const why = fullTextWhy(notes);
+  if (hadNoText(item)) {
+    if (has('the paper was found, but its text could not be fetched')) {
+      return 'We could not get any text of this paper. The paper was found, but its text could '
+        + 'not be fetched (a data source may have been busy).';
+    }
+    if (why) return `We could not get any text of this paper. There was no abstract, and ${why}.`;
+    return 'We could not get any text of this paper.';
+  }
+  const counts = readCounts(notes);
+  const shown = judgePassages(item).length;
+  const second = secondLook(notes);
+  let text;
+  let leftOut = true;   // false when the AI was shown every piece
+  if (counts && counts.full > 0) {
+    const total = counts.abstract + counts.full;
+    const full = counts.full >= MAX_FULLTEXT_PIECES
+      ? `the first ${counts.full} pieces of the full text` : 'the full text of the paper';
+    text = counts.abstract > 0
+      ? `We read the abstract and ${full} (${total} pieces in all).`
+      : `We read ${full} (${pieces(total)}); no abstract was available.`;
+  } else if (has('no abstract: evidence from the full text only')) {
+    text = 'We read the full text of the paper; no abstract was available.';
+  } else {
+    // Abstract only. Without a "kept the ..." note every abstract piece was shown.
+    const abstract = counts ? counts.abstract : shown;
+    leftOut = Boolean(counts) && counts.kept < counts.abstract;
+    text = `We could only read the abstract (${pieces(abstract)}). The full text was not `
+      + `available: ${why || 'no reason was recorded'}.`;
+  }
+  if (second && second.used) {
+    const first = counts ? `the ${pieces(counts.kept)}` : 'the pieces';
+    text += ` The AI was first shown ${first} closest to your sentence. For a second look it got `
+      + `the next ${pieces(second.extra)}, and its final answer comes from those.`;
+  } else if (leftOut && shown > 0) {
+    text += ` The AI was shown the ${pieces(shown)} closest to your sentence.`;
+  }
+  if (second && second.used === false) {
+    text += ' A second look at more of the paper gave no verified quote, so the first answer stands.';
+  }
+  if (has('several citations in one sentence')) {
+    text += ' Your sentence cites several papers, so the AI judged only the part around this citation.';
+  }
+  return text;
+}
+
+// Part 2: the AI's view, in its own words.
+export function meaningPart(item) {
+  if (hadNoText(item)) return NO_TEXT_MEANING;
+  if (!('reason' in item)) return OLD_REPORT_MEANING;   // an older saved report
+  const notes = lowerNotes(item);
+  const has = (start) => notes.some((note) => note.startsWith(start));
+  const parts = [MEANING_LEAD[item.verdict] + (item.reason
+    ? `In the AI's words: “${item.reason}”` : NO_REASON)];
+  if (item.ai_label && item.ai_label !== item.verdict) {
+    const rule = has("the judge's quote is not in the passages")
+      ? 'its quote was not found in the paper' : "it said 'conflict' without a quote";
+    parts.push(`The AI first answered '${item.ai_label}'. Our rules changed it because ${rule}.`);
+  }
+  if (item.confidence === 'low') {
+    // Only when the AI itself said "low": our rules also lower the confidence
+    // (a dropped or missing quote, a changed answer), and Part 3 says that.
+    const ruleLowered = has("the judge's quote is not in the passages")
+      || has("'supported' without a quote") || has("'contradicted' without a real conflicting quote");
+    if (has('judge used the plain-text fallback')) parts.push(FALLBACK_NOT_SURE);
+    else if (!ruleLowered) parts.push(NOT_SURE);
+  }
+  return parts.join(' ');
+}
+
+// Part 3: is the quote really in the paper's text?
+export function evidencePart(item) {
+  if (item.evidence_quote) return `Yes. This quote is in the paper's text: “${item.evidence_quote}”.`;
+  if (lowerNotes(item).some((note) => note.startsWith("the judge's quote is not in the passages"))) {
+    return EVIDENCE_DROPPED;
+  }
+  if (item.verdict === 'supported' && !hadNoText(item)) return EVIDENCE_NO_QUOTE;
+  return EVIDENCE_NOT_APPLICABLE;
+}
+
+// Part 4: what to do, by the card's stamp (stampOf decides the stamp).
+export function todoPart(item) {
+  const stamp = stampOf(item);
+  if (stamp === RETRACTED_STAMP) return TODO.retracted;
+  if (stamp === LOW_CONFIDENCE_STAMP) return TODO.probably;
+  if (item.verdict === 'contradicted') return TODO.contradicted;
+  if (item.verdict === 'supported') return item.evidence_quote ? TODO.supported : TODO.supportedNoQuote;
+  return TODO.look;
+}
+
+// All four, in order: [key, title, text]. [] for a card that was not judged.
+export function cardParts(item) {
+  if (!hasCardParts(item)) return [];
+  return [
+    ['read', PART_TITLES.read, whatWeRead(item)],
+    ['meaning', PART_TITLES.meaning, meaningPart(item)],
+    ['evidence', PART_TITLES.evidence, evidencePart(item)],
+    ['todo', PART_TITLES.todo, todoPart(item)],
+  ];
 }
 
 // F2 point 6: the retraction line in plain words. null = nothing to show here
@@ -102,19 +291,24 @@ export function retractionText(item) {
 
 // Plain-words task: the "What the words mean" box (was "How to read this"), eight
 // lines: [badge style or "" for plain words, label, meaning].
+// One plain line per stamp (the words follow the stamp rules in stampOf).
 export const HOW_TO_READ_TITLE = 'What the words mean';
 export const HOW_TO_READ = [
-  ['supported', 'SUPPORTED', 'The paper says what your sentence says.'],
-  ['supported', 'PROBABLY SUPPORTED', 'The paper seems to agree, but we could not show an '
-    + 'exact quote. Please read the paper.'],
-  ['look', 'NEEDS A LOOK', 'The paper is real and found, but our check could not settle it. '
-    + 'It does not mean the citation is wrong.'],
-  ['nomatch', 'COULD NOT VERIFY', 'We could not confirm the paper (the card says why). It may '
-    + 'still be real.'],
-  ['contradicted', 'CONTRADICTED', 'The paper seems to say the opposite.'],
-  ['retracted', 'RETRACTED', 'The paper was withdrawn. Do not rely on it.'],
-  ['skipped', 'SKIPPED', 'Not checked: table text, a book or other non-paper source, or too '
-    + 'many citations in one run.'],
+  ['supported', 'SUPPORTED', 'The AI says the paper supports your sentence. Any quote it gave '
+    + "is in the paper's text."],
+  ['supported', 'PROBABLY SUPPORTED', 'The AI says it is supported, but our quote check failed '
+    + '(or it gave no quote), or the AI said it was not sure.'],
+  ['look', 'NEEDS A LOOK', 'The AI could not confirm your sentence from the text we could get '
+    + '(or there was no text). It does not mean the citation is wrong.'],
+  ['nomatch', 'COULD NOT VERIFY', 'We could not match the reference to one paper (the card says '
+    + 'why). The paper may still be real.'],
+  ['contradicted', 'CONTRADICTED', "The AI says the paper conflicts with your sentence, and the "
+    + "quote it gave is in the paper's text."],
+  ['retracted', 'RETRACTED', 'The paper was retracted (withdrawn). Do not rely on it.'],
+  ['skipped', 'SKIPPED', 'Not looked at: table text, a book or other non-paper source, the '
+    + 'per-run limit, the request budget, or done in an earlier run.'],
+  ['nomatch', 'ERROR', 'Something went wrong for this citation (for example, no data source '
+    + 'could be reached). Try again later.'],
   ['', 'Retraction: not checked', 'We have no retraction data for this paper. This is not the '
     + 'same as fine.'],
 ];
@@ -172,9 +366,7 @@ export function whyLine(item) {
   // Part E wording fix: the card's badge already says SKIPPED, so a reason like
   // "skipped: already checked ..." is shown without its "skipped:" start.
   // Plain-words task: no Finder counts in the line (plainReviewReason).
-  let reason = plainReviewReason((item.review_reason || '').trim().replace(/^skipped:\s*/i, ''));
-  // Plain words for the backend's "the verdict has low confidence" (backend text unchanged).
-  if (/^the verdict has low confidence\.?$/i.test(reason)) reason = 'we could not fully confirm it';
+  const reason = plainReviewReason((item.review_reason || '').trim().replace(/^skipped:\s*/i, ''));
   if (!reason) return '';
   const text = reason.charAt(0).toUpperCase() + reason.slice(1);
   return `Why: ${/[.!?]$/.test(text) ? text : `${text}.`}`;
