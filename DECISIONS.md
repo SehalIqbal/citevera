@@ -1918,3 +1918,19 @@ as test text in the checks). C8 (housekeeping) and the Phase 4 regression on the
   the height (was 94% and about 73%). The proportions change a little; the 180/192 icons
   keep the normal logo. A badge-only version was tried and dropped (the user wants the
   full logo).
+
+## A 20-author reference was not paired (2026-12-07, main, after tag eval-final)
+- **Seen** in a saved 33-citation run: two citations of one source got "no reference entry
+  matches", although the entry was in the list.
+- **Cause:** author_year.entry_years looked for "(year)" only in the first 300 characters.
+  With 20 authors the "(2015)" starts at character 296 and its ")" falls outside, so the
+  entry had no year. The Matcher's year score uses the same function.
+- **Fix:** if there is no "(year)" in the first 300 characters, take one anywhere in the
+  entry only when it comes right after an initial ("J. (2015)"). Entries with a year in the
+  first 300 characters read exactly as before.
+- **Safety (offline, old tree vs new tree, network blocked):** Set B (60) and B2 (50):
+  guessed titles, table flags, entry years, pairings and cache-only matches all unchanged.
+  Saved drafts: only citations 7 and 28 of that run changed (now paired). 388 reference
+  entries: 0 titles and 0 first-author keys changed. 242 of 242 checks, 24 pytest.
+- **Not run:** a real lookup of the newly paired entry (no live run).
+- **Note:** the tag eval-final stays on the commit before this fix.

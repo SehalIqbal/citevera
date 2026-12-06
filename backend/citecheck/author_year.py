@@ -321,7 +321,10 @@ def entry_surname(entry: str) -> str:
 def entry_years(entry: str) -> tuple:
     """The year in brackets, "(2020)". Without one: every year that is followed
     by a full stop or ends the entry, as in "..., May 2010."."""
-    in_brackets = re.search(rf"\(({YEAR})[,)]", entry[:300])
+    in_brackets = (re.search(rf"\(({YEAR})[,)]", entry[:300])
+                   # A long author list (APA prints up to 20 names) pushes "(2020)"
+                   # past 300 characters: there it counts only right after an initial.
+                   or re.search(rf"{_CAPITAL}\.\s*\(({YEAR})[,)]", entry))
     if in_brackets:
         return (in_brackets.group(1),)
     return tuple(re.findall(rf"(?<![/\d.])({YEAR})(?=\.(?!\d)|\s*$)", entry))

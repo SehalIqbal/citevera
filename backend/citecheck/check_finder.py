@@ -471,6 +471,27 @@ def check_first_author_only() -> None:
     assert not author_year.has_several_authors("Krizhevsky, A. TEST and more. 2014.")
 
 
+# A real APA entry with 20 authors: its "(2015)" starts after character 290.
+LONG_AUTHOR_ENTRY = (
+    "Hirshkowitz, M., Whiton, K., Albert, S. M., Alessi, C., Bruni, O., DonCarlos, L., "
+    "Hazen, N., Herman, J., Katz, E. S., Kheirandish-Gozal, L., Neubauer, D. N., "
+    "O'Donnell, A. E., Ohayon, M., Peever, J., Rawding, R., Sachdeva, R. C., Setters, B., "
+    "Vitiello, M. V., Ware, J. C., & Adams Hillard, P. J. (2015). National Sleep "
+    "Foundation's sleep time duration recommendations: Methodology and results summary. "
+    "Sleep Health, 1(1), 40-43. https://doi.org/10.1016/j.sleh.2014.12.010")
+
+
+def check_long_author_list() -> None:
+    assert author_year.entry_years(LONG_AUTHOR_ENTRY) == ("2015",)
+    draft = f"Adults need sleep (Hirshkowitz et al., 2015).\nReferences\n{LONG_AUTHOR_ENTRY}\n"
+    records = find_citations(draft)
+    assert [r.reference_text for r in records] == [LONG_AUTHOR_ENTRY], records
+    # Far into an entry, a year in brackets that does not follow an initial is
+    # still not taken as the entry's year (made-up text).
+    late = "Smith, A. TEST " + "word " * 70 + "in the TEST meeting (1999) held early, 2020."
+    assert author_year.entry_years(late) == ("2020",), author_year.entry_years(late)
+
+
 def show_fixed_cases() -> None:
     """Print the records of the made-up cases, so they can be read."""
     log = logging.getLogger("citecheck")
@@ -529,6 +550,7 @@ CHECKS = [
     ("name-first and organisation entries without full stop", check_name_first_entries),
     ("square-bracket author-year citation gets a note", check_square_brackets),
     ("note when matched by first author and year only", check_first_author_only),
+    ("a 20-author entry: the year after the long list is read", check_long_author_list),
 ]
 
 
