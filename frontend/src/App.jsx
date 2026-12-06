@@ -3,8 +3,7 @@ import Layout from './components/Layout';
 import CheckPage from './pages/CheckPage';
 import './App.css';
 
-// The citation check is the whole app now. The old pages (ResearchPage,
-// HistoryPage, EvaluationPage) are kept as files but are no longer linked.
+// The citation check is the whole app now.
 function App() {
   return (
     <Layout>
