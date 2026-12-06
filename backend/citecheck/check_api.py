@@ -458,7 +458,34 @@ def check_c7_reason_lines() -> None:
     assert counts["skipped"] == 1 and counts["could not verify"] == 7, counts
 
 
+def check_run_saved() -> None:
+    """A finished job is saved as RUNS_DIR/<job_id>.json with the draft text and
+    the same report the API returns; the API answers are unchanged."""
+    import json
+    status, answer = start({"text": FAKE_DRAFT})
+    assert status == 200 and set(answer) == {"job_id", "status"}, answer
+    report = client().get(f"/api/citecheck/jobs/{answer['job_id']}/report").json()
+    saved_file = api.RUNS_DIR / f"{answer['job_id']}.json"
+    assert saved_file.exists(), saved_file
+    saved = json.loads(saved_file.read_text(encoding="utf-8"))
+    assert saved["job_id"] == answer["job_id"] and saved["start_from"] == 1
+    assert saved["draft_text"] == FAKE_DRAFT
+    assert saved["report"] == report
+    # A save that fails does not fail the job: it is only logged.
+    old_dir = api.RUNS_DIR
+    api.RUNS_DIR = old_dir / "TEST-file.json"      # a folder name that is a file: cannot save
+    try:
+        api.RUNS_DIR.parent.mkdir(parents=True, exist_ok=True)
+        api.RUNS_DIR.write_text("TEST", encoding="utf-8")
+        status, answer = start({"text": FAKE_DRAFT})
+        job = client().get(f"/api/citecheck/jobs/{answer['job_id']}").json()
+        assert job["status"] == "done", job
+    finally:
+        api.RUNS_DIR = old_dir
+
+
 CHECKS = [
+    ("save run: draft text and report saved per job; API unchanged", check_run_saved),
     ("C7: reason lines for could-not-verify, rate limits and books", check_c7_reason_lines),
     ("text upload: job runs and gives a report", check_text_upload),
     ("U1: table text shown as not checked, with its reason", check_report_not_checked),
@@ -484,10 +511,15 @@ CHECKS = [
 
 
 def run_checks() -> int:
+    import tempfile
+    from pathlib import Path
     log = logging.getLogger("citecheck")
     old = log.level
     log.setLevel("CRITICAL")
     api.SERVICES = fake_services()
+    old_runs_dir = api.RUNS_DIR
+    temp = tempfile.TemporaryDirectory()
+    api.RUNS_DIR = Path(temp.name) / "runs"   # fake runs are never saved in data/runs
     failed = 0
     try:
         for name, check in CHECKS:
@@ -499,6 +531,8 @@ def run_checks() -> int:
                 print(f"FAIL {name}: {type(error).__name__} {error}")
     finally:
         api.SERVICES = None
+        api.RUNS_DIR = old_runs_dir
+        temp.cleanup()
         log.setLevel(old)
     print(f"\n{len(CHECKS) - failed} of {len(CHECKS)} checks passed")
     return failed

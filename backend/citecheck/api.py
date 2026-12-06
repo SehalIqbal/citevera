@@ -17,9 +17,11 @@ Errors are short messages; no stack traces and no keys are ever returned.
 import base64
 import binascii
 import io
+import json
 import threading
 import time
 import uuid
+from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, BackgroundTasks, File, HTTPException, UploadFile
@@ -36,6 +38,9 @@ MAX_FILE_BYTES = 2 * 1024 * 1024  # 2 MB
 MAX_JOBS = 50                     # older finished jobs are forgotten
 SERVICES = None                   # None = the real services; tests put fakes here
 TEST_MODE = False                 # True when the app runs with FAKE services
+# Finished runs are saved here, one file per job (backend/data/ is ignored by Git).
+# The checks point this to a temporary folder.
+RUNS_DIR = Path(__file__).resolve().parents[1] / "data" / "runs"
 
 _jobs: dict[str, dict] = {}
 _jobs_lock = threading.Lock()
@@ -115,6 +120,20 @@ def run_counting_tokens(text: str, services: dict, start_from: int = 1) -> tuple
     return records, tokens
 
 
+def save_run(job_id: str, text: str, report: dict, start_from: int = 1) -> None:
+    """Save one finished run as RUNS_DIR/<job_id>.json: the draft text and the
+    report (the same report the API returns). A failure to save is only logged
+    (without the draft text): the job stays "done"."""
+    try:
+        RUNS_DIR.mkdir(parents=True, exist_ok=True)
+        data = {"job_id": job_id, "saved_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+                "start_from": start_from, "draft_text": text, "report": report}
+        (RUNS_DIR / f"{job_id}.json").write_text(
+            json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+    except (OSError, TypeError, ValueError) as error:
+        logger.warning("run %s was not saved: %s", job_id, type(error).__name__)
+
+
 def run_job(job_id: str, text: str, start_from: int = 1) -> None:
     """Run the pipeline for one job. Never raises: a failure is stored in the job."""
     job = _jobs[job_id]
@@ -153,6 +172,7 @@ def run_job(job_id: str, text: str, start_from: int = 1) -> None:
             job["report"]["model_tokens"] = tokens or None
             job["report"]["cost"] = "price not set"
             job["status"] = "done"
+            save_run(job_id, text, job["report"], start_from)   # never raises
         except Exception as error:
             logger.warning("job %s failed: %s", job_id, type(error).__name__)
             board.fail()   # Part E: an agent that was working shows "error"
