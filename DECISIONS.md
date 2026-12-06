@@ -1868,3 +1868,18 @@ as test text in the checks). C8 (housekeeping) and the Phase 4 regression on the
 - **Saved runs (commit 720d06b):** each finished app run is saved as
   backend/data/runs/<job_id>.json (draft text, start_from and the report the API returns);
   the folder is Git-ignored. A failed save is only logged.
+
+## "Our model" wording, How-to-read intro, card layout (2026-12-07, branch card-explain)
+- **Wording:** user-facing texts say "our model" (first use on a card) and "the model"
+  after it, instead of "the AI", so no one reads it as the AI tool they used to write the
+  draft. This replaces the "the AI" texts in the two entries above (part 2 is now "Does the
+  meaning match? (our model's reading)"; the budget line says "model requests"). Changed in
+  verdicts.js, plainNotes.js, ResultCard.jsx and the reporter's Why texts. The "AI model"
+  tags in the pipeline panel stay as they are.
+- **How-to-read box:** a first line says what "our model" is: the AI language model that
+  Citevera uses to read the paper, unrelated to any AI tool used to write the draft.
+- **Layout of a judged card:** part 2 (the meaning, with the model's reason) and part 4 (what
+  to do) are always visible; part 3 (evidence) is visible unless it is "Not applicable".
+  Part 1, "Passages we gave the model" and the paper details stay under Show details. The
+  rule is one function, partsLayout in verdicts.js, tested in check_display.mjs.
+- **Not changed:** judge.py, its prompt, stampOf and every stamp rule.

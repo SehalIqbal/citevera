@@ -13,12 +13,12 @@ export const PLAIN_OTHER_DOI = 'This DOI is not in the retraction database we us
 export const PLAIN_NO_DOI = 'No DOI was found for this paper, so retraction was not checked.';
 
 // ---- Plain sentences for the other notes
-export const PLAIN_QUOTE_DROPPED_LESS_SURE = "The AI's quote could not be found in the paper's "
+export const PLAIN_QUOTE_DROPPED_LESS_SURE = "Our model's quote could not be found in the paper's "
   + 'text, so we removed it and are less sure.';
-export const PLAIN_QUOTE_DROPPED = "The AI's quote could not be found in the paper's text, so "
+export const PLAIN_QUOTE_DROPPED = "Our model's quote could not be found in the paper's text, so "
   + 'we removed it.';
-export const PLAIN_NO_QUOTE_LESS_SURE = 'The AI gave no quote from the paper, so we are less sure.';
-export const PLAIN_CONTRADICTED_NO_QUOTE = 'The AI said the paper disagrees but could not show '
+export const PLAIN_NO_QUOTE_LESS_SURE = 'Our model gave no quote from the paper, so we are less sure.';
+export const PLAIN_CONTRADICTED_NO_QUOTE = 'Our model said the paper disagrees but could not show '
   + 'where, so we marked it as needing a look.';
 export const PLAIN_SECOND_LOOK = 'We looked at more of the paper a second time.';
 export const PLAIN_NO_SECOND_LOOK = 'We wanted a second look, but there was no more of the paper '
@@ -36,7 +36,7 @@ export const PLAIN_AMBIGUOUS = 'Several different papers fit your reference abou
 export const PLAIN_SOURCES_DISAGREE = 'Two sources pointed to different papers, so we did not '
   + 'pick one.';
 export const PLAIN_NO_TEXT = 'We could not get any text of this paper (no abstract or open '
-  + 'full text), so the AI had nothing to read.';
+  + 'full text), so our model had nothing to read.';
 export const PLAIN_NO_ENTRY = 'We could not find this source in your reference list.';
 export const PLAIN_ID_UNKNOWN = 'The arXiv ID in your reference was not found in any source. '
   + 'We matched the paper by its title only, so please check the reference.';
@@ -224,7 +224,7 @@ export function judgePassages(item) {
   return Array.isArray(item.passages) ? item.passages : [];
 }
 
-// True when the AI had no text at all (the Retriever or the Judge said so, or
+// True when the model had no text at all (the Retriever or the Judge said so, or
 // the card has an empty passage list).
 export function hadNoText(item) {
   const notes = lowerNotes(item);

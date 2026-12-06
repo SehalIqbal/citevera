@@ -38,7 +38,7 @@ export const UNVERIFIED_NOTES = {
   rate_limited: 'A data source was busy (rate limited) or could not be reached, so the search '
     + 'could not finish. This does not mean the paper is missing: please try again later.',
 };
-export const MODEL_BUSY_NOTE = 'We found the paper, but the AI model was busy (rate limited), '
+export const MODEL_BUSY_NOTE = 'We found the paper, but our model was busy (rate limited), '
   + 'so it could not judge this sentence. Please try again later.';
 
 // One reason code can stand for several cases (D4, D5, D6, D7). The Matcher's own
@@ -120,30 +120,30 @@ export function stampOf(item) {
 
 // ---- The explanation of a JUDGED card (supported / contradicted / cannot tell) in
 // four labelled parts. Parts 1, 3 and 4 state only facts from the report (the
-// backend's notes and fields, with the real numbers). Part 2 is the AI's view:
-// the only words about MEANING are the AI's own reason, shown as its words.
+// backend's notes and fields, with the real numbers). Part 2 is our model's reading:
+// the only words about MEANING are the model's own reason, shown as its words.
 // Display only: no stamp or verdict changes here (stampOf above is unchanged).
 export const PART_TITLES = {
   read: 'What we read',
-  meaning: "Does the meaning match? (the AI's view)",
+  meaning: "Does the meaning match? (our model's reading)",
   evidence: 'Is the evidence verified? (our check)',
   todo: 'What to do',
 };
 export const OLD_REPORT_MEANING = 'This report was made before explanations were saved.';
-export const NO_TEXT_MEANING = 'The AI was not asked, because there was no text to give it.';
-export const NO_REASON = 'The AI gave no explanation.';
-export const NOT_SURE = 'The AI said it was not sure.';
-export const FALLBACK_NOT_SURE = "The AI's answer could only be read from plain text, so we count "
+export const NO_TEXT_MEANING = 'The model was not asked, because there was no text to give it.';
+export const NO_REASON = 'The model gave no explanation.';
+export const NOT_SURE = 'The model said it was not sure.';
+export const FALLBACK_NOT_SURE = "The model's answer could only be read from plain text, so we count "
   + 'it as not sure.';
-export const EVIDENCE_DROPPED = "No. The AI quoted evidence that is not in the paper's text, so we "
-  + "do not show it. The meaning above is the AI's reading only.";
-export const EVIDENCE_NO_QUOTE = 'The AI gave no quote, so nothing was verified.';
+export const EVIDENCE_DROPPED = "No. The model quoted evidence that is not in the paper's text, so "
+  + "we do not show it. The meaning above is the model's reading only.";
+export const EVIDENCE_NO_QUOTE = 'The model gave no quote, so nothing was verified.';
 export const EVIDENCE_NOT_APPLICABLE = 'Not applicable.';
 export const TODO = {
   supported: 'Nothing needed. Open the paper if you want the full context.',
-  supportedNoQuote: "Read the part of the paper that your sentence describes. The AI's reading "
+  supportedNoQuote: "Read the part of the paper that your sentence describes. The model's reading "
     + 'was not backed by a verified quote.',
-  probably: "Read the part of the paper that your sentence describes. The AI's reading was not "
+  probably: "Read the part of the paper that your sentence describes. The model's reading was not "
     + 'backed by a verified quote, or it was not sure.',
   look: 'Check this sentence against the paper yourself.',
   contradicted: 'Read the quote. If the paper really says this, change your sentence.',
@@ -151,8 +151,8 @@ export const TODO = {
 };
 const MEANING_LEAD = {
   supported: 'Yes. ',
-  'cannot tell': 'Not shown in what the AI read. ',
-  contradicted: 'The AI says the paper conflicts with your sentence. ',
+  'cannot tell': 'Not shown in what the model read. ',
+  contradicted: 'The model says the paper conflicts with your sentence. ',
 };
 const MAX_FULLTEXT_PIECES = 300;   // the Retriever uses at most the first 300 full-text pieces
 
@@ -164,7 +164,7 @@ export function hasCardParts(item) {
   return ['supported', 'contradicted', 'cannot tell'].includes(item.verdict);
 }
 
-// Part 1: what text there was, how much, and what the AI was shown.
+// Part 1: what text there was, how much, and what the model was shown.
 export function whatWeRead(item) {
   const notes = lowerNotes(item);
   const has = (start) => notes.some((note) => note.startsWith(start));
@@ -181,7 +181,7 @@ export function whatWeRead(item) {
   const shown = judgePassages(item).length;
   const second = secondLook(notes);
   let text;
-  let leftOut = true;   // false when the AI was shown every piece
+  let leftOut = true;   // false when the model was shown every piece
   if (counts && counts.full > 0) {
     const total = counts.abstract + counts.full;
     const full = counts.full >= MAX_FULLTEXT_PIECES
@@ -200,35 +200,35 @@ export function whatWeRead(item) {
   }
   if (second && second.used) {
     const first = counts ? `the ${pieces(counts.kept)}` : 'the pieces';
-    text += ` The AI was first shown ${first} closest to your sentence. For a second look it got `
+    text += ` The model was first shown ${first} closest to your sentence. For a second look it got `
       + `the next ${pieces(second.extra)}, and its final answer comes from those.`;
   } else if (leftOut && shown > 0) {
-    text += ` The AI was shown the ${pieces(shown)} closest to your sentence.`;
+    text += ` The model was shown the ${pieces(shown)} closest to your sentence.`;
   }
   if (second && second.used === false) {
     text += ' A second look at more of the paper gave no verified quote, so the first answer stands.';
   }
   if (has('several citations in one sentence')) {
-    text += ' Your sentence cites several papers, so the AI judged only the part around this citation.';
+    text += ' Your sentence cites several papers, so the model judged only the part around this citation.';
   }
   return text;
 }
 
-// Part 2: the AI's view, in its own words.
+// Part 2: our model's reading, in its own words.
 export function meaningPart(item) {
   if (hadNoText(item)) return NO_TEXT_MEANING;
   if (!('reason' in item)) return OLD_REPORT_MEANING;   // an older saved report
   const notes = lowerNotes(item);
   const has = (start) => notes.some((note) => note.startsWith(start));
   const parts = [MEANING_LEAD[item.verdict] + (item.reason
-    ? `In the AI's words: “${item.reason}”` : NO_REASON)];
+    ? `In our model's words: “${item.reason}”` : NO_REASON)];
   if (item.ai_label && item.ai_label !== item.verdict) {
     const rule = has("the judge's quote is not in the passages")
       ? 'its quote was not found in the paper' : "it said 'conflict' without a quote";
-    parts.push(`The AI first answered '${item.ai_label}'. Our rules changed it because ${rule}.`);
+    parts.push(`The model first answered '${item.ai_label}'. Our rules changed it because ${rule}.`);
   }
   if (item.confidence === 'low') {
-    // Only when the AI itself said "low": our rules also lower the confidence
+    // Only when the model itself said "low": our rules also lower the confidence
     // (a dropped or missing quote, a changed answer), and Part 3 says that.
     const ruleLowered = has("the judge's quote is not in the passages")
       || has("'supported' without a quote") || has("'contradicted' without a real conflicting quote");
@@ -269,6 +269,17 @@ export function cardParts(item) {
   ];
 }
 
+// Where each part goes on the card: always visible = the meaning (part 2) and what
+// to do (part 4), plus the evidence (part 3) when it is not "Not applicable".
+// Under "Show details" = what we read (part 1). Returns { visible, details }.
+export function partsLayout(item) {
+  const parts = cardParts(item);
+  const visible = parts.filter(([key, , text]) => key === 'meaning' || key === 'todo'
+    || (key === 'evidence' && text !== EVIDENCE_NOT_APPLICABLE));
+  const details = parts.filter(([key]) => key === 'read');
+  return { visible, details };
+}
+
 // F2 point 6: the retraction line in plain words. null = nothing to show here
 // (a retracted paper is shown in the note box; no matched paper = no line).
 // Plain-words task: the same sentences as the plain notes (plainNotes.js), so the
@@ -291,18 +302,21 @@ export function retractionText(item) {
 
 // Plain-words task: the "What the words mean" box (was "How to read this"), eight
 // lines: [badge style or "" for plain words, label, meaning].
-// One plain line per stamp (the words follow the stamp rules in stampOf).
+// One plain line per stamp (the words follow the stamp rules in stampOf), after one
+// first line that says what "our model" means.
 export const HOW_TO_READ_TITLE = 'What the words mean';
+export const HOW_TO_READ_INTRO = 'Our model is the AI language model that Citevera uses to read '
+  + 'the paper. It has nothing to do with any AI tool you used to write your draft.';
 export const HOW_TO_READ = [
-  ['supported', 'SUPPORTED', 'The AI says the paper supports your sentence. Any quote it gave '
+  ['supported', 'SUPPORTED', 'Our model says the paper supports your sentence. Any quote it gave '
     + "is in the paper's text."],
-  ['supported', 'PROBABLY SUPPORTED', 'The AI says it is supported, but our quote check failed '
-    + '(or it gave no quote), or the AI said it was not sure.'],
-  ['look', 'NEEDS A LOOK', 'The AI could not confirm your sentence from the text we could get '
+  ['supported', 'PROBABLY SUPPORTED', 'Our model says it is supported, but our quote check failed '
+    + '(or it gave no quote), or the model said it was not sure.'],
+  ['look', 'NEEDS A LOOK', 'Our model could not confirm your sentence from the text we could get '
     + '(or there was no text). It does not mean the citation is wrong.'],
   ['nomatch', 'COULD NOT VERIFY', 'We could not match the reference to one paper (the card says '
     + 'why). The paper may still be real.'],
-  ['contradicted', 'CONTRADICTED', "The AI says the paper conflicts with your sentence, and the "
+  ['contradicted', 'CONTRADICTED', "Our model says the paper conflicts with your sentence, and the "
     + "quote it gave is in the paper's text."],
   ['retracted', 'RETRACTED', 'The paper was retracted (withdrawn). Do not rely on it.'],
   ['skipped', 'SKIPPED', 'Not looked at: table text, a book or other non-paper source, the '
@@ -456,7 +470,7 @@ export function skippedText(item) {
 
 // Part C: the run's own cost and the budget left, numbers only
 // (report.requests_used and report.budget). "" for older reports without them.
-const BUDGET_NAMES = { groq: 'AI', external: 'lookup' };
+const BUDGET_NAMES = { groq: 'model', external: 'lookup' };
 
 function budgetLeft(budget, kind) {
   return Math.max(0, budget[kind].cap - budget[kind].used);
@@ -466,9 +480,9 @@ export function runCostLine(report) {
   const used = report.requests_used;
   const budget = report.budget;
   if (!used || !budget || !budget.groq || !budget.external) return '';
-  return `This run used ${plural(used.groq ?? 0, 'AI request')} and `
+  return `This run used ${plural(used.groq ?? 0, 'model request')} and `
     + `${plural(used.external ?? 0, 'lookup request')}. `
-    + `Budget left: ${budgetLeft(budget, 'groq')} AI, ${budgetLeft(budget, 'external')} lookup.`;
+    + `Budget left: ${budgetLeft(budget, 'groq')} model, ${budgetLeft(budget, 'external')} lookup.`;
 }
 
 // A plain warning when less than 10% of a budget is left ("" otherwise).

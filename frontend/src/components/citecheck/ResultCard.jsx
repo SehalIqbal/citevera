@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  VERDICT_WORDS, cardParts, couldNotVerifyNote, retractionText, skippedText, stampOf, whyLine,
+  VERDICT_WORDS, couldNotVerifyNote, partsLayout, retractionText, skippedText, stampOf, whyLine,
 } from './verdicts';
 import {
   cardNotes, citedAs, idWarningLine, judgePassages, showConfidence, technicalLines,
@@ -76,22 +76,23 @@ function JudgePassages({ item }) {
   if (passages.length === 0) return null;
   return (
     <details className="card-technical">
-      <summary>Passages we gave the AI ({passages.length})</summary>
+      <summary>Passages we gave the model ({passages.length})</summary>
       <ol className="card-notes">{passages.map((text, i) => <li key={i}>{text}</li>)}</ol>
     </details>
   );
 }
 
-// One compact card per citation: badge, how it was cited, the user's sentence, and
-// one line: "What to do" for a judged card (part 4 of its explanation), else "Why:".
-// Everything else is under "Show details" (closed at first).
+// One compact card per citation: badge, how it was cited, the user's sentence. A
+// judged card then shows parts 2 and 4 of its explanation (and part 3 when it is not
+// "Not applicable"); any other card shows one "Why:" line. Everything else, part 1
+// included, is under "Show details" (closed at first).
 export default function ResultCard({ item }) {
   const [open, setOpen] = useState(false);
   const stamp = stampOf(item);
   const paper = item.matched_paper;
-  const parts = cardParts(item);              // [] when the card was not judged
-  const todo = parts.find(([key]) => key === 'todo');
-  const why = parts.length ? '' : whyLine(item);
+  const layout = partsLayout(item);           // both lists are [] when the card was not judged
+  const judged = layout.visible.length > 0;
+  const why = judged ? '' : whyLine(item);
   const cited = citedAs(item);
   const idWarning = idWarningLine(item);      // any verdict: the arXiv ID was found nowhere
   const retraction = retractionText(item);
@@ -110,7 +111,9 @@ export default function ResultCard({ item }) {
       </div>
       {idWarning && <p className="card-next">{idWarning}</p>}
       <p className="card-sentence">{item.sentence}</p>
-      {todo && <p className="card-why"><strong>{todo[1]}:</strong> {todo[2]}</p>}
+      {layout.visible.map(([key, title, text]) => (
+        <Part key={key} title={title} text={text} />
+      ))}
       {why && <p className="card-why">{why}</p>}
 
       <button type="button" className="details-toggle" aria-expanded={open}
@@ -121,10 +124,10 @@ export default function ResultCard({ item }) {
       {open && (
         <div id={detailsId} className="card-details">
           <Evidence item={item} />
-          {parts.filter(([key]) => key !== 'todo').map(([key, title, text]) => (
+          {layout.details.map(([key, title, text]) => (
             <Part key={key} title={title} text={text} />
           ))}
-          {parts.length > 0 && <JudgePassages item={item} />}
+          {judged && <JudgePassages item={item} />}
           {paper ? (
             <div className="card-paper">
               <span className="detail-label">Matched paper</span>

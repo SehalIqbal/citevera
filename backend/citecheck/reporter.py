@@ -41,7 +41,7 @@ UNVERIFIED_REASONS = {
     "": "no matching paper was found",
 }
 # C7: the Judge itself was rate limited (the paper WAS found).
-MODEL_BUSY_REASON = "the AI model was busy (rate limited), so it could not judge this sentence"
+MODEL_BUSY_REASON = "our model was busy (rate limited), so it could not judge this sentence"
 # C6: a book or other non-paper source.
 BOOK_REASON = "book or non-paper source, not checkable in paper databases"
 
@@ -66,9 +66,9 @@ def review_reason(record: CitationRecord) -> tuple[int, str]:
                        "could not be looked up")
         return 3, "something went wrong while processing this citation (see the technical details)"
     if record.confidence == "low":
-        return 4, "the AI was not sure, or its answer has no verified quote"
+        return 4, "our model was not sure, or its answer has no verified quote"
     if record.verdict == "cannot tell":
-        return 5, "the AI could not confirm this sentence from the text we could get"
+        return 5, "our model could not confirm this sentence from the text we could get"
     if record.skip_reason == "earlier":
         # Part D: skipped on purpose; shown last, after everything this run checked.
         return 7, f"skipped: {record.not_checkable_reason}"
@@ -179,8 +179,8 @@ def item(index: int, record: CitationRecord) -> dict:
         "evidence_quote": record.evidence_quote,
         "passages": record.passages,
         # Added for the card's "why" text (old saved reports do not have these):
-        "reason": record.reason,                    # the AI's short reason, "" if none
-        "ai_label": record.ai_label,                # the AI's own label, before our rules
+        "reason": record.reason,                    # the model's short reason, "" if none
+        "ai_label": record.ai_label,                # the model's own label, before our rules
         "judge_passages": record.judge_passages,    # what the Judge saw for the final answer
         "retracted": record.retracted,
         "retraction_notice": retraction_notice(record),
