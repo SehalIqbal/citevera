@@ -36,3 +36,9 @@ backend/run_log.txt
 backend/run_log_first_run.txt
 backend/run_lines.txt
 backend/data/run_budget_backup.json
+**/run_log*.txt
+**/run_lines.txt
+# Local smoke-run output of Set B
+benchmark/results/set_b_smoke.*
+# NEW logs in the analysis output (logs already in Git stay tracked)
+benchmark/analysis/out/*.log
