@@ -598,9 +598,9 @@ check('a card without that note shows no such line',
   && idWarningLine({ verdict: 'supported', notes: [] }) === ''
   && idWarningLine({ verdict: 'could not verify' }) === '');
 // The tab icon dot: one colour per job state, no dot when idle.
-check('favicon dot: idle none, queued/running amber, done blue, failed red',
-  faviconDot('idle') === null && faviconDot('queued') === 'amber'
-  && faviconDot('running') === 'amber' && faviconDot('done') === 'blue'
+check('favicon dot: idle none, queued/running green, done blue, failed red',
+  faviconDot('idle') === null && faviconDot('queued') === 'green'
+  && faviconDot('running') === 'green' && faviconDot('done') === 'blue'
   && faviconDot('failed') === 'red' && faviconDot(undefined) === null);
 console.log(failed === 0 ? '\nALL PASSED' : `\n${failed} FAILED`);
 process.exit(failed === 0 ? 0 : 1);

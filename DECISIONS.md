@@ -1896,3 +1896,20 @@ as test text in the checks). C8 (housekeeping) and the Phase 4 regression on the
   or when a new run starts (then it is amber). If the image or canvas fails, the plain icon
   stays and nothing is thrown.
 - **Not looked at in a browser yet.**
+
+## Transparent tab icon, green running dot (2026-12-07, branch card-explain)
+- Commit 93142dc (new TODO.supported text) was reverted (46cef64), as asked.
+- **Icons** are made from the logo (citevera.jfif at the root, 1024x1024 JPEG, not
+  committed) with Pillow in a scratch virtual environment outside the repo (Pillow is NOT a
+  project dependency). The cream background (246, 245, 240, the median of the four
+  corners) is flood-filled from the border with a tolerance of 30 per channel and made
+  transparent (75.1% of the pixels); pixels inside the dark outline are never reached, so
+  the white pages stay opaque (86,149 light pixels kept). The edge is eroded 1 px (removes
+  the light fringe) and blurred 1 px (soft edge, in the outline colour). Cropped to the
+  artwork, 3% padding, square: the artwork fills 94% of the icon width (was 60%). PNGs:
+  favicon-32/48/64/192.png and apple-touch-icon.png (180) in frontend/public/.
+- **Status dot:** green (#22c55e) = queued or running (was amber), blue = done, red =
+  failed; about 38% of the icon with a white ring of about 6%. It is drawn on a 64 px
+  canvas from favicon-64.png and set on every rel="icon" link (index.html has 32 and 48).
+- **Not looked at in a browser yet.** The preview (citevera_preview.png, root, excluded in
+  .git/info/exclude) was checked as an image only.

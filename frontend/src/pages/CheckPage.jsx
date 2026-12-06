@@ -44,8 +44,9 @@ export default function CheckPage() {
   const stopped = useRef(false);   // set when the page is left, so polling stops
   const fileInput = useRef(null);  // the hidden file input behind the upload button
 
-  // Tab icon dot from the job state: amber while running, blue when done, red when
-  // failed. The blue dot goes away once the tab gets focus after the run (doneSeen).
+  // Tab icon dot from the job state: green while running, blue when done, red when
+  // failed. The blue dot goes away when the tab gets focus after the run (doneSeen)
+  // or when a new run starts (then it is green).
   const [doneSeen, setDoneSeen] = useState(false);
   const dot = phase === 'done' && doneSeen ? null : faviconDot(phase);
 
