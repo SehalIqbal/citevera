@@ -73,6 +73,17 @@ def openalex_doi(doi: str) -> dict | None:
     return from_openalex(work) if work else None
 
 
+def arxiv_doi(arxiv_id: str) -> str:
+    """Step B: the DOI that arXiv gives every paper (registered with DataCite,
+    so Crossref does not know it): "2406.12045" -> "10.48550/arXiv.2406.12045"."""
+    return f"10.48550/arXiv.{arxiv_id}"
+
+
+def openalex_arxiv_id(arxiv_id: str) -> dict | None:
+    """Step B: one OpenAlex work found by the arXiv DOI of an arXiv ID."""
+    return openalex_doi(arxiv_doi(arxiv_id))
+
+
 # ---------------------------------------------------------------------------
 # Crossref (docs: crossref.org/documentation/retrieve-metadata/rest-api/)
 # ---------------------------------------------------------------------------
@@ -199,11 +210,23 @@ def arxiv_title(title: str) -> list[dict]:
     return [from_arxiv(e) for e in ET.fromstring(xml).findall("a:entry", ATOM)]
 
 
-# The sources. arXiv has no DOI lookup.
-OPENALEX = ("openalex", {"title": openalex_title, "doi": openalex_doi})
+def arxiv_by_id(arxiv_id: str) -> dict | None:
+    """Step B: one arXiv paper by its ID (the arXiv API's "id_list"), or None."""
+    xml = webcache.get_text("arxiv", ARXIV, {"id_list": arxiv_id, "max_results": 1})
+    if not xml:
+        return None
+    entries = ET.fromstring(xml).findall("a:entry", ATOM)
+    return from_arxiv(entries[0]) if entries else None
+
+
+# The sources. arXiv has no DOI lookup. Step B: "arxiv_id" = a lookup by the arXiv
+# ID written in the reference (OpenAlex through the arXiv DOI, and arXiv itself);
+# Crossref has none, because it does not know arXiv DOIs.
+OPENALEX = ("openalex", {"title": openalex_title, "doi": openalex_doi,
+                         "arxiv_id": openalex_arxiv_id})
 CROSSREF_SOURCE = ("crossref", {"title": crossref_title, "doi": crossref_doi})
 SEMANTIC_SCHOLAR = ("semanticscholar", {"title": s2_title, "doi": s2_doi})
-ARXIV_SOURCE = ("arxiv", {"title": arxiv_title})
+ARXIV_SOURCE = ("arxiv", {"title": arxiv_title, "arxiv_id": arxiv_by_id})
 
 
 # Fix batch 1: Semantic Scholar is OFF unless this setting is "1". Without a

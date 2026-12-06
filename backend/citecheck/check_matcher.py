@@ -554,6 +554,140 @@ def check_a4_old_keys_unchanged() -> None:
     assert count == 420, count   # unique per file (388 across all files)
 
 
+# ------------------------- Step B: lookup by arXiv ID -------------------------
+# Made-up TEST TEXT, except the [24] line, which is a user's real reference line
+# used as test text only. No rule in matcher.py knows these words.
+
+def must_not_search(title):
+    raise AssertionError("the title search must not run")
+
+
+def id_cascade(found=None, title_results=None, calls=None):
+    """A fake cascade: OpenAlex answers the arXiv-ID lookup with `found`; its
+    title search returns title_results (or must not run when calls is None)."""
+    def title_search(title):
+        if calls is None:
+            return must_not_search(title)
+        calls.append(title)
+        return title_results or []
+    return [("openalex", {"title": title_search, "doi": lambda doi: None,
+                          "arxiv_id": lambda arxiv_id: found}),
+            ("crossref", {"title": title_search,
+                          "doi": lambda doi: (_ for _ in ()).throw(AssertionError("crossref"))})]
+
+
+ID_ENTRY_STYLES = [
+    # no title can be guessed, and first_author() reads "n" here (the style it cannot read)
+    "Okafor N, Brandt K. TEST Routing for Sparse Graph Networks. arXiv:0000.00001, 2021.",
+    # a wrong title guess (the arXiv line is glued to the title by ";")
+    "Okafor, N. et al.: TEST Routing for Sparse Graph Networks; arXiv:0000.00001, 2021",
+]
+ID_RECORD = work("TEST Routing for Sparse Graph Networks", ["Nadia Okafor", "Karl Brandt"], 2019,
+                 wid="W77")
+REAL_24 = ("[24] Yao, S., Shinn, N., Razavi, P., and Narasimhan, K. tau-bench: A Benchmark for "
+           "Tool-Agent-User Interaction in Real-World Domains. arXiv preprint arXiv:2406.12045, 2024.")
+
+
+def check_arxiv_id_right_paper() -> None:
+    """(a) the ID finds the right paper: accepted even when the title guess is wrong
+    or missing and the first author cannot be read; no title search; the year (2019
+    vs 2021) is not used. Also the "Okafor N, Brandt K." author style."""
+    for entry in ID_ENTRY_STYLES:
+        assert matcher.guess_title(entry) != ID_RECORD["display_name"], entry
+        result = matcher.match_record(record(entry), sources=id_cascade(found=ID_RECORD))
+        assert result.status == "matched" and result.matched_paper.title == ID_RECORD["display_name"]
+        assert any("matched by the arXiv ID" in note for note in result.notes), result.notes
+    assert matcher.first_author(ID_ENTRY_STYLES[0]) == "n"            # the old rule fails here
+    assert matcher.author_fits_entry(ID_ENTRY_STYLES[0], ID_RECORD)   # the new test does not
+
+
+def check_arxiv_id_wrong_paper() -> None:
+    """(b) the ID belongs to a different paper: rejected with a clear note, and the
+    title search runs as before. A short record title never fits by chance."""
+    other = work("A Different TEST Study of Weather Forecasting Methods", ["Ivan Other"], 2021)
+    calls = []
+    result = matcher.match_record(record(ID_ENTRY_STYLES[1]),
+                                  sources=id_cascade(found=other, calls=calls))
+    assert result.status != "matched" and calls, (result.status, calls)
+    assert any("belongs to a different paper" in note for note in result.notes), result.notes
+    # Same authors, other title: still rejected (the title must be in the entry).
+    same_authors = work("Another TEST Paper on Something Else Entirely", ["Nadia Okafor"], 2021)
+    assert not matcher.id_hit_fits(ID_ENTRY_STYLES[1], same_authors)
+    # Right title words, no author in common: rejected.
+    no_author = work("TEST Routing for Sparse Graph Networks", ["Ivan Other"], 2021)
+    assert not matcher.id_hit_fits(ID_ENTRY_STYLES[1], no_author)
+    # A record title shorter than ID_MIN_TITLE_WORDS cannot fit by chance.
+    assert matcher.title_share_in_entry(work("TEST Routing", ["Nadia Okafor"], 2021),
+                                        ID_ENTRY_STYLES[1]) == 0.0
+
+
+def check_arxiv_id_greek_title() -> None:
+    """(c) the [24] line and a fake record titled with the Greek letter: accepted
+    without a title search. "τ-bench" and "tau-bench" fold to the same words."""
+    assert matcher.fold_words("τ-bench") == matcher.fold_words("tau-bench") == ["tau", "bench"]
+    fake = work("τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains",
+                ["S. Yao", "N. Shinn", "P. Razavi", "K. Narasimhan"], 2024, wid="W24")
+    assert matcher.arxiv_id_in(REAL_24) == "2406.12045"
+    result = matcher.match_record(record(REAL_24), sources=id_cascade(found=fake))
+    assert result.status == "matched" and result.matched_paper.title == fake["display_name"]
+
+
+def check_arxiv_id_author_test() -> None:
+    """Step B author test (option 2): the record's FIRST author must be among the
+    first 4 words of the entry, or the entry's first author among the record's
+    authors. Made-up TEST TEXT."""
+    # S024-like: the right ID, but another first author ("Ostrowska") -> rejected,
+    # although the record's 2nd author ("Brandt") is written in the entry.
+    wrong_first = "Ostrowska, D., Brandt, K. TEST Routing for Sparse Graph Networks. arXiv:0000.00001, 2021."
+    assert not matcher.author_fits_entry(wrong_first, ID_RECORD)
+    result = matcher.match_record(record(wrong_first), sources=id_cascade(found=ID_RECORD, calls=[]))
+    assert result.status != "matched", result.status
+    assert any("first author in your reference does not fit" in n for n in result.notes), result.notes
+    # "Okafor N, Brandt K." and "Firstname Surname and Firstname Surname." -> accepted.
+    for entry in (ID_ENTRY_STYLES[0],
+                  "Nadia Okafor and Karl Brandt. TEST Routing for Sparse Graph Networks. "
+                  "arXiv:0000.00001, 2021."):
+        assert matcher.author_fits_entry(entry, ID_RECORD), entry
+        result = matcher.match_record(record(entry), sources=id_cascade(found=ID_RECORD))
+        assert result.status == "matched", (entry, result.notes)
+
+
+def check_arxiv_id_lookup_fails() -> None:
+    """Step B: an ID lookup that cannot be asked (network error) does not stop the
+    Matcher: the title path runs as before. Without a title, the result is the
+    one from before Step B ("could not find a title"), not an error."""
+    def failing(arxiv_id):
+        raise requests.ConnectionError("TEST: network down")
+    entry = "Okafor, N. and Brandt, K. TEST Routing for Sparse Graph Networks. arXiv:0000.00001, 2021."
+    cascade = [("openalex", {"title": lambda title: [ID_RECORD], "doi": lambda doi: None,
+                             "arxiv_id": failing})]
+    result = matcher.match_record(record(entry), sources=cascade)
+    assert result.status == "matched" and not any("arXiv ID" in n for n in result.notes)
+    no_title = "Okafor N, Brandt K. arXiv:0000.00001, 2021."
+    assert matcher.guess_title(no_title) == ""
+    result = matcher.match_record(record(no_title), sources=cascade)
+    assert result.status != "error" and result.verdict == "could not verify", result.status
+    assert "could not find a title in the reference entry" in result.notes, result.notes
+
+
+def check_no_arxiv_id_unchanged() -> None:
+    """(d) no arXiv ID in the entry: the ID lookup is never asked, and the title
+    path gives the same result as before. A DOI 10.48550/... is never sent to
+    Crossref, and a DOI hit can also be accepted by the whole-entry rule."""
+    cascade = [("openalex", {"title": lambda title: [GOOD], "doi": lambda doi: None,
+                             "arxiv_id": lambda arxiv_id: (_ for _ in ()).throw(
+                                 AssertionError("no ID lookup without an ID"))})]
+    result = matcher.match_record(record(ENTRY), sources=cascade)
+    assert result.status == "matched" and result.matched_paper.source_id == GOOD["id"]
+    assert not any("arXiv ID" in note for note in result.notes)
+    entry = ID_ENTRY_STYLES[1].replace("arXiv:0000.00001", "doi: 10.48550/arXiv.0000.00001")
+    cascade = [("crossref", {"title": lambda title: [],
+                             "doi": lambda doi: (_ for _ in ()).throw(AssertionError("crossref"))}),
+               ("openalex", {"title": lambda title: [], "doi": lambda doi: ID_RECORD})]
+    result = matcher.match_record(record(entry), sources=cascade)
+    assert result.status == "matched" and result.matched_paper.title == ID_RECORD["display_name"]
+
+
 CHECKS = [
     ("title, author and year are read from entries", check_guess_title),
     ("U5: titles without quotes (Springer, long APA, CEUR, unquoted)",
@@ -587,6 +721,18 @@ CHECKS = [
     ("cascade: DOI and title point to different papers", check_sources_disagree),
     ("saved real answers of each other source", check_saved_answers_per_source),
     ("a title with a glued word is tried again split", check_glued_title_variant),
+    ("Step B (a): right arXiv ID accepted (wrong title guess, Okafor N style)",
+     check_arxiv_id_right_paper),
+    ("Step B (b): wrong arXiv ID rejected with a note; title search runs",
+     check_arxiv_id_wrong_paper),
+    ("Step B (c): the [24] line with a Greek-letter record title is accepted",
+     check_arxiv_id_greek_title),
+    ("Step B: author test (wrong first author rejected; Okafor N and full-name styles accepted)",
+     check_arxiv_id_author_test),
+    ("Step B: a failing ID lookup falls through to the title path (no error)",
+     check_arxiv_id_lookup_fails),
+    ("Step B (d): no arXiv ID = old behaviour; no 10.48550 DOI to Crossref",
+     check_no_arxiv_id_unchanged),
     ("Step A: title right after the whole author list (real and made-up lines)",
      check_title_after_author_list),
     ("Semantic Scholar's place in the cascade (off by default; key or no key)",

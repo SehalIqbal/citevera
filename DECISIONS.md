@@ -1645,3 +1645,56 @@ text appears only as test text in the offline checks.
   are lost ("in TEST Medicine", similarity 0.89 to the full title). Not fixed: the text
   alone cannot tell them apart; before Step A the venue line was taken instead.
   The matches themselves were not re-run (titles only).
+
+## Step B: direct lookup by the arXiv ID written in the reference (2026-12-06)
+- **Why:** in a live run, reference [24] (tau-bench) still failed after Step A: the
+  title guess was right, but the title search found nothing close (best 0.53).
+  **Cache finding:** the real tau-bench paper was in NO saved title-search answer.
+  OpenAlex and Crossref returned only other benchmark papers (best: a different paper,
+  0.6 x 0.64 title + 0.15 year within one year + 0 author = 0.53), and the arXiv title
+  search returned 0 entries. The entry contains arXiv:2406.12045, which was ignored.
+- **Built (general rules only, no paper names in the code):**
+  - sources.py: an "arxiv_id" lookup for OpenAlex (by the arXiv DOI
+    10.48550/arXiv.<id>) and for arXiv itself (the arXiv API's id_list). Crossref has
+    none, and a 10.48550 DOI is never sent to Crossref (our cache: 64 lookups, 0 found).
+  - matcher.py: when the entry has an arXiv ID and no DOI, the ID is looked up before
+    the title search. Accepted = no title search (saves lookups).
+  - Acceptance for a record found by an ID or DOI (id_hit_fits): at least 80% of the
+    record title's words are in the WHOLE entry (not the guessed title), the record
+    title has at least 3 words, and the author test passes. The year is not used.
+  - Author test (option 2): the record's FIRST author's surname is among the first 4
+    words of the entry (after its number), or the entry's first_author() is among the
+    record's authors. Works for "Okafor N, Brandt K." and "Firstname Surname and ...";
+    rejects a reference with another first author (the A4 WRONG_DETAILS case S024).
+  - Word fold for this rule (fold_words): NFKC, lower case, Greek letters as their names
+    ("τ-bench" = "tau-bench"), accents removed. title_similarity is unchanged.
+  - Notes: "matched by the arXiv ID in the reference"; "the arXiv ID in your reference
+    belongs to a different paper (...)"; or, when the title fits but the first author
+    does not, "the arXiv ID in your reference points to this paper, but the first
+    author in your reference does not fit (...); please check the reference".
+  - A DOI hit rejected by the old rule is also tried with the whole-entry rule.
+  - An ID lookup that cannot be asked (error, rate limit, network) does not stop the
+    Matcher: the title path runs. With no title to search, the result is the same as
+    before Step B ("could not find a title in the reference entry"), plus the lookup
+    problems as notes. With a title and every source failing, the result is the
+    existing one ("matcher failed: no source could be asked").
+- **Measured (benchmark/analysis/stepB_id_compare.py, cache only, network blocked,
+  before = 8666936):** 388 entries, 216 with an arXiv ID, 214 now looked up by ID.
+  Only 8 ID lookups were answered from the cache (OpenAlex); 206 OpenAlex and 206 arXiv
+  lookups are not saved, so most entries could not be tested offline. Changed results:
+  0. Matched by ID: 6 (same papers as before). Rejected by ID: 2 (S023, invented title
+  -> "different paper"; S024, wrong first author -> "first author does not fit").
+- **Checks (check_matcher, fakes only):** right ID with a wrong or missing title guess;
+  wrong ID; the [24] line with a Greek-letter record title; no ID = old behaviour; no
+  10.48550 DOI to Crossref; author test (S024-like rejected, Okafor N and full-name
+  styles accepted); a failing ID lookup falls through to the title path.
+- **Known risks:** a record title of common words could reach 80% by chance (the author
+  test is the main guard); old-style arXiv IDs ("cs/0123456") are not detected; an ID
+  that is not accepted costs 1-2 more lookups before the title search.
+
+### OPEN (not built)
+1. References written initials first, such as "P. Budzianowski, T.-H. Wen, ... and
+   M. Gasic. Title" (also "S.-w. Hwang"), get "could not find a title" (seen for
+   MultiWOZ and Kim in a real draft).
+2. Suspected, NOT verified: the "year differs" note appears for a reference with no
+   year (page numbers such as 20744 may be read as a year).

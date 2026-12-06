@@ -276,6 +276,77 @@ def accepted(candidate: dict) -> bool:
     return candidate["score"] >= MIN_SCORE and candidate["title"] >= MIN_TITLE
 
 
+# ---------------------------------------------------------------------------
+# Step B: a paper found by the arXiv ID or DOI written in the reference
+# ---------------------------------------------------------------------------
+
+ID_MIN_SHARE = 0.80        # this share of the record title's words must be in the entry
+ID_MIN_TITLE_WORDS = 3     # a shorter record title could fit any entry by chance
+# The Latin names of the Greek small letters (final sigma too), for fold_words.
+GREEK_NAMES = dict(zip(
+    "αβγδεζηθικλμνξοπρσςτυφχψω",
+    ["alpha", "beta", "gamma", "delta", "epsilon", "zeta", "eta", "theta", "iota", "kappa",
+     "lambda", "mu", "nu", "xi", "omicron", "pi", "rho", "sigma", "sigma", "tau", "upsilon",
+     "phi", "chi", "psi", "omega"]))
+
+
+def fold_words(text: str) -> list[str]:
+    """The words of a text, written the same way on both sides: NFKC, lower case,
+    Greek letters as their names ("τ" -> "tau"), accents removed, letters and
+    digits only. So "τ-bench" and "tau-bench" give the same words."""
+    text = unicodedata.normalize("NFKC", text or "").lower()
+    text = unicodedata.normalize("NFD", text)   # "ά" -> "α" + accent mark
+    text = "".join(GREEK_NAMES.get(letter, letter) for letter in text)
+    return words(text)
+
+
+def title_share_in_entry(work: dict, entry: str) -> float:
+    """The share (0 to 1) of the record title's words that appear anywhere in the
+    whole reference entry. 0 for a title shorter than ID_MIN_TITLE_WORDS."""
+    title_words = fold_words(comparable_title(work.get("display_name") or ""))
+    if len(title_words) < ID_MIN_TITLE_WORDS:
+        return 0.0
+    in_entry = set(fold_words(entry))
+    return round(sum(word in in_entry for word in title_words) / len(title_words), 2)
+
+
+ENTRY_START_WORDS = 4   # the record's first author must be among these first words
+
+
+def author_fits_entry(entry: str, work: dict) -> bool:
+    """Step B author test, robust to author styles the first_author() rule cannot
+    read ("Okafor N, Brandt K.", "Anna Example and Bob Test."): True if the
+    surname of the record's FIRST author is among the first 4 words of the entry
+    (after its number, same fold), or if the entry's first author (first_author)
+    is among ALL the record's authors. A reference with another first author
+    (the right ID, wrong details) does not fit."""
+    names = [a.get("author", {}).get("display_name") or "" for a in work.get("authorships", [])]
+    keys = [work_author_key(name) for name in names]
+    start = fold_words(strip_number(entry))[:ENTRY_START_WORDS]
+    if keys and keys[0] and keys[0] in start:
+        return True
+    surname = first_author(entry)
+    return bool(surname) and surname in set(keys)
+
+
+def id_hit_fits(entry: str, work: dict) -> bool:
+    """Step B acceptance for a record found by an ID or DOI: its title is in the
+    WHOLE entry (not compared with the guessed title) and an author fits.
+    The year is not used: arXiv versions and published versions differ by year."""
+    return title_share_in_entry(work, entry) >= ID_MIN_SHARE and author_fits_entry(entry, work)
+
+
+def id_hit_result(entry: str, work: dict) -> dict:
+    """The result dict accept() expects, for a record accepted by id_hit_fits."""
+    share = title_share_in_entry(work, entry)
+    # "author" and "year" are only for accept()'s notes ("first author not found
+    # among its first 3 authors", "year differs"): they do not decide anything here.
+    best = {"work": work, "score": share, "title": share,
+            "author": float(author_found(first_author(entry), work)),
+            "year": float(year_fits(entry_year(entry), work))}
+    return {"kind": "match", "best": best, "notes": []}
+
+
 def same_paper(a: dict, b: dict) -> bool:
     """Two OpenAlex records of ONE paper (for example preprint and published)."""
     title_a, title_b = a["work"].get("display_name") or "", b["work"].get("display_name") or ""
@@ -438,6 +509,47 @@ def title_found_note(source: str, near: dict) -> str:
             "not fit; please check the reference")
 
 
+ARXIV_DOI_PREFIX = "10.48550/"   # the DOIs arXiv gives its papers (DataCite)
+
+
+def arxiv_id_in(entry: str) -> str:
+    """Step B: an arXiv ID written in the entry ("arXiv:2406.12045"), or ""."""
+    from citecheck.sources import find_arxiv_id   # on first use, like default_sources
+    return find_arxiv_id(entry)
+
+
+def lookup_arxiv_id(record, entry: str, arxiv_id: str, sources: list, state: dict):
+    """Step B: ask each source that can look up an arXiv ID ("arxiv_id"), in order,
+    until one finds a record. Accepted (id_hit_fits) = the finished record. A
+    record that is a different paper = a clear note, and None so the title
+    search runs as before. Nothing found = None as well."""
+    for name, search_one in sources:
+        if "arxiv_id" not in search_one:
+            continue
+        work, problem = ask_source(search_one, "arxiv_id", arxiv_id)
+        if problem:
+            state["problems"].append(f"{name}: {problem}")
+            continue
+        state["answered"].append(name)
+        if not work:
+            continue
+        if id_hit_fits(entry, work):
+            record = accept(record, id_hit_result(entry, work), name, state["real"])
+            record.notes.append(f"matched by the arXiv ID in the reference ({arxiv_id}, {name})")
+            return record
+        found = f"{arxiv_id} is {(work.get('display_name') or '')[:80]!r} in {name}"
+        if title_share_in_entry(work, entry) >= ID_MIN_SHARE:
+            # The title fits, so it is the same paper: the author is what differs.
+            record.notes.append(f"the arXiv ID in your reference points to this paper, but the "
+                                f"first author in your reference does not fit ({found}); "
+                                "please check the reference")
+        else:
+            record.notes.append(f"the arXiv ID in your reference belongs to a different paper "
+                                f"({found})")
+        return None
+    return None
+
+
 def match_record(record: CitationRecord, search: dict | None = None,
                  sources: list | None = None) -> CitationRecord:
     """Fill record.matched_paper and match_score, or set "could not verify".
@@ -450,7 +562,8 @@ def match_record(record: CitationRecord, search: dict | None = None,
         return could_not_verify(record, "no reference entry to look up")
     title = guess_title(entry)
     doi = find_doi(entry)
-    if not title and not doi:
+    arxiv_id = "" if doi else arxiv_id_in(entry)   # Step B: only when there is no DOI
+    if not title and not doi and not arxiv_id:
         return could_not_verify(record, "could not find a title in the reference entry")
 
     state = {"problems": [], "answered": [], "best": 0.0, "real": real}
@@ -461,6 +574,8 @@ def match_record(record: CitationRecord, search: dict | None = None,
         for name, search_one in sources:
             if "doi" not in search_one:
                 continue
+            if name == "crossref" and doi.lower().startswith(ARXIV_DOI_PREFIX):
+                continue   # Step B: Crossref does not know arXiv DOIs (0 of 64 in our cache)
             work, problem = ask_source(search_one, "doi", doi)
             if problem:
                 state["problems"].append(f"{name}: {problem}")
@@ -473,8 +588,22 @@ def match_record(record: CitationRecord, search: dict | None = None,
         result = choose(entry, title, [doi_hit[1]])
         if result["kind"] == "match":
             return accept(record, result, doi_hit[0], real)
+        if id_hit_fits(entry, doi_hit[1]):   # Step B: compared with the WHOLE entry
+            return accept(record, id_hit_result(entry, doi_hit[1]), doi_hit[0], real)
         record.notes.append(f"the DOI in the entry points to a paper that does not match "
                             f"the reference well ({doi_hit[0]}, score {result.get('best')})")
+
+    # 1b. Step B: the arXiv ID written in the entry. Accepted = no title search.
+    if arxiv_id:
+        finished = lookup_arxiv_id(record, entry, arxiv_id, sources, state)
+        if finished is not None:
+            return finished
+        if not title:
+            # Not accepted (or not answered) and no title to search: the same
+            # result as before Step B, with the lookup problems as notes.
+            for problem in state["problems"]:
+                record.notes.append(f"matcher: {problem}")
+            return could_not_verify(record, "could not find a title in the reference entry")
 
     # 2. Title search; if nothing is found, once more with glued words split.
     if title:
