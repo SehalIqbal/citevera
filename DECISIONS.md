@@ -1565,8 +1565,9 @@ and no PDF link, so the Retriever had no text and the Judge had to say "cannot t
 - **Backup:** backend/data/run_budget_backup.json (the file as it was, cap 1300).
 - **How to switch back:** copy the backup over run_budget.json, or set `limits.groq` back to
   1300. Note: the counts then go back to the backup's counts too if the backup is copied.
-- **Safety:** the cap still works: the app stops at 1900 Groq requests. The lookup budget
-  has 246 requests left (1754 of 2000); a draft with many new papers could use it up.
+- **Safety:** the cap still works: the app stops at 1900 Groq requests. (Updated 2026-12-07: the
+  old line "246 requests left (1754 of 2000)" is out of date; the lookup cap was raised to
+  3000 on 2026-12-06, see AI_LOG.md. The current counts are in backend/data/run_budget.json.)
 
 ## Fix batch 1 (2026-12-06)
 General rules only: no paper name, title, author or quote is in the code. Real run
@@ -1844,3 +1845,26 @@ as test text in the checks). C8 (housekeeping) and the Phase 4 regression on the
 - **Not verified:** the page was not looked at in a browser (lint, build and
   check_display.mjs only). "Cited as" for author-year references uses the first surname
   of the entry; a marker it cannot find is not shown.
+
+## Request caps, Groq keys and two small fixes (2026-12-07, branch card-explain)
+- **The Groq cap is our own safety limit.** `limits.groq` in backend/data/run_budget.json
+  (Git-ignored; code default in budget.py) counts every Groq request of the whole project,
+  over all keys. It is NOT tied to the number of keys and is not a Groq limit.
+- **Why it exists:** protection against a bug or loop that keeps calling Groq and burns a
+  day's tokens (or a whole account) before anyone notices. The app stops cleanly instead.
+- **Groq's own limits (user-reported, not verified by Claude Code):** the 3 keys belong to 3
+  separate Groq accounts; each account allows 200K tokens a day on openai/gpt-oss-120b
+  (from the Groq Limits page). The user's own usage chart showed about 52K tokens a day.
+  Groq can change these limits.
+- **Before the final evaluation:** set the cap for that run with budget.reset_run(name,
+  new_groq, new_external), which sets the limit to the current count + the run's need + a
+  margin (the margin is part of new_groq). Do not raise it by hand without a note here.
+- **README:** the line about GROQ_API_KEY_2/_3 now says the app uses all keys when 2 or more
+  are set (CITECHECK_SINGLE_KEY=1 switches back to one key), as the code has done since
+  2026-12-05.
+- **tau quote check (commit a23341e):** judge.plain() drops "$" around a short LaTeX math
+  piece and a space before a word hyphen, so "$τ$-bench", "τ -bench" and "τ-bench" compare the
+  same; a real quote is no longer dropped for it.
+- **Saved runs (commit 720d06b):** each finished app run is saved as
+  backend/data/runs/<job_id>.json (draft text, start_from and the report the API returns);
+  the folder is Git-ignored. A failed save is only logged.

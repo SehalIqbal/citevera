@@ -64,7 +64,7 @@ npm install
 | Variable | Needed? | What it is |
 |---|---|---|
 | `GROQ_API_KEY` | yes | your Groq API key |
-| `GROQ_API_KEY_2`, `GROQ_API_KEY_3` | no | extra Groq keys, used only by `benchmark\evaluate.py --multi-key` (the app always uses `GROQ_API_KEY`) |
+| `GROQ_API_KEY_2`, `GROQ_API_KEY_3` | no | extra Groq keys. When 2 or more keys are set, the app and the evaluation use all of them in turn; the environment variable `CITECHECK_SINGLE_KEY=1` switches back to `GROQ_API_KEY` only |
 | `GROQ_MODEL` | yes | the Groq model name (there is no default on purpose) |
 | `OPENALEX_API_KEY` | no | an OpenAlex key, sent in a request header |
 | `CROSSREF_MAILTO` | no | a contact email for Crossref's "polite pool" (the old name `CITECHECK_CONTACT_EMAIL` still works) |
