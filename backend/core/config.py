@@ -1,5 +1,5 @@
 """
-ResearchFlow Server — Configuration
+Settings for the citation checker, read from backend/.env (or the environment).
 Pydantic Settings model for validated, type-safe configuration.
 Groq-only LLM provider.
 """
@@ -35,24 +35,10 @@ class Settings(BaseSettings):
     # K1: optional OpenAlex API key, sent as "Authorization: Bearer ..." (never logged)
     OPENALEX_API_KEY: str = ""
 
-    # Search
+    # Optional Semantic Scholar key (used only when Semantic Scholar is switched on)
     SEMANTIC_SCHOLAR_API_KEY: str = ""
-    MAX_PAPERS: int = 10
 
-    # RAG
-    MAX_CHUNKS: int = 5
-    VECTOR_STORE_PATH: str = str(_BACKEND_DIR / "data" / "faiss_index")
-    EMBED_MODEL: str = "all-mpnet-base-v2"
-    RERANK_MODEL: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
-
-    # Pipeline
-    DEEP_RESEARCH: bool = False  # download full PDFs
-    MAX_REFINEMENT_LOOPS: int = 1
-    CONFIDENCE_THRESHOLD: float = 0.7
-
-    # Sessions
-    MAX_SESSIONS: int = 20
-
+    # "ignore": old or unknown lines in someone's .env do not cause an error
     model_config = {
         "env_file": str(_ENV_FILE),
         "env_file_encoding": "utf-8",
