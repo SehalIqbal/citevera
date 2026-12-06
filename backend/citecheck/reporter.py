@@ -171,6 +171,10 @@ def item(index: int, record: CitationRecord) -> dict:
         "confidence": record.confidence,
         "evidence_quote": record.evidence_quote,
         "passages": record.passages,
+        # Added for the card's "why" text (old saved reports do not have these):
+        "reason": record.reason,                    # the AI's short reason, "" if none
+        "ai_label": record.ai_label,                # the AI's own label, before our rules
+        "judge_passages": record.judge_passages,    # what the Judge saw for the final answer
         "retracted": record.retracted,
         "retraction_notice": retraction_notice(record),
         "status": record.status,

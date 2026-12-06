@@ -350,7 +350,8 @@ def check_prompt_variant_and_names() -> None:
         scope = judge.current_prompt()
         assert scope.replace(judge.SCOPE_RULE, "") == judge.PROMPT    # only the rule is added
         assert scope.count("Judge only the part of the sentence") == 1
-        assert '{{"label": "...", "quote": "...", "confidence": "..."}}' in scope  # JSON kept
+        assert ('{{"label": "...", "quote": "...", "confidence": "...", "reason": "..."}}'
+                in scope)                                                # JSON kept
         os.environ[judge.PROMPT_FLAG] = "other"
         try:
             judge.current_prompt()
@@ -415,7 +416,9 @@ def check_judge_notes_saved() -> None:
         return {**checked, "notes": notes, "problem": "", "method": "structured", "tokens": {}}
 
     def dropped(record: dict) -> bool:
-        return any("quote dropped" in note for note in record["notes"])
+        # Also: the AI's own label and the (empty) reason are saved.
+        return (any("quote dropped" in note for note in record["notes"])
+                and record["ai_label"] == "supported" and record["reason"] == "")
 
     def action():
         services = fake_services([])

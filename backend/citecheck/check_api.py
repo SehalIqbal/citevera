@@ -125,6 +125,13 @@ def check_report_fields() -> None:
     assert report["cannot_tell_rate"] == 0.25          # 1 of 4 judged
     assert report["stopped_by_rate_limit_or_budget"] == 1 and report["warning"]
     assert report["requests_used"] == {"groq": 3, "external": 7}
+    # The card's "why" fields are on every item ("" / [] when there is none).
+    assert all({"reason", "ai_label", "judge_passages"} <= set(i) for i in report["items"])
+    records[4].reason, records[4].ai_label = "TEST reason", "contradicted"
+    records[4].judge_passages = ["TEST passage"]
+    e = next(i for i in reporter.make_report(records)["items"] if i["sentence"] == "e")
+    assert (e["reason"], e["ai_label"], e["judge_passages"]) == (
+        "TEST reason", "contradicted", ["TEST passage"])
     for word in ("fraud", "cheat", "plagiar", "guilty"):
         assert word not in str(report).lower()
 

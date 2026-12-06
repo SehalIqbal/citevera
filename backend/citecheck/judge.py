@@ -2,7 +2,8 @@
 Judge (build step 7): does the cited paper's text support the citing sentence?
 
 For one record it returns a verdict (supported / contradicted / cannot tell),
-a short evidence quote and a confidence (low / medium / high).
+a short evidence quote, a confidence (low / medium / high) and the AI's short
+reason (shown on the card; it never changes the verdict).
 
 What Gate 2 taught us, and how it is used here:
 - Structured output failed on 18 of 31 pilot rows, so a plain-text fallback
@@ -127,6 +128,9 @@ Rules:
 - quote: copy a short piece (at most 30 words) exactly from the passages, or
   write "none".
 - confidence: low, medium or high.
+- reason: one or two plain sentences for a student reader. Say which part of
+  the claim the passages confirm and which part they do not show. If the
+  passages do not mention the topic, say so. Do not copy the quote.
 
 Claim from the draft:
 {claim}
@@ -134,7 +138,7 @@ Claim from the draft:
 Passages from the cited paper:
 {passages}
 
-Answer as JSON: {{"label": "...", "quote": "...", "confidence": "..."}}
+Answer as JSON: {{"label": "...", "quote": "...", "confidence": "...", "reason": "..."}}
 """
 
 
@@ -162,9 +166,21 @@ def current_prompt() -> str:
 
 class Verdict(BaseModel):
     """The answer shape we ask for."""
+    # (This docstring is sent to the model as the schema description: keep it short.)
     label: Literal["supported", "contradicted", "cannot tell"]
     quote: str
     confidence: Literal["low", "medium", "high"]
+    # No default on purpose: in strict JSON-schema mode every field is required.
+    reason: str
+
+
+MAX_REASON_CHARS = 400
+
+
+def clean_reason(text) -> str:
+    """The AI's reason as one line of at most 400 characters ("" if missing).
+    Only spaces and length change, never the words; nothing is made up."""
+    return " ".join(str(text or "").split())[:MAX_REASON_CHARS].rstrip()
 
 
 def make_llm():
@@ -200,11 +216,13 @@ def one_call(action, llm=None):
 
 def read_plain_answer(text: str) -> dict:
     """Fallback: read a plain-text reply. JSON inside the text is used if
-    present; otherwise the label words are searched (never guessed)."""
+    present; otherwise the label words are searched (never guessed).
+    The fallback never keeps a reason: reason is always "" here."""
     found = re.search(r"\{.*\}", text, flags=re.DOTALL)
     if found:
         try:
             data = json.loads(found.group())
+            data["reason"] = ""   # fallback: no reason, and a missing one never breaks the label
             return Verdict(**data).model_dump()
         except (ValueError, TypeError):
             pass
@@ -214,7 +232,7 @@ def read_plain_answer(text: str) -> dict:
                   if re.search(r"\b" + name + r"\b", lower)), "")
     quote = re.search(r"quote\W+(.+)", text, flags=re.IGNORECASE)
     return {"label": label, "quote": quote.group(1).strip(' "') if quote else "",
-            "confidence": "low"}
+            "confidence": "low", "reason": ""}
 
 
 def ask(claim: str, passages: list[str], llm=None) -> dict:
@@ -244,7 +262,7 @@ def ask(claim: str, passages: list[str], llm=None) -> dict:
 # Change this number whenever the Judge prompt or the answer format changes on
 # purpose. (The prompt text itself is also part of the key, so an edit to the
 # prompt misses the cache even if this number is forgotten.)
-PROMPT_VERSION = "1"
+PROMPT_VERSION = "2"   # 2: the answer has a "reason" field (old answers have none)
 CACHE_DIR = Path(__file__).resolve().parents[1] / "data" / "cache" / "judge"
 CACHE_NOTE = "Judge answer reused from the saved copy (same claim, paper, passages, model and prompt)"
 
@@ -378,13 +396,17 @@ def lower(confidence: str) -> str:
 
 
 def check_answer(answer: dict, passages: list[str]) -> tuple[dict, list[str]]:
-    """Apply the safety rules. Returns (answer, notes)."""
+    """Apply the safety rules. Returns (answer, notes).
+    The reason and the AI's own label are only passed through: they never
+    change the label, the quote check or the confidence."""
     notes = []
     label, quote = answer.get("label"), (answer.get("quote") or "").strip()
     confidence = answer.get("confidence") if answer.get("confidence") in LEVELS else "low"
     if label not in ("supported", "contradicted", "cannot tell"):
-        return {"label": "", "quote": "", "confidence": "low"}, [
+        return {"label": "", "quote": "", "confidence": "low", "reason": "", "ai_label": ""}, [
             "the Judge's answer could not be read"]
+    ai_label = label                                 # what the AI said, before our rules
+    reason = clean_reason(answer.get("reason"))      # "" for old answers without one
     if quote.lower() in ("", "none", "n/a"):
         quote = ""
     elif quote_problem(quote, passages):
@@ -399,7 +421,8 @@ def check_answer(answer: dict, passages: list[str]) -> tuple[dict, list[str]]:
     if label == "supported" and not quote:
         notes.append("'supported' without a quote: confidence lowered")
         confidence = lower(confidence)
-    return {"label": label, "quote": quote, "confidence": confidence}, notes
+    return {"label": label, "quote": quote, "confidence": confidence,
+            "reason": reason, "ai_label": ai_label}, notes
 
 
 def decide(claim: str, passages: list[str], llm=None, paper_id: str = "") -> dict:
@@ -408,6 +431,7 @@ def decide(claim: str, passages: list[str], llm=None, paper_id: str = "") -> dic
     a repeat of the same question uses the saved answer (cached_ask)."""
     if not passages:
         return {"label": "cannot tell", "quote": "", "confidence": "low", "method": "no call",
+                "reason": "", "ai_label": "",
                 "notes": ["no passages of the cited paper: cannot tell (no model call)"],
                 "problem": ""}
     try:
@@ -434,7 +458,8 @@ def decide(claim: str, passages: list[str], llm=None, paper_id: str = "") -> dic
 
 
 def judge_record(record: CitationRecord, llm=None) -> CitationRecord:
-    """Fill verdict, evidence_quote and confidence of one record."""
+    """Fill verdict, evidence_quote, confidence, reason, ai_label and the
+    passages the Judge saw (judge_passages) of one record."""
     if record.verdict or record.status == "error":
         return record   # already decided ("could not verify") or failed earlier
     if not record.checkable:
@@ -452,6 +477,9 @@ def judge_record(record: CitationRecord, llm=None) -> CitationRecord:
     record.verdict = result["label"]
     record.evidence_quote = result["quote"]
     record.confidence = result["confidence"]
+    record.reason = result["reason"]
+    record.ai_label = result["ai_label"]
+    record.judge_passages = list(record.passages)   # exactly what the Judge saw
     record.status = "judged"
     record.rounds = 1
     return record

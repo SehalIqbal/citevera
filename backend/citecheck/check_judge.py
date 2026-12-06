@@ -47,7 +47,8 @@ class FakeLLM:
                 fake.calls += 1
                 if isinstance(fake.structured, Exception):
                     raise fake.structured
-                return judge.Verdict(**fake.structured)
+                # A test answer without a reason gets "" (the real model must send one).
+                return judge.Verdict(**{"reason": "", **fake.structured})
         return Runner()
 
     def invoke(self, prompt):
@@ -253,6 +254,114 @@ def check_quote_latex_symbol() -> None:
     assert not notes, notes
 
 
+# ---- the AI's reason (card "why" text) -------------------------------------
+
+GOOD_QUOTE = "a model that classifies images of cats"
+TEST_REASON = "The TEST passages say the model classifies cat images; they do not show speed."
+
+
+def check_reason_present() -> None:
+    """A reason from the AI is kept on the record, with the AI's label and the
+    passages the Judge saw."""
+    llm = FakeLLM({"label": "supported", "quote": GOOD_QUOTE, "confidence": "high",
+                   "reason": TEST_REASON})
+    result = judge.judge_record(record(), llm)
+    assert result.reason == TEST_REASON and result.ai_label == "supported"
+    assert result.judge_passages == PASSAGES and result.verdict == "supported"
+
+
+def check_reason_missing() -> None:
+    """No reason (an empty one, or an old saved answer without the field): "".
+    Nothing is made up."""
+    llm = FakeLLM({"label": "supported", "quote": GOOD_QUOTE, "confidence": "high", "reason": ""})
+    assert judge.judge_record(record(), llm).reason == ""
+    old_answer = {"label": "cannot tell", "quote": "none", "confidence": "medium"}
+    checked, _ = judge.check_answer(old_answer, PASSAGES)
+    assert checked["reason"] == "" and checked["ai_label"] == "cannot tell"
+
+
+def check_reason_fallback_is_empty() -> None:
+    """The plain-text fallback never keeps a reason, even if the text has one,
+    and a missing reason never breaks reading the label."""
+    with_reason = ('{"label": "cannot tell", "quote": "none", "confidence": "medium", '
+                   '"reason": "TEST reason in plain text"}')
+    llm = FakeLLM(ValueError("TEST"), plain=with_reason)
+    result = judge.judge_record(record(), llm)
+    assert result.verdict == "cannot tell" and result.confidence == "medium"
+    assert result.reason == "" and "plain-text fallback" in result.notes[0]
+    no_reason = judge.read_plain_answer('{"label": "supported", "quote": "x", "confidence": "high"}')
+    assert no_reason["label"] == "supported" and no_reason["reason"] == ""
+    assert judge.read_plain_answer("Label: supported\nQuote: TEST")["reason"] == ""
+
+
+def check_reason_cut_to_one_line() -> None:
+    """A long reason with line breaks becomes one line of at most 400 characters."""
+    long_reason = "TEST first line.\n\n  " + "word " * 200
+    llm = FakeLLM({"label": "cannot tell", "quote": "none", "confidence": "low",
+                   "reason": long_reason})
+    reason = judge.judge_record(record(), llm).reason
+    assert len(reason) <= judge.MAX_REASON_CHARS and "\n" not in reason and "  " not in reason
+    assert reason.startswith("TEST first line. word word")
+
+
+def check_reason_changes_no_rule() -> None:
+    """Label, quote, confidence and notes are the same with and without a reason,
+    for every rule (kept quote, dropped quote, contradicted without a quote,
+    supported without a quote, unreadable)."""
+    answers = [
+        {"label": "supported", "quote": GOOD_QUOTE, "confidence": "high"},
+        {"label": "supported", "quote": "TEST words not in the paper", "confidence": "high"},
+        {"label": "contradicted", "quote": "none", "confidence": "high"},
+        {"label": "contradicted", "quote": "TEST words not in the paper", "confidence": "medium"},
+        {"label": "supported", "quote": "", "confidence": "medium"},
+        {"label": "cannot tell", "quote": "none", "confidence": "low"},
+        {"label": "maybe", "quote": "", "confidence": "high"},
+    ]
+    for answer in answers:
+        plain_answer, plain_notes = judge.check_answer(answer, PASSAGES)
+        with_answer, with_notes = judge.check_answer({**answer, "reason": TEST_REASON}, PASSAGES)
+        for field in ("label", "quote", "confidence"):
+            assert plain_answer[field] == with_answer[field], (answer, field)
+        assert plain_notes == with_notes, answer
+
+
+def check_ai_label_kept() -> None:
+    """When our rules change the AI's answer, the AI's own label and reason stay."""
+    llm = FakeLLM({"label": "contradicted", "quote": "TEST words not in the paper",
+                   "confidence": "high", "reason": TEST_REASON})
+    result = judge.judge_record(record(), llm)
+    assert any("quote dropped" in note for note in result.notes)
+    assert result.verdict == "cannot tell" and result.ai_label == "contradicted"
+    assert result.reason == TEST_REASON and result.evidence_quote == ""
+    # A dropped quote on "supported": label unchanged, AI label still kept.
+    llm = FakeLLM({"label": "supported", "quote": "TEST words not in the paper",
+                   "confidence": "high", "reason": TEST_REASON})
+    result = judge.judge_record(record(), llm)
+    assert (result.verdict, result.ai_label, result.confidence) == ("supported", "supported", "low")
+
+
+def check_old_cached_answers_not_reused() -> None:
+    """PROMPT_VERSION is 2: an answer saved under version 1 (no reason) is not reused."""
+    import json
+    assert judge.PROMPT_VERSION == "2"
+    old_dir, old_version = judge.CACHE_DIR, judge.PROMPT_VERSION
+    judge.CACHE_DIR = Path(tempfile.mkdtemp())
+    try:
+        llm = NamedFakeLLM({"label": "supported", "quote": GOOD_QUOTE, "confidence": "high",
+                            "reason": TEST_REASON})
+        judge.PROMPT_VERSION = "1"                          # an answer saved by the old version
+        key = judge.cache_key("TEST claim", "openalex:W1", PASSAGES, "TEST-model")
+        (judge.CACHE_DIR / f"{key}.json").write_text(json.dumps(
+            {"label": "cannot tell", "quote": "none", "confidence": "low",
+             "method": "structured"}), encoding="utf-8")
+        judge.PROMPT_VERSION = old_version                  # back to version 2
+        result = judge.decide("TEST claim", PASSAGES, llm, paper_id="openalex:W1")
+        assert llm.calls == 1 and judge.CACHE_NOTE not in result["notes"]
+        assert result["label"] == "supported" and result["reason"] == TEST_REASON
+    finally:
+        judge.CACHE_DIR, judge.PROMPT_VERSION = old_dir, old_version
+
+
 class NamedFakeLLM(FakeLLM):
     """A fake with a model name, so the Judge's saved-answer cache is used."""
     model_name = "TEST-model"
@@ -410,6 +519,14 @@ CHECKS = [
      check_quote_c2),
     ("quote check: '$τ$-bench', 'τ -bench' and 'τ-bench' compare the same (real case)",
      check_quote_latex_symbol),
+    ("reason: kept with the AI label and the passages the Judge saw", check_reason_present),
+    ("reason: missing or from an old answer gives ''", check_reason_missing),
+    ("reason: the plain-text fallback gives ''", check_reason_fallback_is_empty),
+    ("reason: one line, at most 400 characters", check_reason_cut_to_one_line),
+    ("reason: label, quote, confidence and notes the same with and without it",
+     check_reason_changes_no_rule),
+    ("ai_label and reason kept when our rules change the answer", check_ai_label_kept),
+    ("PROMPT_VERSION 2: old saved answers are not reused", check_old_cached_answers_not_reused),
     ("C1: same question twice = same answer, no second request; changes miss", check_answer_cache),
     ("C1: fixed seed for the real model, can be turned off", check_seed_option),
     ("quote check: both sides normalised (dashes, quotes, ligatures), words not relaxed",

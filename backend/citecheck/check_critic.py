@@ -70,6 +70,30 @@ def check_no_quote_keeps_first() -> None:
     assert record.verdict == "cannot tell"
 
 
+def check_final_reason_and_passages() -> None:
+    """The card explains the FINAL answer: when the Critic's second answer is
+    used, its reason, AI label and passages replace round 1's; when the first
+    answer is kept, round 1's stay."""
+    def first() -> CitationRecord:
+        record = judged()
+        record.reason, record.ai_label = "FIRST TEST reason", "cannot tell"
+        record.judge_passages = list(record.passages)
+        return record
+
+    def second(quote):
+        def decide(claim, passages):
+            return {"label": "supported", "quote": quote, "confidence": "medium", "notes": [],
+                    "problem": "", "method": "structured", "reason": "SECOND TEST reason",
+                    "ai_label": "supported"}
+        return decide
+    used = critic.second_round(first(), "test", decide=second("TEST extra passage"), embedder=FLAT)
+    assert used.reason == "SECOND TEST reason" and used.ai_label == "supported"
+    assert used.judge_passages == used.passages and set(used.judge_passages) == set(EXTRA)
+    kept = critic.second_round(first(), "test", decide=second(""), embedder=FLAT)
+    assert kept.reason == "FIRST TEST reason" and kept.ai_label == "cannot tell"
+    assert kept.judge_passages == ["TEST first passage."] == kept.passages
+
+
 def check_no_new_evidence() -> None:
     decide = fake_decide()
     record = critic.second_round(judged(extra=False), "test", decide=decide)
@@ -128,6 +152,8 @@ CHECKS = [
     ("reasons for a second round", check_reasons),
     ("the second round uses new passages only", check_second_round_uses_new_passages),
     ("an answer without a real quote keeps the first one", check_no_quote_keeps_first),
+    ("final answer's reason, AI label and passages (second answer used or not)",
+     check_final_reason_and_passages),
     ("no new evidence: no call, first answer kept", check_no_new_evidence),
     ("cap: at most 25% extra, and within the budget", check_cap),
     ("loop in the graph happens once and only once", check_loop_in_graph),

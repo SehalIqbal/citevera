@@ -1776,3 +1776,35 @@ as test text in the checks). C8 (housekeeping) and the Phase 4 regression on the
   "rate_limited" only because their lookups are not in the cache offline).
 - **Not verified offline:** the WebArena case (arXiv's own record is not in the cache),
   the three PDFs (not downloaded), and every Judge verdict (no saved Judge answers).
+
+## Judge reason for the card (2026-12-07, branch card-explain)
+- **What:** the Judge answer has a fourth field, `reason`: one or two plain sentences from
+  the AI saying which part of the claim the passages confirm and which part they do not
+  show. The prompt got one rule line ("reason: ...") and the JSON answer line got
+  `"reason": "..."`; nothing else in the prompt changed. `Verdict.reason` is required (no
+  default), because strict JSON-schema mode makes every field required.
+- **Cleaning:** strip, one line, at most 400 characters (judge.clean_reason, in
+  check_answer). Missing reason, or the plain-text fallback (also its JSON branch) =
+  "". No reason is ever made up in code.
+- **Rules unchanged:** the reason never changes the label, the quote check or the
+  confidence; check_answer only passes it through (checked with and without a reason
+  for every rule).
+- **ai_label:** the AI's own label, before our rules, is kept for every judged answer
+  (so the card can say "the AI first said contradicted" when our rules changed it, for
+  example contradicted without a real quote -> cannot tell). "" = no AI answer.
+- **judge_passages:** the exact passages the Judge saw for the FINAL answer. When the
+  Critic's second answer is used, reason, ai_label and judge_passages come from that
+  second answer; when the first answer is kept, they stay from round 1. Today
+  judge_passages equals `passages`; the new field keeps that explicit for the card.
+- **Report:** each item gains `reason`, `ai_label`, `judge_passages` (fields only added;
+  the API shape is unchanged). The frontend does not read them yet, so old saved
+  reports without them still show as before.
+- **Evaluation:** benchmark/evaluate.py saves reason, ai_label and judge_passages in each
+  record (all three places that fill a record from the Judge).
+- **Cache:** PROMPT_VERSION 1 -> 2, so no saved version-1 answer (no reason) is reused.
+- **Consequence:** every earlier Judge result was made with the old prompt. The Judge
+  must be re-run for every citation (app runs, Set B, Set B2, and the evaluation records
+  in data/cache/eval*, which still hold old answers), and the pilot (pilot/; 31 pairs per
+  pilot/GATE2_REPORT.md, not the 40 first aimed for) must be repeated before the
+  evaluation freeze, because the extra field may change the model's labels. Not yet
+  measured: no Groq call was made for this change.

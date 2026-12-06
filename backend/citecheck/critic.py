@@ -99,5 +99,10 @@ def second_round(record: CitationRecord, reason: str, decide=None,
     record.evidence_quote = result["quote"]
     record.confidence = result["confidence"]
     record.passages = new
+    # The card explains the FINAL answer: the second answer's reason, AI label
+    # and passages. (When the first answer is kept, these stay from round 1.)
+    record.reason = result.get("reason", "")
+    record.ai_label = result.get("ai_label", "")
+    record.judge_passages = list(new)
     record.notes.extend(result["notes"])
     return record
