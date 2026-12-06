@@ -68,7 +68,9 @@ def check_pick_passages() -> None:
 
 def check_missing_abstract() -> None:
     record = retriever.retrieve(matched_record(), get_work=lambda _: {"id": "W1"})
-    assert record.passages == [] and record.notes == [retriever.NO_ABSTRACT_NOTE]
+    # C4: the paper has no PDF link, so that is said first (was: silent).
+    assert record.passages == [] and record.notes[-1] == retriever.NO_ABSTRACT_NOTE
+    assert len(record.notes) == 2 and record.notes[0].endswith("(reason code: no_pdf_link)")
 
 
 def check_no_matched_paper() -> None:
@@ -252,6 +254,54 @@ def check_timing_full_text_source() -> None:
     assert "; full text from cache " in lines[1], lines[1]
 
 
+def check_full_text_reason_codes() -> None:
+    """C4: EVERY path that ends with 0 full-text passages gives a note with its
+    reason code, and the note reaches the record (Technical details). Fakes only."""
+    import tempfile
+    old = (webcache.cache_file, webcache.get_pdf, retriever.pdf_text)
+    seen = {}
+    with tempfile.TemporaryDirectory() as folder:
+        count = [0]
+
+        def temp_cache_file(service, key, suffix=".json"):
+            count[0] += 1   # a new file name every time: nothing is "already saved"
+            return Path(folder) / service / (str(count[0]) + suffix)
+        webcache.cache_file = temp_cache_file
+
+        def raises(error):
+            def fake(service, url):
+                raise error
+            return fake
+
+        def unreadable(path):
+            raise ValueError("TEST broken PDF")
+        cases = {
+            "too_large": (raises(webcache.TooLarge("TEST")), None),
+            "not_run": (raises(budget.BudgetUsedUp("TEST budget")), None),
+            "download_failed": (raises(requests.ConnectionError("TEST")), None),
+            "not_a_pdf": (lambda service, url: None, None),
+            "parse_failed": (lambda service, url: Path(folder) / "x.pdf", unreadable),
+            "too_little_text": (lambda service, url: Path(folder) / "x.pdf", lambda path: "TEST"),
+        }
+        try:
+            for code, (get_pdf, read) in cases.items():
+                webcache.get_pdf = get_pdf
+                retriever.pdf_text = read or old[2]
+                passages, note = retriever.full_text_passages(paper_with(arxiv_id="0000.00001"))
+                seen[code] = (passages, note)
+        finally:
+            webcache.cache_file, webcache.get_pdf, retriever.pdf_text = old
+    seen["no_pdf_link"] = retriever.full_text_passages(paper_with())
+    assert set(seen) == retriever.FULL_TEXT_CODES
+    for code, (passages, note) in seen.items():
+        assert passages == [] and note.endswith(f"(reason code: {code})"), (code, note)
+    # The note reaches the record, also when the abstract is used.
+    item = CitationRecord(sentence="TEST claim [1].", reference_text="[1] T.", status="matched",
+                          matched_paper=paper_with("A TEST abstract about routing."))
+    item = retriever.retrieve(item, embedder=flat_embedder)
+    assert any(n.endswith("(reason code: no_pdf_link)") for n in item.notes), item.notes
+
+
 def check_no_evidence() -> None:
     item = CitationRecord(sentence="TEST claim [1].", reference_text="[1] T.", status="matched",
                           matched_paper=paper_with(""))
@@ -340,7 +390,8 @@ def check_error_notes_have_status() -> None:
             webcache.get_pdf = fake_pdf
             _, note = retriever.full_text_passages(
                 paper_with(pdf_url="https://example.invalid/a3-test-not-cached.pdf"))
-            assert note == f"full text could not be downloaded {words}", note
+            assert note == (f"full text could not be downloaded {words} "
+                            "(reason code: download_failed)"), note   # C4: code added
 
             def fake_work(openalex_id, error=error):
                 raise error
@@ -376,6 +427,7 @@ CHECKS = [
     ("A3: error notes show the HTTP status number (no URL or key)",
      check_error_notes_have_status),
     ("no abstract and no full text: the cannot-tell note", check_no_evidence),
+    ("C4: every path with 0 full-text passages gives a reason code", check_full_text_reason_codes),
     ("R1: a Crossref-like paper gets passages through OpenAlex by DOI", check_doi_lookup_fills_passages),
     ("R1: no lookup when there is an abstract, an OpenAlex ID or no DOI", check_doi_lookup_only_when_needed),
     ("R1: a failed lookup gives the new note and no crash", check_doi_lookup_failure_note),

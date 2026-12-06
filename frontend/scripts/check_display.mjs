@@ -6,6 +6,7 @@ import {
   STAMPS, filterButtons, filterKey, isLowConfidenceSupport, retractionText, stampOf,
   budgetWarning, checkRestFrom, checkRestWarning, runCostLine, skippedText,
   stopSummaryLines, summarySentence, whyLine,
+  COULD_NOT_VERIFY_NOTE, MODEL_BUSY_NOTE, UNVERIFIED_NOTES, couldNotVerifyNote,
 } from '../src/components/citecheck/verdicts.js';
 import {
   AGENTS, NO_DETAIL, STATE_ICONS, TIP_NOW, TIP_WHAT, activeText, agentInfo, countText, detailLine,
@@ -13,7 +14,7 @@ import {
 } from '../src/components/citecheck/agents.js';
 import {
   PLAIN_ARXIV, PLAIN_NO_DOI, PLAIN_NOT_CLOSE, PLAIN_QUOTE_DROPPED_LESS_SURE, PLAIN_SECOND_LOOK,
-  PLAIN_YEAR, plainNote, plainNotes, showConfidence, technicalLines,
+  PLAIN_YEAR, plainNote, plainNotes, showConfidence, technicalLines, PLAIN_ID_UNKNOWN,
 } from '../src/components/citecheck/plainNotes.js';
 
 let failed = 0;
@@ -68,10 +69,10 @@ check('"What the words mean": eight lines in this order, with the agreed meaning
     + 'SKIPPED|Retraction: not checked'
   && HOW_TO_READ[2][2] === 'The paper is real and found, but our check could not settle it. '
     + 'It does not mean the citation is wrong.'
-  && HOW_TO_READ[3][2] === 'We did not find the paper. It may still be real.'
+  && HOW_TO_READ[3][2] === 'We could not confirm the paper (the card says why). It may still be real.'
   && HOW_TO_READ[4][2] === 'The paper seems to say the opposite.'
   && HOW_TO_READ[5][2] === 'The paper was withdrawn. Do not rely on it.'
-  && HOW_TO_READ[6][2] === 'Not checked: table text, or too many citations in one run.'
+  && HOW_TO_READ[6][2] === 'Not checked: table text, a book or other non-paper source, or too many citations in one run.'
   && HOW_TO_READ[7][2] === 'We have no retraction data for this paper. This is not the same as fine.');
 check('Why line: "the verdict has low confidence" -> "We could not fully confirm it."',
   whyLine({ review_reason: 'the verdict has low confidence' }) === 'Why: We could not fully confirm it.'
@@ -331,5 +332,32 @@ check('the retraction line and the plain note are the same sentence (shown once)
   retractionText({ matched_paper: paper, retracted: null, notes: ['retraction not checked: the '
     + 'DOI 10.48550/arxiv.0000.00003 is not registered with Crossref (for example an arXiv DOI) '
     + '(TEST, fake service)'] }) === PLAIN_ARXIV);
+// C7: each reason code has its own note; only "not_found" talks about no matching paper.
+check('C7: a different note for each reason code; a rate limit or a parse failure is never "no paper found"',
+  ['unreadable', 'not_found', 'details_mismatch', 'ambiguous', 'rate_limited']
+    .every((code) => couldNotVerifyNote({ verdict: 'could not verify', unverified_reason: code })
+      === UNVERIFIED_NOTES[code])
+  && new Set(Object.values(UNVERIFIED_NOTES)).size === 5
+  && !/found no paper|no matching paper/i.test(UNVERIFIED_NOTES.rate_limited + UNVERIFIED_NOTES.unreadable)
+  && couldNotVerifyNote({ verdict: 'could not verify', unverified_reason: 'rate_limited',
+    matched_paper: paper }) === MODEL_BUSY_NOTE
+  && couldNotVerifyNote({ verdict: 'could not verify' }) === COULD_NOT_VERIFY_NOTE);
+check('C7: the Why line shows the backend reason as it is',
+  whyLine({ review_reason: 'a data source was busy (rate limited), so the search could not finish' })
+    === 'Why: A data source was busy (rate limited), so the search could not finish.'
+  && whyLine({ review_reason: 'book or non-paper source, not checkable in paper databases' })
+    === 'Why: Book or non-paper source, not checkable in paper databases.');
+check('C6: a book is SKIPPED with its own words (not table text), never COULD NOT VERIFY',
+  stampOf({ verdict: 'not checked: table or fragment', unverified_reason: 'book' }).label === 'SKIPPED'
+  && skippedText({ unverified_reason: 'book', not_checkable_reason: 'book or non-paper source' })
+    .startsWith('this is a book or other non-paper source')
+  && filterKey({ verdict: 'not checked: table or fragment', unverified_reason: 'book' })
+    === 'not checked: table or fragment');
+const ID_NOTE = 'the arXiv ID in your reference was not found in any source; the paper was '
+  + 'matched by title only, please check the reference';
+check('unknown arXiv ID: a plain note AND the original in Technical details',
+  plainNote(ID_NOTE) === PLAIN_ID_UNKNOWN
+  && plainNotes([ID_NOTE]).includes(PLAIN_ID_UNKNOWN)
+  && technicalLines({ notes: [ID_NOTE] }).includes(ID_NOTE));
 console.log(failed === 0 ? '\nALL PASSED' : `\n${failed} FAILED`);
 process.exit(failed === 0 ? 0 : 1);

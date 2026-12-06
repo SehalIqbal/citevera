@@ -688,6 +688,225 @@ def check_no_arxiv_id_unchanged() -> None:
     assert result.status == "matched" and result.matched_paper.title == ID_RECORD["display_name"]
 
 
+# ------------------------- Step C: C3, C5, C6, C7 -------------------------
+# Made-up TEST TEXT, except the Russell and Norvig line (a user's real reference
+# line, used as test text only) and the OpenAlex title "Autonomous Tester Agent
+# Benchmark" (a wrong record seen in a real run). No rule in matcher.py knows these.
+
+C3_ENTRY = "Okafor, N. and Brandt, K. TEST Routing for Sparse Graph Networks. arXiv:0000.00001, 2021."
+WRONG_RECORD = work("Autonomous Tester Agent Benchmark", ["Ivan Other"], 2023, wid="W66")
+
+
+def c3_cascade(openalex_found=None, arxiv_found=None, title_results=None, calls=None,
+               arxiv_error=None):
+    """A fake cascade: OpenAlex and arXiv both answer the arXiv-ID lookup."""
+    def title_search(title):
+        if calls is None:
+            return must_not_search(title)
+        calls.append(title)
+        return title_results or []
+
+    def arxiv_lookup(arxiv_id):
+        if arxiv_error:
+            raise arxiv_error
+        return arxiv_found
+    return [("openalex", {"title": title_search, "doi": lambda doi: None,
+                          "arxiv_id": lambda arxiv_id: openalex_found}),
+            ("arxiv", {"title": title_search, "arxiv_id": arxiv_lookup})]
+
+
+def check_c3_arxiv_confirms_id() -> None:
+    """C3: OpenAlex lists a wrong record under the ID, arXiv's own record is the
+    cited paper: matched through arXiv, NO user warning, a data-source note."""
+    result = matcher.match_record(record(C3_ENTRY),
+                                  sources=c3_cascade(WRONG_RECORD, dict(ID_RECORD)))
+    assert result.status == "matched" and result.matched_paper.title == ID_RECORD["display_name"]
+    assert result.matched_paper.source == "arxiv"
+    assert not any("belongs to a different paper" in n for n in result.notes), result.notes
+    assert any(n.startswith("data-source note: openalex lists another record") for n in result.notes)
+    assert any("matched by the arXiv ID in the reference (0000.00001, arxiv)" in n for n in result.notes)
+    assert result.unverified_reason == ""
+    # OpenAlex already fits: arXiv is not asked at all (no extra lookup).
+    asked = []
+    cascade = c3_cascade(dict(ID_RECORD), None)
+    cascade[1][1]["arxiv_id"] = lambda arxiv_id: asked.append(arxiv_id)
+    assert matcher.match_record(record(C3_ENTRY), sources=cascade).status == "matched" and not asked
+
+
+def check_c3_arxiv_disagrees_keeps_warning() -> None:
+    """C3 MUST STILL FAIL: arXiv's own record is a clearly different paper (other
+    title AND other author): the warning stays (from arXiv's record), the title
+    search runs, and nothing is matched. arXiv cannot be asked: warning stays too."""
+    other = work("A Different TEST Study of Weather Forecasting Methods", ["Ivan Other"], 2021)
+    calls = []
+    result = matcher.match_record(record(C3_ENTRY),
+                                  sources=c3_cascade(WRONG_RECORD, other, calls=calls))
+    assert result.status != "matched" and result.verdict == "could not verify" and calls
+    warnings = [n for n in result.notes if "belongs to a different paper" in n]
+    assert len(warnings) == 1 and "Weather Forecasting" in warnings[0] and "in arxiv" in warnings[0]
+    assert result.unverified_reason == "details_mismatch"
+    result = matcher.match_record(record(C3_ENTRY), sources=c3_cascade(
+        WRONG_RECORD, calls=[], arxiv_error=RateLimitGiveUp("TEST")))
+    assert result.status != "matched"
+    assert any("belongs to a different paper" in n for n in result.notes)
+    assert result.unverified_reason == "rate_limited"   # the search could not finish
+
+
+def check_c_must_still_fail() -> None:
+    """Step C, MUST STILL FAIL (made-up TEST TEXT):
+    (a) a made-up arXiv ID with a real-looking title: no source knows the ID and the
+        title search finds only a near title -> could not verify, not found;
+    (b) an ID that belongs to a real but different paper -> flagged;
+    (c) the right title with the wrong first author (by ID and by title) -> flagged;
+    (d) a made-up journal article with no match -> "not found", never a book."""
+    # (The title path itself is not changed: a near title by the same first author
+    # in the same year can still pass the old title rule; see DECISIONS.md, Step C.)
+    other_title = work("TEST Scheduling of Weather Stations", ["Nadia Okafor"], 2021)
+    made_up_id = C3_ENTRY.replace("0000.00001", "0000.99999")
+    result = matcher.match_record(record(made_up_id),
+                                  sources=c3_cascade(None, None, title_results=[other_title], calls=[]))
+    assert result.verdict == "could not verify" and result.matched_paper is None
+    assert result.unverified_reason == "not_found", result.unverified_reason
+    real_other = work("Attention Is All You Need for TEST Weather Models", ["Ivan Other"], 2017)
+    result = matcher.match_record(record(C3_ENTRY),
+                                  sources=c3_cascade(real_other, real_other, calls=[]))
+    assert result.verdict == "could not verify" and result.matched_paper is None
+    assert any("belongs to a different paper" in n for n in result.notes)
+    wrong_first = "Ostrowska, D. and Lindqvist, E. TEST Routing for Sparse Graph Networks. arXiv:0000.00001, 2021."
+    result = matcher.match_record(record(wrong_first),
+                                  sources=c3_cascade(dict(ID_RECORD), dict(ID_RECORD), calls=[]))
+    assert result.verdict == "could not verify" and result.matched_paper is None
+    assert any("first author in your reference does not fit" in n for n in result.notes)
+    assert result.unverified_reason == "details_mismatch"
+    by_title = wrong_first.replace(" arXiv:0000.00001,", "")
+    result = matcher.match_record(record(by_title), fake_search([dict(ID_RECORD)]))
+    assert result.verdict == "could not verify" and result.unverified_reason == "details_mismatch"
+    article = ("Haddad, R. and Lindqvist, E. A Field Guide to TEST Citation Tools. Journal of TEST "
+               "Studies, 12(3), 45-67, 2021.")
+    result = matcher.match_record(record(article), fake_search([]))
+    assert result.verdict == "could not verify" and result.unverified_reason == "not_found"
+    assert not matcher.looks_like_book(article)
+
+
+def check_id_unknown_note() -> None:
+    """A made-up arXiv ID that no source knows, and a near title that the old title
+    rule accepts: still matched (no rule changed), but with the warning note. A
+    real ID (known to a source) never gets it; nor does an ID lookup that failed."""
+    near = work("TEST Routing for Dense Graph Networks at Scale", ["Nadia Okafor"], 2021)
+    made_up_id = C3_ENTRY.replace("0000.00001", "0000.99999")
+    result = matcher.match_record(record(made_up_id),
+                                  sources=c3_cascade(None, None, title_results=[near], calls=[]))
+    assert result.status == "matched" and result.matched_paper.title == near["display_name"]
+    assert matcher.ID_UNKNOWN_NOTE in result.notes, result.notes
+    result = matcher.match_record(record(C3_ENTRY), sources=c3_cascade(dict(ID_RECORD), None))
+    assert result.status == "matched" and matcher.ID_UNKNOWN_NOTE not in result.notes
+    # Known to OpenAlex as another paper, then matched by title: not "unknown".
+    result = matcher.match_record(record(C3_ENTRY), sources=c3_cascade(
+        WRONG_RECORD, WRONG_RECORD, title_results=[dict(ID_RECORD)], calls=[]))
+    assert result.status == "matched" and matcher.ID_UNKNOWN_NOTE not in result.notes
+    # arXiv could not be asked: we do not know that NO source knew it.
+    result = matcher.match_record(record(made_up_id), sources=c3_cascade(
+        None, title_results=[near], calls=[], arxiv_error=RateLimitGiveUp("TEST")))
+    assert result.status == "matched" and matcher.ID_UNKNOWN_NOTE not in result.notes
+    # No ID in the entry: no note.
+    result = matcher.match_record(record(ENTRY), fake_search([dict(GOOD)]))
+    assert matcher.ID_UNKNOWN_NOTE not in result.notes
+
+
+def check_c5_year_note() -> None:
+    """C5: found by the ID, title and first author fit, other year: a note, not
+    the "year differs" flag. Found by title only: the old flag, unchanged."""
+    later = work(ID_RECORD["display_name"], ["Nadia Okafor", "Karl Brandt"], 2025, wid="W78")
+    result = matcher.match_record(record(C3_ENTRY), sources=c3_cascade(later, None))
+    assert result.status == "matched"
+    assert not any(n.startswith("matched paper: year differs") for n in result.notes), result.notes
+    assert any(n.startswith("year note:") for n in result.notes)
+    # The same through an arXiv DOI written in the entry.
+    doi_entry = C3_ENTRY.replace("arXiv:0000.00001", "doi: 10.48550/arXiv.0000.00001")
+    cascade = [("openalex", {"title": must_not_search, "doi": lambda doi: later})]
+    result = matcher.match_record(record(doi_entry), sources=cascade)
+    assert result.status == "matched" and any(n.startswith("year note:") for n in result.notes)
+    # Title only: unchanged flag.
+    old_year = work("A TEST method for checking citations", ["Anna Example"], 2016, wid="W5")
+    result = matcher.match_record(record(ENTRY), fake_search([old_year]))
+    assert result.status == "matched"
+    assert "matched paper: year differs by more than one, or is unknown" in result.notes
+
+
+def check_c4_arxiv_id_kept() -> None:
+    """C4: a record found BY the arXiv ID keeps that ID even when the index gives
+    the published version (another DOI, no PDF link), so the open arXiv PDF can
+    be read. A record that already has an ID keeps its own."""
+    published = work(ID_RECORD["display_name"], ["Nadia Okafor"], 2023, doi="https://doi.org/10.0000/test")
+    result = matcher.match_record(record(C3_ENTRY), sources=c3_cascade(published, None))
+    assert result.matched_paper.arxiv_id == "0000.00001"
+    assert matcher.with_arxiv_id({"arxiv_id": "1111.11111"}, "0000.00001")["arxiv_id"] == "1111.11111"
+    # A title-search match is NOT given an ID.
+    result = matcher.match_record(record(ENTRY), fake_search([dict(GOOD)]))
+    assert result.matched_paper.arxiv_id is None
+
+
+RUSSELL = ("[21] Russell, S. and Norvig, P. Artificial Intelligence: A Modern Approach, 4th edition. "
+           "Pearson, 2020.")
+MADE_UP_BOOKS = [
+    "Haddad, R. The TEST Handbook of Citation Practice. 2nd ed. Example Press, 2019.",
+    "Lindqvist, E. TEST Notes on Reference Lists for Students. Example House, 2018. "
+    "ISBN 978-0-00-000000-0.",
+]
+
+
+def check_c6_books() -> None:
+    """C6: edition markers are ignored when titles are compared; a book that no
+    index has is labelled a book (SKIPPED, not "not found", never "verified");
+    a book that IS found keeps its match; a paper with a publisher is no book."""
+    from citecheck.record import NOT_CHECKED
+    assert matcher.title_similarity("Artificial Intelligence: A Modern Approach, 4th edition",
+                                    "Artificial Intelligence: A Modern Approach (4th Edition)") == 1.0
+    assert matcher.title_similarity("TEST Handbook, Second Edition", "TEST handbook") == 1.0
+    index_record = work("Artificial Intelligence: A Modern Approach", ["TEST Wrong Author"], 2020)
+    result = matcher.match_record(record(RUSSELL), fake_search([index_record]))
+    assert result.verdict == NOT_CHECKED and result.unverified_reason == "book"
+    assert result.matched_paper is None and result.status != "matched"
+    assert result.not_checkable_reason == matcher.BOOK_NOTE
+    for line in MADE_UP_BOOKS:
+        assert matcher.looks_like_book(line), line
+        result = matcher.match_record(record(line), fake_search([]))
+        assert result.verdict == NOT_CHECKED and result.unverified_reason == "book", (line, result.notes)
+        assert result.matched_paper is None and result.match_score is None
+    found = work("Artificial Intelligence: A Modern Approach", ["Stuart Russell", "Peter Norvig"], 2020)
+    result = matcher.match_record(record(RUSSELL), fake_search([found]))
+    assert result.status == "matched" and result.unverified_reason == ""
+    # A book line WITH a DOI or an arXiv ID is not given the book label.
+    with_doi = MADE_UP_BOOKS[0] + " doi: 10.0000/test.book"
+    result = matcher.match_record(record(with_doi), fake_search([]))
+    assert result.verdict == "could not verify"
+    # A conference paper that names a publisher is not a book.
+    assert not matcher.looks_like_book("Anna Example. TEST nets. In Proceedings of TEST, 2015. MIT Press.")
+
+
+def check_c7_reasons() -> None:
+    """C7: every "could not verify" says why; a busy source is never "not found"."""
+    def reason(entry, **kwargs):
+        return matcher.match_record(record(entry), **kwargs)
+    assert reason("").unverified_reason == "unreadable"
+    assert reason("[4] TEST.", search=fake_search([])).unverified_reason == "unreadable"
+    assert reason(ENTRY, search=fake_search([])).unverified_reason == "not_found"
+    wrong_author = work("A TEST method for checking citations", ["Ivan Other"], 2020)
+    assert reason(ENTRY, search=fake_search([wrong_author])).unverified_reason == "details_mismatch"
+    busy = [("openalex", fake_search(error=RateLimitGiveUp("TEST"))), ("crossref", fake_search([]))]
+    result = reason(ENTRY, sources=busy)
+    assert result.verdict == "could not verify" and result.unverified_reason == "rate_limited"
+    all_busy = [("openalex", fake_search(error=RateLimitGiveUp("TEST")))]
+    result = reason(ENTRY, sources=all_busy)
+    assert result.status == "error" and result.unverified_reason == "rate_limited"
+    one = work("A TEST method for checking citations in text", ["Anna Example"], 2020, wid="W1")
+    two = work("A TEST method for checking citations of law", ["Anna Example"], 2020, wid="W2")
+    result = reason(ENTRY, search=fake_search([one, two]))   # as in check_ambiguous
+    assert result.verdict == "could not verify" and result.unverified_reason == "ambiguous", result.notes
+    assert reason(ENTRY, search=fake_search([dict(GOOD)])).unverified_reason == ""
+
+
+
 CHECKS = [
     ("title, author and year are read from entries", check_guess_title),
     ("U5: titles without quotes (Springer, long APA, CEUR, unquoted)",
@@ -739,6 +958,20 @@ CHECKS = [
      check_semantic_scholar_order),
     ("Semantic Scholar off: never asked, no note; on: its note as before",
      check_semantic_scholar_off_no_note),
+    ("C3: arXiv's own record confirms the ID; OpenAlex's wrong record is only a note",
+     check_c3_arxiv_confirms_id),
+    ("C3 must still fail: arXiv disagrees too (or cannot be asked) -> warning stays",
+     check_c3_arxiv_disagrees_keeps_warning),
+    ("Step C must still fail: made-up ID, other paper's ID, wrong first author, made-up article",
+     check_c_must_still_fail),
+    ("C5: ID match with fitting title and author: year only a note; title match: flag",
+     check_c5_year_note),
+    ("C4: a record found by the arXiv ID keeps the ID (for the open PDF)", check_c4_arxiv_id_kept),
+    ("C6: books (Russell line, made-up books) get their own label; found books keep the match",
+     check_c6_books),
+    ("C7: a reason code for every 'could not verify'", check_c7_reasons),
+    ("arXiv ID known to no source + title match: matched, with a warning note",
+     check_id_unknown_note),
 ]
 
 

@@ -101,6 +101,27 @@ IN_VENUE_WORD = re.compile(r"^In\s+(?:the\s+)?(?:Proceedings|Proc\.|arXiv|CoRR|J
 YEAR_OR_ACRONYM = re.compile(rf"\b{YEAR}\b|\([A-Z][A-Za-z0-9&-]*[A-Z][A-Za-z0-9&-]*\)")
 
 
+# C6: signs that a reference is a book (or another non-paper source): an ISBN,
+# an edition marker, or a publisher word. General words only, no publisher names.
+ISBN = re.compile(r"\bISBN(?:-1[03])?:?\s*[0-9][0-9 -]{8,16}[0-9Xx]\b")
+PUBLISHER_WORD = re.compile(r"\b(?:Press|Publishing|Publishers|Publications|Verlag|Books)\b|"
+                            r"&\s+Sons\b")
+BOOK_NOTE = "book or non-paper source, not checkable in paper databases"
+# A paper in a conference or journal can also name a publisher ("... Proceedings
+# of ..., 2015. MIT Press."): any of these words means it is NOT a book.
+PAPER_VENUE = re.compile(r"\bIn:|\bIn\s+(?:the\s+)?(?:Proc|Advances)|\b(?:Proceedings|Proc\.|"
+                         r"Conference|Workshop|Symposium|Journal|Transactions|arXiv|CoRR)\b")
+
+
+def looks_like_book(entry: str) -> bool:
+    """C6: True if the entry has an ISBN, an edition marker or a publisher word,
+    and NO conference, journal or arXiv word. Only used AFTER the search found no
+    paper, and only when the entry has no DOI and no arXiv ID: a book that IS
+    found keeps its match."""
+    sign = ISBN.search(entry) or EDITION.search(entry) or PUBLISHER_WORD.search(entry)
+    return bool(sign) and not PAPER_VENUE.search(entry)
+
+
 def looks_like_venue(piece: str) -> bool:
     """Step A: True if this piece is a venue or an arXiv line, not a title."""
     if VENUE_START.match(piece):
@@ -224,10 +245,18 @@ def find_doi(entry: str) -> str:
 # Scoring candidates
 # ---------------------------------------------------------------------------
 
+# C6: an edition marker in a book title (", 4th edition", "(4th Edition)",
+# "Second ed."). Not part of the title when titles are COMPARED.
+EDITION = re.compile(r"[,(]?\s*\b(?:\d+(?:st|nd|rd|th)|first|second|third|fourth|fifth|sixth|"
+                     r"seventh|eighth|ninth|tenth)\s+(?:edition\b|ed\.)\)?", re.IGNORECASE)
+
+
 def comparable_title(title: str) -> str:
-    """The title as it is COMPARED: without HTML tags and without a leading
-    retraction label (section 11, fix b). Only for comparing; never stored."""
-    return TITLE_LABEL.sub("", HTML_TAG.sub(" ", title or ""))
+    """The title as it is COMPARED: without HTML tags, without a leading
+    retraction label (section 11, fix b) and without an edition marker (C6).
+    Only for comparing; never stored. (Case and punctuation are ignored later,
+    by words().)"""
+    return EDITION.sub(" ", TITLE_LABEL.sub("", HTML_TAG.sub(" ", title or "")))
 
 
 def title_similarity(a: str, b: str) -> float:
@@ -374,9 +403,24 @@ def to_paper(work: dict, source: str) -> MatchedPaper:
 # Matching one record
 # ---------------------------------------------------------------------------
 
-def could_not_verify(record: CitationRecord, why: str) -> CitationRecord:
+def could_not_verify(record: CitationRecord, why: str, reason: str = "not_found") -> CitationRecord:
+    """C7: "reason" says WHY, so the card can say it plainly (see record.py)."""
     record.verdict = "could not verify"
+    record.unverified_reason = reason
     record.notes.append(why)
+    return record
+
+
+def book_result(record: CitationRecord) -> CitationRecord:
+    """C6: a book or other non-paper source that no paper index has. Not a
+    failure: it is shown as SKIPPED with its own reason, never as "no matching
+    paper was found"."""
+    from citecheck.record import NOT_CHECKED   # the "skipped" verdict
+    record.verdict = NOT_CHECKED
+    record.unverified_reason = "book"
+    record.not_checkable_reason = BOOK_NOTE
+    record.notes.append(f"{BOOK_NOTE} (it has a publisher, an edition or an ISBN, no DOI and no "
+                        "arXiv ID, and no paper index has it)")
     return record
 
 
@@ -481,13 +525,14 @@ def search_titles(record, entry: str, title: str, sources: list, doi_hit, state:
         state["answered"].append(name)
         result = choose(entry, title, works or [])
         if result["kind"] == "ambiguous":
-            return could_not_verify(record, f"{result['note']} ({name})")
+            return could_not_verify(record, f"{result['note']} ({name})", "ambiguous")
         if result["kind"] == "match":
             found_doi = (result["best"]["work"].get("doi") or "").lower()
             if doi_hit and (doi_hit[1].get("doi") or "").lower() != found_doi:
                 return could_not_verify(
                     record, f"sources disagree: the DOI points to one paper ({doi_hit[0]}), "
-                            f"the title search finds another ({name}); none was taken")
+                            f"the title search finds another ({name}); none was taken",
+                    "ambiguous")
             return accept(record, result, name, state["real"])
         state["best"] = max(state["best"], result["best"])
         # Keep the best-fitting title over all sources (for the note only).
@@ -518,11 +563,33 @@ def arxiv_id_in(entry: str) -> str:
     return find_arxiv_id(entry)
 
 
+def with_arxiv_id(work: dict, arxiv_id: str) -> dict:
+    """C4: a record found BY an arXiv ID keeps that ID, so the Retriever can read
+    the open arXiv PDF. (OpenAlex often answers an arXiv DOI with the published
+    version, whose record has another DOI and no PDF link.)"""
+    return work if work.get("arxiv_id") else {**work, "arxiv_id": arxiv_id}
+
+
+def id_warning(entry: str, arxiv_id: str, name: str, work: dict) -> str:
+    """Step B: the note for a record found by the ID that does not fit the reference."""
+    found = f"{arxiv_id} is {(work.get('display_name') or '')[:80]!r} in {name}"
+    if title_share_in_entry(work, entry) >= ID_MIN_SHARE:
+        # The title fits, so it is the same paper: the author is what differs.
+        return (f"the arXiv ID in your reference points to this paper, but the first author in "
+                f"your reference does not fit ({found}); please check the reference")
+    return f"the arXiv ID in your reference belongs to a different paper ({found})"
+
+
 def lookup_arxiv_id(record, entry: str, arxiv_id: str, sources: list, state: dict):
-    """Step B: ask each source that can look up an arXiv ID ("arxiv_id"), in order,
-    until one finds a record. Accepted (id_hit_fits) = the finished record. A
-    record that is a different paper = a clear note, and None so the title
-    search runs as before. Nothing found = None as well."""
+    """Step B: ask each source that can look up an arXiv ID ("arxiv_id"), in order.
+    Accepted (id_hit_fits) = the finished record. C3: a record that does NOT fit
+    is not the last word: the next source (arXiv itself) is asked too. If arXiv's
+    own record fits the reference, it is used, and the other source's record is
+    only a data-source note (no warning for the user). If no record fits, the
+    warning stays (from arXiv's own record when there is one) and None is
+    returned, so the title search runs as before."""
+    rejected = []   # (source, work) of records found by the ID that did not fit
+    asked, problems_before = 0, len(state["problems"])
     for name, search_one in sources:
         if "arxiv_id" not in search_one:
             continue
@@ -531,23 +598,46 @@ def lookup_arxiv_id(record, entry: str, arxiv_id: str, sources: list, state: dic
             state["problems"].append(f"{name}: {problem}")
             continue
         state["answered"].append(name)
+        asked += 1
         if not work:
             continue
+        work = with_arxiv_id(work, arxiv_id)
         if id_hit_fits(entry, work):
-            record = accept(record, id_hit_result(entry, work), name, state["real"])
+            record = accept(record, id_hit_result(entry, work), name, state["real"], by_id=True)
+            for other, wrong in rejected:
+                record.notes.append(
+                    f"data-source note: {other} lists another record under this arXiv ID "
+                    f"({(wrong.get('display_name') or '')[:80]!r}), but {name}'s own record "
+                    f"fits your reference, so the {other} record was not used")
             record.notes.append(f"matched by the arXiv ID in the reference ({arxiv_id}, {name})")
             return record
-        found = f"{arxiv_id} is {(work.get('display_name') or '')[:80]!r} in {name}"
-        if title_share_in_entry(work, entry) >= ID_MIN_SHARE:
-            # The title fits, so it is the same paper: the author is what differs.
-            record.notes.append(f"the arXiv ID in your reference points to this paper, but the "
-                                f"first author in your reference does not fit ({found}); "
-                                "please check the reference")
-        else:
-            record.notes.append(f"the arXiv ID in your reference belongs to a different paper "
-                                f"({found})")
-        return None
+        rejected.append((name, work))
+    # Every source that can look up an ID answered, and none knew it (no record at
+    # all, no failed lookup): remembered for ID_UNKNOWN_NOTE.
+    state["id_unknown"] = (asked > 0 and not rejected
+                           and len(state["problems"]) == problems_before)
+    if rejected:
+        # arXiv's own record is the one to trust for "what is this ID"; else the first.
+        name, work = next(((n, w) for n, w in rejected if n == "arxiv"), rejected[0])
+        record.notes.append(id_warning(entry, arxiv_id, name, work))
+        state["id_rejected"] = True
     return None
+
+
+# A warning only: it changes no rule and no verdict.
+ID_UNKNOWN_NOTE = ("the arXiv ID in your reference was not found in any source; the paper was "
+                   "matched by title only, please check the reference")
+
+
+def unverified_reason(state: dict, otherwise: str) -> str:
+    """C7: why nothing was accepted. A source that was busy or unreachable comes
+    first (the search did not finish, so "not found" could be wrong); then a
+    paper that was found but whose author, year or ID does not fit."""
+    if state["problems"]:
+        return "rate_limited"
+    if state.get("near") or state.get("id_rejected"):
+        return "details_mismatch"
+    return otherwise
 
 
 def match_record(record: CitationRecord, search: dict | None = None,
@@ -559,12 +649,13 @@ def match_record(record: CitationRecord, search: dict | None = None,
         sources = [("openalex", search)] if search else default_sources()
     entry = record.reference_text
     if not entry:
-        return could_not_verify(record, "no reference entry to look up")
+        return could_not_verify(record, "no reference entry to look up", "unreadable")
     title = guess_title(entry)
     doi = find_doi(entry)
     arxiv_id = "" if doi else arxiv_id_in(entry)   # Step B: only when there is no DOI
     if not title and not doi and not arxiv_id:
-        return could_not_verify(record, "could not find a title in the reference entry")
+        return could_not_verify(record, "could not find a title in the reference entry",
+                                "unreadable")
 
     state = {"problems": [], "answered": [], "best": 0.0, "real": real}
     doi_hit = None   # (source, work) found through the DOI written in the entry
@@ -585,13 +676,16 @@ def match_record(record: CitationRecord, search: dict | None = None,
                 doi_hit = (name, work)
                 break
     if doi_hit:
+        if arxiv_id_in(doi):   # C4: an arXiv DOI (10.48550/arXiv.<id>): keep the arXiv ID
+            doi_hit = (doi_hit[0], with_arxiv_id(doi_hit[1], arxiv_id_in(doi)))
         result = choose(entry, title, [doi_hit[1]])
         if result["kind"] == "match":
-            return accept(record, result, doi_hit[0], real)
+            return accept(record, result, doi_hit[0], real, by_id=True)
         if id_hit_fits(entry, doi_hit[1]):   # Step B: compared with the WHOLE entry
-            return accept(record, id_hit_result(entry, doi_hit[1]), doi_hit[0], real)
+            return accept(record, id_hit_result(entry, doi_hit[1]), doi_hit[0], real, by_id=True)
         record.notes.append(f"the DOI in the entry points to a paper that does not match "
                             f"the reference well ({doi_hit[0]}, score {result.get('best')})")
+        state["id_rejected"] = True
 
     # 1b. Step B: the arXiv ID written in the entry. Accepted = no title search.
     if arxiv_id:
@@ -603,7 +697,8 @@ def match_record(record: CitationRecord, search: dict | None = None,
             # result as before Step B, with the lookup problems as notes.
             for problem in state["problems"]:
                 record.notes.append(f"matcher: {problem}")
-            return could_not_verify(record, "could not find a title in the reference entry")
+            return could_not_verify(record, "could not find a title in the reference entry",
+                                    unverified_reason(state, "unreadable"))
 
     # 2. Title search; if nothing is found, once more with glued words split.
     if title:
@@ -613,23 +708,32 @@ def match_record(record: CitationRecord, search: dict | None = None,
                 if attempt != title and finished.matched_paper:
                     finished.notes.append(f"matched after splitting a glued word in the "
                                           f"title: {attempt!r}")
+                if finished.matched_paper and state.get("id_unknown"):
+                    finished.notes.append(ID_UNKNOWN_NOTE)   # the ID itself was not confirmed
                 return finished
 
     for problem in state["problems"]:
         record.notes.append(f"matcher: {problem}")
     if not state["answered"]:
         record.status = "error"
+        record.unverified_reason = "rate_limited"   # C7: every source was busy or unreachable
         record.notes.append("matcher failed: no source could be asked")
         return record
     searched = ", ".join(dict.fromkeys(state["answered"]))
     if state.get("near"):   # product note only: the verdict is the same
         record.notes.append(title_found_note(*state["near"]))
+    if not doi and not arxiv_id and looks_like_book(entry):
+        return book_result(record)   # C6: its own result, not "no matching paper"
     return could_not_verify(
         record, f"no paper in {searched} matches well enough (best score {state['best']}, "
-                f"needed {MIN_SCORE}; searched for: {title[:80]!r})")
+                f"needed {MIN_SCORE}; searched for: {title[:80]!r})",
+        unverified_reason(state, "not_found"))
 
 
-def accept(record: CitationRecord, result: dict, source: str, real: bool) -> CitationRecord:
+def accept(record: CitationRecord, result: dict, source: str, real: bool,
+           by_id: bool = False) -> CitationRecord:
+    """Fill the record with the accepted work. by_id: found through the DOI or
+    arXiv ID written in the reference (C5: then a year difference is only a note)."""
     best = result["best"]
     record.notes.extend(note.replace("{source}", source) for note in result["notes"])
     if real and source == "openalex" and best["work"].get("id"):
@@ -640,5 +744,17 @@ def accept(record: CitationRecord, result: dict, source: str, real: bool) -> Cit
     if not best["author"]:
         record.notes.append("matched paper: first author not found among its first 3 authors")
     if not best["year"]:
-        record.notes.append("matched paper: year differs by more than one, or is unknown")
+        work = best["work"]
+        # C5: found by the ID in the reference AND its title and first author fit:
+        # the year is only a note (a preprint and its published version often
+        # differ). Found by title only: the old flag, unchanged.
+        fits = id_hit_fits(record.reference_text, work) or (best["title"] >= MIN_TITLE
+                                                             and best["author"])
+        if by_id and fits:
+            record.notes.append(f"year note: the paper found by the ID in your reference has the "
+                                f"year {work.get('publication_year') or 'unknown'}, your reference "
+                                "has another or none; its title and first author fit, so this is "
+                                "not a problem (often a preprint and its published version)")
+        else:
+            record.notes.append("matched paper: year differs by more than one, or is unknown")
     return record

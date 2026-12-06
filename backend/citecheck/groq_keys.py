@@ -81,6 +81,21 @@ def effort_options() -> dict:
     return {"reasoning_effort": effort}
 
 
+# C1: a fixed seed for every Judge and Critic request, so repeat requests are
+# as alike as the provider allows. The Groq client library accepts "seed"
+# (checked offline in its code); whether Groq's servers really give the same
+# answer for the same seed is NOT verified. CITECHECK_JUDGE_SEED=off sends no seed.
+SEED = 7
+SEED_SETTING = "CITECHECK_JUDGE_SEED"
+
+
+def seed_options() -> dict:
+    """{"model_kwargs": {"seed": 7}} for ChatGroq, or {} when the seed is off."""
+    if os.environ.get(SEED_SETTING, "").strip().lower() == "off":
+        return {}
+    return {"model_kwargs": {"seed": SEED}}
+
+
 def reset() -> None:
     """Start again: every key free, none skipped (used by the checks)."""
     with _keys_lock:
@@ -186,7 +201,7 @@ def make_groq_model(key: str):
     if not model:
         raise ValueError("GROQ_MODEL is not set. Add it to backend/.env.")
     return ChatGroq(model=model, api_key=key, temperature=0, max_retries=0,
-                    **effort_options())
+                    **effort_options(), **seed_options())   # C1: a fixed seed
 
 
 def make_rotating_llm(keys=None, make_model=make_groq_model) -> RotatingLLM:

@@ -74,5 +74,13 @@ class CitationRecord(BaseModel):
     retracted: bool | None = None
     # How far this citation got.
     status: Literal["found", "matched", "judged", "error"] = "found"
+    # C7: why a citation is "could not verify" (or a lookup error), so the card can
+    # say it plainly: "unreadable" (the reference could not be read), "not_found"
+    # (no source has the paper), "details_mismatch" (a paper was found, but the
+    # author, year or ID does not fit), "ambiguous" (several papers fit),
+    # "rate_limited" (a source was busy, so the answer may be wrong), "book" (a
+    # book or other non-paper source), or "" (not set).
+    unverified_reason: Literal["", "unreadable", "not_found", "details_mismatch", "ambiguous",
+                               "rate_limited", "book"] = ""
     # Short messages for the human reviewer.
     notes: list[str] = Field(default_factory=list)

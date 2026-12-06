@@ -17,10 +17,33 @@ export const RETRACTED_STAMP = { label: 'RETRACTED', css: 'retracted' };
 export const ERROR_STAMP = { label: 'ERROR', css: 'nomatch' };       // the COULD NOT VERIFY style
 export const UNJUDGED_STAMP = { label: 'NOT JUDGED', css: 'nomatch' };
 
-// The note under a COULD NOT VERIFY stamp (F2 point 2).
+// The note under a COULD NOT VERIFY stamp (F2 point 2). Kept for older reports
+// without a reason code.
 export const COULD_NOT_VERIFY_NOTE = 'We could not match this reference to a paper. The paper '
   + 'may be real: please check the reference. A data source may also have been rate limited '
   + '(see the notes).';
+
+// C7: the note for each reason code from the backend (item.unverified_reason).
+// A parse failure, a busy source or a book never says "no matching paper".
+export const UNVERIFIED_NOTES = {
+  unreadable: 'We could not read a title or an ID in this reference, so we could not look it '
+    + 'up. Please check how the reference is written.',
+  not_found: 'We searched every source and found no paper that matches this reference. The '
+    + 'paper may still be real: please check the reference.',
+  details_mismatch: 'We found a paper that looks like this one, but the author, year or ID in '
+    + 'your reference does not fit it. Please check the reference.',
+  ambiguous: 'Several different papers fit this reference about equally well, so we did not '
+    + 'pick one.',
+  rate_limited: 'A data source was busy (rate limited) or could not be reached, so the search '
+    + 'could not finish. This does not mean the paper is missing: please run the check again later.',
+};
+export const MODEL_BUSY_NOTE = 'We found the paper, but the AI model was busy (rate limited), '
+  + 'so the support check could not finish. Please run the check again later.';
+
+export function couldNotVerifyNote(item) {
+  if (item.unverified_reason === 'rate_limited' && item.matched_paper) return MODEL_BUSY_NOTE;
+  return UNVERIFIED_NOTES[item.unverified_reason] || COULD_NOT_VERIFY_NOTE;
+}
 
 // Plain words for the verdict (used next to a RETRACTED stamp).
 export const VERDICT_WORDS = {
@@ -86,10 +109,12 @@ export const HOW_TO_READ = [
     + 'exact quote. Please read the paper.'],
   ['look', 'NEEDS A LOOK', 'The paper is real and found, but our check could not settle it. '
     + 'It does not mean the citation is wrong.'],
-  ['nomatch', 'COULD NOT VERIFY', 'We did not find the paper. It may still be real.'],
+  ['nomatch', 'COULD NOT VERIFY', 'We could not confirm the paper (the card says why). It may '
+    + 'still be real.'],
   ['contradicted', 'CONTRADICTED', 'The paper seems to say the opposite.'],
   ['retracted', 'RETRACTED', 'The paper was withdrawn. Do not rely on it.'],
-  ['skipped', 'SKIPPED', 'Not checked: table text, or too many citations in one run.'],
+  ['skipped', 'SKIPPED', 'Not checked: table text, a book or other non-paper source, or too '
+    + 'many citations in one run.'],
   ['', 'Retraction: not checked', 'We have no retraction data for this paper. This is not the '
     + 'same as fine.'],
 ];
@@ -223,6 +248,11 @@ export function checkRestWarning(from) {
 export function skippedText(item) {
   const reason = item.not_checkable_reason || '';
   if (item.skip_reason === 'earlier') return 'already checked in an earlier run.';
+  // C6: a book or other non-paper source (not table text, not "no matching paper").
+  if (item.unverified_reason === 'book') {
+    return 'this is a book or other non-paper source. Paper databases cannot check it, so '
+      + 'please check it yourself.';
+  }
   // Over the per-run limit or the request budget (older reports: no skip_reason).
   if (item.skip_reason || reason.startsWith('over the limit')) {
     return `${reason}. It was not checked at all.`;

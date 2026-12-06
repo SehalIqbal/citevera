@@ -72,8 +72,11 @@ def short_query(claim: str) -> str:
 
 def second_round(record: CitationRecord, reason: str, decide=None,
                  embedder=None) -> CitationRecord:
-    """One more Judge round with the next-best passages."""
-    decide = decide or judge.decide
+    """One more Judge round with the next-best passages. C1: the real Judge
+    gets the matched paper's ID, so a repeat of the same round uses the saved answer."""
+    if decide is None:
+        paper_id = judge.paper_key(record)
+        decide = lambda claim, passages: judge.decide(claim, passages, paper_id=paper_id)  # noqa: E731
     if not record.extra_passages:
         record.notes.append(f"critic: wanted a second round ({reason}), but there is no new "
                             "evidence; kept the first answer")

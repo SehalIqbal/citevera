@@ -118,9 +118,10 @@ def check_quote_with_dots() -> None:
     # The pieces must come in the same order.
     assert not real("checks each reference against three ... reads every page of the draft",
                     passages)
-    # Fix batch 1: EVERY piece needs 4 or more words; one short piece fails the quote.
-    assert not real("reads every page of the draft ... it then", passages)
-    assert not real("the TEST ... in order ... three public", passages)
+    # C2 (was: every piece needs 4 words): a part shorter than 15 characters is
+    # not checked, but at least one part of 15 or more must be there and be found.
+    assert real("reads every page of the draft ... it then", passages)
+    assert not real("the TEST ... in order ... three public", passages)   # nothing long enough
 
 
 # Fix batch 1: the two quotes dropped in a real run are used as TEST TEXT only.
@@ -155,8 +156,9 @@ def check_quote_normalised() -> None:
     # (d) a made-up quote: still dropped (normalising never relaxes the words).
     assert not real("we alternate thoughts and actions to solve every task perfectly",
                     FAKE_PASSAGES)
-    # (e) one piece of fewer than 4 words makes the whole quote fail.
-    assert not real(f"{first} ... inject prompts", FAKE_PASSAGES)
+    # (e) C2: a part shorter than 15 characters is not checked (was: it failed the quote).
+    assert real(f"{first} ... inject prompts", FAKE_PASSAGES)
+    assert not real(f"{first} ... inject prompts into every TEST database", FAKE_PASSAGES)
     # The card shows the quote as the Judge wrote it (with its U+2011 hyphen).
     item = CitationRecord(sentence="TEST claim [1].", reference_text="[1] TEST entry.",
                           passages=list(FAKE_PASSAGES), status="matched")
@@ -164,6 +166,142 @@ def check_quote_normalised() -> None:
     result = judge.judge_record(item, llm)
     assert result.evidence_quote == RUN_QUOTE_1 and result.confidence == "high"
     assert not any("quote dropped" in note for note in result.notes)
+
+
+# C2: the SWE-bench abstract (as saved from OpenAlex) and the quote that was
+# dropped in a real run, both as TEST TEXT only (no rule knows these words).
+SWE_ABSTRACT = ("To this end, we introduce SWE-bench, an evaluation framework consisting of "
+                "$2,294$ software engineering problems drawn from real GitHub issues and "
+                "corresponding pull requests across $12$ popular Python repositories. Given a "
+                "codebase along with a description of an issue to be resolved, a language model "
+                "is tasked with editing the codebase to address the issue.")
+SWE_QUOTE = ("Given a codebase ... a language model is tasked with editing the codebase to "
+             "address the issue.")
+
+
+def check_quote_c2() -> None:
+    """C2: the quote rules on real and made-up text, and the cases that must fail."""
+    real = judge.quote_is_real
+    # The real case: "Given a codebase" (16 characters) and the rest, in order.
+    assert real(SWE_QUOTE, [SWE_ABSTRACT])
+    assert real(SWE_QUOTE.replace("...", "…"), [SWE_ABSTRACT])
+    assert real(SWE_QUOTE.replace(" ... ", " [...] "), [SWE_ABSTRACT])
+    # A non-breaking hyphen (U+2011) in the quote, a normal "-" in the passage.
+    assert real("introduce SWE\u2011bench, an evaluation framework", [SWE_ABSTRACT])
+    # A ligature, a soft hyphen and a word broken at a line end in the PDF text.
+    pdf = ["The TEST ﬁlter keeps the ef\u00adfective multi- agent plans for lan- guage tasks."]
+    assert real("the TEST filter keeps the effective multi-agent plans", pdf)
+    assert real("plans for language tasks", pdf)
+    # Spliced from two passages, in order: real. Each part must be inside ONE passage.
+    two = ["FAKE TEST passage one says the planner reads every draft twice.",
+           "FAKE TEST passage two says the checker writes one short report."]
+    assert real("the planner reads every draft twice ... the checker writes one short report", two)
+    assert not real("reads every draft twice. FAKE TEST passage two says", two)   # runs across
+    # MUST STILL FAIL: a made-up quote, swapped parts, one part not in the passages,
+    # and a quote with no part long enough to check.
+    assert not real("a language model is tasked with fixing every bug in the codebase",
+                    [SWE_ABSTRACT])
+    assert not real("a language model is tasked with editing the codebase ... Given a codebase "
+                    "along with a description", [SWE_ABSTRACT])
+    assert not real("Given a codebase ... a language model writes a TEST report for the issue",
+                    [SWE_ABSTRACT])
+    assert not real("Given ... a codebase", [SWE_ABSTRACT])
+    # KNOWN LIMIT of the 15-character rule (shown, not hidden): a made-up SHORT
+    # part between "..." is not checked, so this quote with the invented words
+    # "we prove that" (13 characters) is ACCEPTED. A made-up part of 15 or more
+    # characters ("we prove formally that") is caught.
+    assert real("Given a codebase ... we prove that ... a language model is tasked with "
+                "editing the codebase", [SWE_ABSTRACT])
+    assert not real("Given a codebase ... we prove formally that ... a language model is "
+                    "tasked with editing the codebase", [SWE_ABSTRACT])
+    # The reason says which part failed, and why.
+    assert "part 2 of 2 not found" in judge.quote_problem(
+        "Given a codebase ... a language model writes a TEST report", [SWE_ABSTRACT])
+    assert "out of order" in judge.quote_problem(
+        "a language model is tasked with editing ... Given a codebase along", [SWE_ABSTRACT])
+    item = record()
+    llm = FakeLLM({"label": "supported", "quote": "TEST-Net reaches 99% accuracy", "confidence": "high"})
+    result = judge.judge_record(item, llm)
+    assert result.evidence_quote == "" and any("part 1 of 1 not found" in n for n in result.notes)
+
+
+class NamedFakeLLM(FakeLLM):
+    """A fake with a model name, so the Judge's saved-answer cache is used."""
+    model_name = "TEST-model"
+
+
+def check_answer_cache() -> None:
+    """C1: the same question twice gives the same answer and NO second model
+    request (no budget used); a changed prompt version, passages, paper or model
+    misses the cache; errors and nameless fakes are not saved."""
+    old_dir, old_version = judge.CACHE_DIR, judge.PROMPT_VERSION
+    judge.CACHE_DIR = Path(tempfile.mkdtemp()) / "judge"
+    answer = {"label": "supported", "quote": "TEST-Net reaches 90% accuracy", "confidence": "high"}
+    try:
+        llm = NamedFakeLLM(answer)
+        first = judge.decide("TEST claim", PASSAGES, llm, paper_id="openalex:W1")
+        spent = budget.summary()["groq"]
+        second = judge.decide("TEST claim", PASSAGES, llm, paper_id="openalex:W1")
+        assert llm.calls == 1 and budget.summary()["groq"] == spent      # zero new requests
+        assert {k: second[k] for k in ("label", "quote", "confidence")} == \
+               {k: first[k] for k in ("label", "quote", "confidence")}
+        assert judge.CACHE_NOTE in second["notes"] and judge.CACHE_NOTE not in first["notes"]
+        # Each of these must miss the cache (one new request each).
+        judge.decide("TEST claim", PASSAGES[:1], llm, paper_id="openalex:W1")        # passages
+        judge.decide("TEST claim", PASSAGES, llm, paper_id="openalex:W2")            # paper
+        judge.decide("TEST other claim", PASSAGES, llm, paper_id="openalex:W1")      # claim
+        judge.PROMPT_VERSION = "TEST-2"
+        judge.decide("TEST claim", PASSAGES, llm, paper_id="openalex:W1")            # prompt version
+        assert llm.calls == 5, llm.calls
+        other = NamedFakeLLM(answer)
+        other.model_name = "TEST-other-model"
+        judge.decide("TEST claim", PASSAGES, other, paper_id="openalex:W1")          # model
+        assert other.calls == 1
+        # No paper ID (the evaluation scripts) or no model name (old fakes): never saved.
+        plain_fake = FakeLLM(answer)
+        judge.decide("TEST claim", PASSAGES, plain_fake, paper_id="openalex:W1")
+        judge.decide("TEST claim", PASSAGES, plain_fake, paper_id="openalex:W1")
+        assert plain_fake.calls == 2
+        judge.decide("TEST claim", PASSAGES, llm)
+        judge.decide("TEST claim", PASSAGES, llm)
+        assert llm.calls == 7
+        # An error (here: a rate limit) is not saved, so it is tried again next time.
+        failing = NamedFakeLLM(rate_limit_error())
+        assert judge.decide("TEST claim 3", PASSAGES, failing, paper_id="openalex:W1")["problem"]
+        failing.structured = answer
+        before = failing.calls
+        judge.decide("TEST claim 3", PASSAGES, failing, paper_id="openalex:W1")
+        assert failing.calls == before + 1
+        # judge_record passes the matched paper's ID: a second record with the same
+        # claim, paper and passages makes no request.
+        from citecheck.record import MatchedPaper
+        twice = NamedFakeLLM(answer)
+        for _ in range(2):
+            item = record()
+            item.matched_paper = MatchedPaper(title="TEST paper", source="openalex", source_id="W9")
+            judge.judge_record(item, twice)
+        assert twice.calls == 1 and item.verdict == "supported"
+    finally:
+        judge.CACHE_DIR, judge.PROMPT_VERSION = old_dir, old_version
+
+
+def check_seed_option() -> None:
+    """C1: a fixed seed for the real model, and a setting to turn it off."""
+    import os
+    from citecheck import groq_keys
+    old = os.environ.pop(groq_keys.SEED_SETTING, None)
+    try:
+        assert groq_keys.seed_options() == {"model_kwargs": {"seed": groq_keys.SEED}}
+        os.environ[groq_keys.SEED_SETTING] = "off"
+        assert groq_keys.seed_options() == {}
+    finally:
+        os.environ.pop(groq_keys.SEED_SETTING, None)
+        if old is not None:
+            os.environ[groq_keys.SEED_SETTING] = old
+    from langchain_groq import ChatGroq    # built offline only: no request is sent
+    model = ChatGroq(model="TEST-model", api_key="TEST-not-a-key", temperature=0,
+                     max_retries=0, **groq_keys.seed_options())
+    assert model._default_params.get("seed") == groq_keys.SEED
 
 
 def check_rate_limit_give_up() -> None:
@@ -239,7 +377,11 @@ CHECKS = [
     ("broken answer gives status error, not a guess", check_broken_answer),
     ("plain-text fallback answer is read", check_plain_text_answer),
     ("bad quote is dropped; contradicted needs a quote", check_bad_quote),
-    ("quotes with '...': every piece 4+ words, in order", check_quote_with_dots),
+    ("quotes with '...': parts of 15+ characters, in order", check_quote_with_dots),
+    ("C2: quote rules on real and made-up text; made-up, swapped, missing parts fail",
+     check_quote_c2),
+    ("C1: same question twice = same answer, no second request; changes miss", check_answer_cache),
+    ("C1: fixed seed for the real model, can be turned off", check_seed_option),
     ("quote check: both sides normalised (dashes, quotes, ligatures), words not relaxed",
      check_quote_normalised),
     ("rate-limit give-up gives 'could not verify'", check_rate_limit_give_up),
@@ -256,6 +398,7 @@ def run_checks() -> int:
     log.setLevel("CRITICAL")
     budget.BUDGET_FILE = Path(tempfile.mkdtemp()) / "test_budget.json"   # not the real one
     judge.SLEEP = lambda seconds: None                                   # no real waiting
+    old_cache, judge.CACHE_DIR = judge.CACHE_DIR, Path(tempfile.mkdtemp()) / "judge"   # C1: not the real one
     failed = 0
     try:
         for name, check in CHECKS:
@@ -267,7 +410,7 @@ def run_checks() -> int:
                 print(f"FAIL {name}: {type(error).__name__} {error}")
     finally:
         log.setLevel(old_level)
-        budget.BUDGET_FILE, judge.SLEEP = old_file, old_sleep
+        budget.BUDGET_FILE, judge.SLEEP, judge.CACHE_DIR = old_file, old_sleep, old_cache
     print(f"\n{len(CHECKS) - failed} of {len(CHECKS)} checks passed")
     return failed
 

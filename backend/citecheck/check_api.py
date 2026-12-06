@@ -427,7 +427,39 @@ def check_start_from_request() -> None:
     assert report["stop_summary"]["started_at"] == 3
 
 
+def check_c7_reason_lines() -> None:
+    """C7: the "Why" line says which kind of problem it is; a parse failure, a
+    rate limit or a book never says "no matching paper was found". A book is
+    counted as skipped, not as could-not-verify."""
+    from citecheck import reporter
+    from citecheck.record import NOT_CHECKED, CitationRecord, MatchedPaper
+
+    def rec(**fields):
+        return CitationRecord(sentence="TEST claim [1].", reference_text="[1] TEST.", **fields)
+    records = [rec(verdict="could not verify", unverified_reason=code)
+               for code in ("unreadable", "not_found", "details_mismatch", "ambiguous",
+                            "rate_limited", "")]
+    records.append(rec(verdict="could not verify", status="error", unverified_reason="rate_limited",
+                       matched_paper=MatchedPaper(title="TEST paper")))      # the Judge was busy
+    records.append(rec(status="error", unverified_reason="rate_limited"))    # no source answered
+    records.append(rec(verdict=NOT_CHECKED, unverified_reason="book",
+                       not_checkable_reason="book or non-paper source, not checkable in paper databases"))
+    report = reporter.make_report(records)
+    reasons = [item["review_reason"] for item in sorted(report["items"], key=lambda i: i["number"])]
+    assert reasons[:6] == [reporter.UNVERIFIED_REASONS[code] for code in
+                           ("unreadable", "not_found", "details_mismatch", "ambiguous",
+                            "rate_limited", "")], reasons
+    assert reasons[6] == reporter.MODEL_BUSY_REASON and "could not be reached" in reasons[7]
+    assert reasons[8] == reporter.BOOK_REASON
+    no_match = [r for r in reasons if "no matching paper" in r]
+    assert len(no_match) == 2, no_match       # only "not_found" and the old empty code
+    assert all("unverified_reason" in item for item in report["items"])
+    counts = report["summary_counts"]
+    assert counts["skipped"] == 1 and counts["could not verify"] == 7, counts
+
+
 CHECKS = [
+    ("C7: reason lines for could-not-verify, rate limits and books", check_c7_reason_lines),
     ("text upload: job runs and gives a report", check_text_upload),
     ("U1: table text shown as not checked, with its reason", check_report_not_checked),
     ("F2.1: zero citations give the clear message", check_zero_citations_message),

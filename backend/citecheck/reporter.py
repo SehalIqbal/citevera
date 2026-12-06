@@ -24,6 +24,22 @@ ZERO_CITATIONS = ("No citations found. Does your draft end with a 'References' h
 # NOT_CHECKED (U1) is counted on its own: never as supported or contradicted,
 # and not in the "cannot tell" rate.
 VERDICTS = ["supported", "contradicted", "cannot tell", "could not verify", NOT_CHECKED]
+# C7: the "Why" line of a citation that could not be verified, by its reason code
+# (record.unverified_reason). "" = an older record without a code.
+UNVERIFIED_REASONS = {
+    "unreadable": "we could not read a title or an ID in this reference",
+    "not_found": "no matching paper was found in any source we searched",
+    "details_mismatch": "a paper was found, but the author, year or ID in your reference does "
+                        "not fit it",
+    "ambiguous": "several different papers fit this reference about equally well",
+    "rate_limited": "a data source was busy (rate limited) or could not be reached, so the "
+                    "search could not finish",
+    "": "no matching paper was found",
+}
+# C7: the Judge itself was rate limited (the paper WAS found).
+MODEL_BUSY_REASON = "the AI model was busy (rate limited), so the support check could not finish"
+# C6: a book or other non-paper source.
+BOOK_REASON = "book or non-paper source, not checkable in paper databases"
 
 
 def review_reason(record: CitationRecord) -> tuple[int, str]:
@@ -37,8 +53,13 @@ def review_reason(record: CitationRecord) -> tuple[int, str]:
     if record.verdict == "contradicted":
         return 1, "the cited paper seems to say the opposite"
     if record.verdict == "could not verify":
-        return 2, "no matching paper was found"
+        if record.unverified_reason == "rate_limited" and record.matched_paper is not None:
+            return 2, MODEL_BUSY_REASON
+        return 2, UNVERIFIED_REASONS.get(record.unverified_reason, UNVERIFIED_REASONS[""])
     if record.status == "error":
+        if record.unverified_reason == "rate_limited":
+            return 3, ("a data source was busy (rate limited) or could not be reached, so the "
+                       "check could not finish")
         return 3, "the check could not finish"
     if record.confidence == "low":
         return 4, "the verdict has low confidence"
@@ -49,6 +70,8 @@ def review_reason(record: CitationRecord) -> tuple[int, str]:
         return 7, f"skipped: {record.not_checkable_reason}"
     if record.skip_reason == "budget":
         return 5, BUDGET_SKIPPED   # fix batch 1: not "not a checkable claim"
+    if record.unverified_reason == "book":
+        return 5, BOOK_REASON   # C6: not "not a checkable claim", not "no matching paper"
     if record.verdict == NOT_CHECKED:
         return 5, f"not a checkable claim: {record.not_checkable_reason}"
     return 6, ""
@@ -144,6 +167,7 @@ def item(index: int, record: CitationRecord) -> dict:
         "verdict": record.verdict,
         "not_checkable_reason": record.not_checkable_reason,
         "skip_reason": record.skip_reason,      # Part B: "cap", "budget" or ""
+        "unverified_reason": record.unverified_reason,   # C7: why it could not be verified
         "confidence": record.confidence,
         "evidence_quote": record.evidence_quote,
         "passages": record.passages,

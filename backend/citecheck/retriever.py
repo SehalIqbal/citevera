@@ -182,14 +182,27 @@ def pdf_text(path) -> str:
     return re.sub(r"\s+", " ", finder.clean_lines(body)).strip()
 
 
+# C4: why a paper got NO full-text passages. Every such path gives one of these
+# codes in its note ("... (reason code: too_large)"), shown under Technical details.
+FULL_TEXT_CODES = {"no_pdf_link", "too_large", "not_run", "download_failed", "not_a_pdf",
+                   "parse_failed", "too_little_text"}
+
+
+def no_full_text(code: str, text: str) -> tuple[list[str], str]:
+    """C4: no full-text passages, with a note that says why and its reason code."""
+    assert code in FULL_TEXT_CODES, code
+    return [], f"{text} (reason code: {code})"
+
+
 def full_text_passages(paper) -> tuple[list[str], str]:
-    """Passages of the paper's open full text. Returns (passages, note); the
-    note says why there are none ("" if no open PDF is known at all).
+    """Passages of the paper's open full text. Returns (passages, note); with no
+    passages, the note always says why, with a reason code (C4).
     Never raises: full text is a bonus, the abstract is enough."""
     service, url = pdf_source(paper)
     if not url:
         note_full_text("none (no open PDF known)")   # timing log only
-        return [], ""
+        return no_full_text("no_pdf_link", "full text not used: no open PDF link is known for "
+                                           "this paper")
     saved = webcache.cache_file("fulltext", url)
     if saved.exists():
         note_full_text("from cache")   # timing log only
@@ -202,19 +215,21 @@ def full_text_passages(paper) -> tuple[list[str], str]:
         try:
             path = webcache.get_pdf(service, url)
         except webcache.TooLarge:
-            return [], (f"full text skipped: the PDF is larger than "
-                        f"{webcache.MAX_PDF_BYTES // 2**20} MB")
+            return no_full_text("too_large", f"full text skipped: the PDF is larger than "
+                                             f"{webcache.MAX_PDF_BYTES // 2**20} MB")
         except (budget.BudgetUsedUp, budget.ServiceStopped) as error:
-            return [], f"full text NOT RUN: {error}"
+            return no_full_text("not_run", f"full text NOT RUN: {error}")
         except Exception as error:   # network, rate limit: use the abstract only
-            return [], f"full text could not be downloaded ({webcache.short_error(error)})"
+            return no_full_text("download_failed", f"full text could not be downloaded "
+                                                   f"({webcache.short_error(error)})")
         if path is None:
-            return [], "full text not available (the link gave no PDF)"
+            return no_full_text("not_a_pdf", "full text not available (the link gave no PDF)")
         fetched = time.monotonic()
         try:
             text = pdf_text(path)
         except Exception as error:
-            return [], f"full text could not be read ({type(error).__name__})"
+            return no_full_text("parse_failed", f"full text could not be read "
+                                                f"({type(error).__name__})")
         # Timing log only: the download (or saved file) time and the PDF read time.
         note_full_text(f"{'PDF file from cache' if pdf_saved else 'downloaded'} "
                        f"(download {fetched - started:.1f} s, PDF read "
@@ -222,7 +237,8 @@ def full_text_passages(paper) -> tuple[list[str], str]:
         saved.parent.mkdir(parents=True, exist_ok=True)
         saved.write_text(json.dumps({"url": url, "text": text}), encoding="utf-8")
     if not readable(text):
-        return [], "full text could not be read (too little text in the PDF)"
+        return no_full_text("too_little_text", "full text could not be read (too little text "
+                                               "in the PDF)")
     started = time.monotonic()
     passages = cut_passages(text)[:MAX_FULLTEXT_PASSAGES]
     add_time("cut", time.monotonic() - started)   # timing log only

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  COULD_NOT_VERIFY_NOTE, VERDICT_WORDS, isLowConfidenceSupport, lowConfidenceNote,
+  VERDICT_WORDS, couldNotVerifyNote, isLowConfidenceSupport, lowConfidenceNote,
   retractionText, skippedText, stampOf, whyLine,
 } from './verdicts';
 import { plainNotes, showConfidence, technicalLines } from './plainNotes';
@@ -53,7 +53,7 @@ function Evidence({ item }) {
     );
   }
   if (item.verdict === 'could not verify' && item.retracted !== true) {
-    lines.push(<p key="unverified">{COULD_NOT_VERIFY_NOTE}</p>);
+    lines.push(<p key="unverified">{couldNotVerifyNote(item)}</p>);   // C7: says why
   }
   if (isLowConfidenceSupport(item)) {
     lines.push(<p key="low">{lowConfidenceNote(item)}</p>);

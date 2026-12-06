@@ -16,12 +16,14 @@ Safety rules after the answer:
 - "contradicted" without a valid quote becomes "cannot tell".
 - No passages = "cannot tell" without asking the model.
 """
+import hashlib
 import json
 import os
 import re
 import threading
 import time
 import unicodedata
+from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel
@@ -177,7 +179,8 @@ def make_llm():
     base = settings.get_llm(temperature=0)   # checks that model and key are set
     return ChatGroq(model=base.model_name, api_key=base.groq_api_key,
                     temperature=0, max_retries=0,
-                    **groq_keys.effort_options())   # U4a: {} unless a run sets it
+                    **groq_keys.effort_options(),   # U4a: {} unless a run sets it
+                    **groq_keys.seed_options())     # C1: a fixed seed
 
 
 def one_call(action, llm=None):
@@ -235,50 +238,130 @@ def ask(claim: str, passages: list[str], llm=None) -> dict:
 
 
 # ---------------------------------------------------------------------------
+# C1: a saved copy of every Judge answer
+# ---------------------------------------------------------------------------
+
+# Change this number whenever the Judge prompt or the answer format changes on
+# purpose. (The prompt text itself is also part of the key, so an edit to the
+# prompt misses the cache even if this number is forgotten.)
+PROMPT_VERSION = "1"
+CACHE_DIR = Path(__file__).resolve().parents[1] / "data" / "cache" / "judge"
+CACHE_NOTE = "Judge answer reused from the saved copy (same claim, paper, passages, model and prompt)"
+
+
+def model_name_of(llm) -> str:
+    """The model name of a real model ("" for a test fake without one). A
+    several-key model (groq_keys.RotatingLLM) uses one model name for all keys."""
+    name = getattr(llm, "model_name", "")
+    if not name and getattr(llm, "models", None):
+        name = getattr(llm.models[0][1], "model_name", "")
+    return name if isinstance(name, str) else ""
+
+
+def paper_key(record: CitationRecord) -> str:
+    """The matched paper's ID for the cache key ("" if there is no matched paper)."""
+    paper = record.matched_paper
+    if paper is None:
+        return ""
+    return f"{paper.source}:{paper.source_id or paper.doi or paper.arxiv_id or paper.title}"
+
+
+def cache_key(claim: str, paper_id: str, passages: list[str], model: str) -> str:
+    """A hash of everything that decides the Judge's answer: the claim, the
+    matched paper, the passages sent (in order), the model, the prompt version,
+    the prompt variant and the prompt text."""
+    parts = {"claim": claim, "paper": paper_id, "passages": passages, "model": model,
+             "version": PROMPT_VERSION, "variant": os.environ.get(PROMPT_FLAG, ""),
+             "prompt": current_prompt()}
+    return hashlib.sha256(json.dumps(parts, sort_keys=True).encode("utf-8")).hexdigest()
+
+
+def cached_ask(claim: str, passages: list[str], llm, paper_id: str) -> dict:
+    """ask(), but a repeat question gets the saved answer and NO model request.
+    Only used when the paper ID and the model name are known (the pipeline);
+    the evaluation scripts call decide() without a paper ID, so they are
+    unchanged. Errors are never saved, so they are tried again next time."""
+    llm = llm or make_llm()
+    model = model_name_of(llm)
+    if not paper_id or not model:
+        return ask(claim, passages, llm)
+    path = CACHE_DIR / (cache_key(claim, paper_id, passages, model) + ".json")
+    if path.exists():
+        return {**json.loads(path.read_text(encoding="utf-8")), "cached": True}
+    answer = ask(claim, passages, llm)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(".tmp")
+    temporary.write_text(json.dumps(answer), encoding="utf-8")
+    temporary.replace(path)   # whole file at once: a parallel reader never sees half
+    return answer
+
+
+# ---------------------------------------------------------------------------
 # Checking the answer and filling the record
 # ---------------------------------------------------------------------------
 
-# Fix batch 1: characters that look the same but are different code points.
-# Every hyphen and dash (U+2010 to U+2015) and the minus sign (U+2212) -> "-".
+# Fix batch 1 and C2: characters that look the same but are different code points.
+# Every hyphen and dash (U+2010 to U+2015, so also the non-breaking hyphen U+2011)
+# and the minus sign (U+2212) -> "-".
 DASHES = {chr(code): "-" for code in list(range(0x2010, 0x2016)) + [0x2212]}
 SMART_QUOTES = {"‘": "'", "’": "'", "‚": "'", "‛": "'",
                 "“": '"', "”": '"', "„": '"', "‟": '"'}
+SOFT_HYPHEN = "­"   # an invisible "you may break the word here" mark in PDF text
+# C2: a hyphen between two letters or digits, maybe with ONE space after it.
+# PDF text breaks words at the line end ("multi-" + line end + "agent" becomes
+# "multi- agent" once the spaces are joined), so
+# such a hyphen is removed on BOTH sides: "multi- agent", "multi-agent" and
+# "multiagent" all compare as "multiagent", "lan- guage" as "language".
+WORD_HYPHEN = re.compile(r"(?<=\w)- ?(?=\w)")
 
 
 def plain(text: str) -> str:
     """The form used to compare a quote with the passages (both sides):
-    Unicode NFKC (this also turns ligatures such as "ﬁ" into "fi" and "…" into
-    "..."), every dash to "-", smart quotes to plain quotes, single spaces,
-    lower case. Only the way characters are written changes, never the words."""
-    text = unicodedata.normalize("NFKC", text)
+    Unicode NFKC (this also turns ligatures such as "ﬁ", "ﬂ", "ﬃ" into "fi", "fl",
+    "ffi" and "…" into "..."), soft hyphens removed, every dash to "-", smart
+    quotes to plain quotes, single spaces, lower case, and hyphens inside a word
+    (or at a line end) removed. Only the way characters are written changes,
+    never the words."""
+    text = unicodedata.normalize("NFKC", text).replace(SOFT_HYPHEN, "")
     for special, simple in {**DASHES, **SMART_QUOTES}.items():
         text = text.replace(special, simple)
-    return re.sub(r"\s+", " ", text).strip().lower()
+    text = re.sub(r"\s+", " ", text).strip().lower()
+    return WORD_HYPHEN.sub("", text)
 
 
-MIN_PIECE_WORDS = 4   # every piece between "..." must have at least this many words
+MIN_SEGMENT_CHARS = 15   # C2: shorter parts between "..." are not checked
+SEGMENT_EDGES = " .,;:\"'[]()"
+
+
+def quote_segments(quote: str) -> list[str]:
+    """The parts of a quote between "...", "…" or "[...]", in the compare form,
+    without the parts shorter than 15 characters."""
+    pieces = [piece.strip(SEGMENT_EDGES) for piece in plain(quote).split("...")]
+    return [piece for piece in pieces if len(piece) >= MIN_SEGMENT_CHARS]
+
+
+def quote_problem(quote: str, passages: list[str]) -> str:
+    """Why the quote is NOT in the passages ("" = it is). Every part of 15 or
+    more characters must be found inside ONE passage, and the parts must come in
+    the same order (a later part in the same passage or a later one)."""
+    segments = quote_segments(quote)
+    if not segments:
+        return f"no part of the quote has {MIN_SEGMENT_CHARS} or more characters to check"
+    # Passages joined by a line end: plain() leaves no line end inside a part,
+    # so one part can never run across two passages.
+    joined, position = "\n".join(plain(p) for p in passages), 0
+    for number, segment in enumerate(segments, start=1):
+        found = joined.find(segment, position)
+        if found < 0:
+            where = "out of order" if segment in joined else "not found in the passages"
+            return f"part {number} of {len(segments)} {where}: {segment[:60]!r}"
+        position = found + len(segment)
+    return ""
 
 
 def quote_is_real(quote: str, passages: list[str]) -> bool:
-    """Is the quote really in the passages (both sides normalised by plain())?
-    A quote with "..." (or "…") is cut into pieces: EVERY piece must have 4 or
-    more words and be found, in the same order; otherwise the quote fails.
-    (Empty pieces, from dots at the very start or end, are not pieces.)"""
-    text = plain(quote)
-    if "..." not in text:
-        piece = text.strip(" .\"'")
-        return bool(piece) and any(piece in plain(p) for p in passages)
-    pieces = [p.strip(" .,;:\"'") for p in text.split("...")]
-    pieces = [p for p in pieces if p]
-    if not pieces or any(len(p.split()) < MIN_PIECE_WORDS for p in pieces):
-        return False
-    joined, position = plain(" ".join(passages)), 0
-    for piece in pieces:
-        found = joined.find(piece, position)
-        if found < 0:
-            return False
-        position = found + len(piece)
-    return True
+    """Is the quote really in the passages? (see quote_problem)"""
+    return not quote_problem(quote, passages)
 
 
 def lower(confidence: str) -> str:
@@ -295,8 +378,11 @@ def check_answer(answer: dict, passages: list[str]) -> tuple[dict, list[str]]:
             "the Judge's answer could not be read"]
     if quote.lower() in ("", "none", "n/a"):
         quote = ""
-    elif not quote_is_real(quote, passages):
-        notes.append(f"the Judge's quote is not in the passages: quote dropped ({quote[:100]!r})")
+    elif quote_problem(quote, passages):
+        problem = quote_problem(quote, passages)
+        logger.info("Judge quote dropped: %s", problem)   # C2: which part failed, and why
+        notes.append(f"the Judge's quote is not in the passages: quote dropped ({quote[:100]!r}; "
+                     f"{problem})")
         quote, confidence = "", lower(confidence)
     if label == "contradicted" and not quote:
         notes.append("'contradicted' without a real conflicting quote: changed to cannot tell")
@@ -307,15 +393,16 @@ def check_answer(answer: dict, passages: list[str]) -> tuple[dict, list[str]]:
     return {"label": label, "quote": quote, "confidence": confidence}, notes
 
 
-def decide(claim: str, passages: list[str], llm=None) -> dict:
+def decide(claim: str, passages: list[str], llm=None, paper_id: str = "") -> dict:
     """The full decision for one claim, as a dict with "notes" and "method".
-    "error" in "problem" means no verdict could be made."""
+    "error" in "problem" means no verdict could be made. C1: with a paper_id,
+    a repeat of the same question uses the saved answer (cached_ask)."""
     if not passages:
         return {"label": "cannot tell", "quote": "", "confidence": "low", "method": "no call",
                 "notes": ["no passages of the cited paper: cannot tell (no model call)"],
                 "problem": ""}
     try:
-        answer = ask(claim, passages, llm)
+        answer = cached_ask(claim, passages, llm, paper_id)
     except RateLimitGiveUp:
         budget.note_give_up(SERVICE)
         return {"label": "", "method": "error", "problem": "rate limit",
@@ -326,10 +413,13 @@ def decide(claim: str, passages: list[str], llm=None) -> dict:
     except Exception as error:
         return {"label": "", "method": "error", "problem": "error",
                 "notes": [f"Judge failed: {type(error).__name__}"]}
-    budget.note_success(SERVICE)
+    if not answer.get("cached"):
+        budget.note_success(SERVICE)
     checked, notes = check_answer(answer, passages)
     if answer["method"] == "fallback":
         notes.insert(0, "Judge used the plain-text fallback")
+    if answer.get("cached"):
+        notes.insert(0, CACHE_NOTE)
     problem = "" if checked["label"] else "unreadable"
     return {**checked, "method": answer["method"], "notes": notes, "problem": problem}
 
@@ -341,10 +431,11 @@ def judge_record(record: CitationRecord, llm=None) -> CitationRecord:
     if not record.checkable:
         record.verdict = NOT_CHECKED   # U1: table text or a fragment, no model call
         return record
-    result = decide(claim_for(record), record.passages, llm)
+    result = decide(claim_for(record), record.passages, llm, paper_id=paper_key(record))
     record.notes.extend(result["notes"])
     if result["problem"] == "rate limit":
         record.verdict, record.status = "could not verify", "error"
+        record.unverified_reason = "rate_limited"   # C7: not "no matching paper"
         return record
     if result["problem"]:
         record.status = "error"

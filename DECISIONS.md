@@ -1698,3 +1698,81 @@ text appears only as test text in the offline checks.
    MultiWOZ and Kim in a real draft).
 2. Suspected, NOT verified: the "year differs" note appears for a reference with no
    year (page numbers such as 20744 may be read as a year).
+
+## Step C part 1: reliability fixes (2026-12-06)
+All rules are general: no paper names, venues or IDs in the code (real lines only
+as test text in the checks). C8 (housekeeping) and the Phase 4 regression on the
+24-reference draft are NOT done yet.
+
+- **C1 Judge and Critic answers:**
+  - Temperature 0 (as before) plus a fixed seed (7) in every Groq model (one key or
+    several). CITECHECK_JUDGE_SEED=off sends no seed. The installed Groq client accepts
+    "seed" (checked offline in its code). **NOT verified:** that Groq's servers really
+    return identical answers for the same seed.
+  - Saved answers in backend/data/cache/judge/ (Git-ignored), keyed by a hash of the
+    claim, the matched paper's ID, the passages sent (in order), the model name,
+    PROMPT_VERSION, the prompt variant and the prompt text. A repeat makes no request
+    and uses no budget; the card's technical details say "reused from the saved copy".
+    The safety rules (quote check and so on) still run on a saved answer.
+  - Only used when the paper ID and the model name are known (the pipeline and the
+    Critic). The evaluation scripts call the Judge without a paper ID, so their
+    behaviour (including the run-to-run noise rerun) is unchanged. Errors are not saved.
+- **C2 Quote check:**
+  - Both sides normalised: NFKC (ligatures, the ellipsis character), soft hyphens
+    removed, every dash and the non-breaking hyphen to "-", curly quotes to straight,
+    spaces collapsed, lower case, and a hyphen inside a word or at a line end removed
+    ("multi- agent", "multi-agent", "multiagent" compare the same).
+  - The quote is split at "...", the ellipsis character and "[...]". Parts shorter than
+    15 characters are NOT checked (replaces the Fix batch 1 rule "every piece needs 4
+    words"). At least one part of 15+ characters must exist; every such part must be
+    inside ONE passage, in the same order. A dropped quote is logged and noted with
+    the part that failed and why ("not found" or "out of order").
+  - **Known limit:** a made-up SHORT part is not checked. "Given a codebase ... we prove
+    that ... a language model is tasked with editing the codebase" is ACCEPTED ("we
+    prove that" is 13 characters). A made-up part of 15+ characters is caught.
+  - Saved data (317 evaluation quotes): 0 quotes lost; 29 that the 062e3a6 rule dropped
+    are now kept (all real text from their own passages; 18 have a short part that is
+    no longer checked). The saved records hold no dropped-quote notes, so that side
+    could not be tested.
+- **C3 arXiv ID confirmed by arXiv:** when OpenAlex's record for an arXiv ID does not
+  fit the reference, arXiv itself is asked (1 extra lookup only in that case). If
+  arXiv's record fits (title share and first author), it is used and OpenAlex's record
+  is only a "data-source note" (no user warning). If arXiv's record also differs, or
+  arXiv cannot be asked, the warning stays.
+- **C4 Full text:** every path with 0 full-text passages gives a note with a reason code
+  (no_pdf_link, too_large, not_run, download_failed, not_a_pdf, parse_failed,
+  too_little_text), shown in the technical details. Cause found in the cache for
+  2304.03442, 2404.07972 and 2305.10601: OpenAlex answers the arXiv DOI with the
+  published version (another DOI, no PDF link), so no arXiv PDF was tried. Fix: a
+  record found BY an arXiv ID (or an arXiv DOI in the entry) keeps that ID, so the
+  Retriever reads the open arXiv PDF. Cost: more PDF downloads and embedding time.
+- **C5 Year:** matched by the DOI or arXiv ID in the reference AND title and first
+  author fit: a different (or missing) year is a "year note" in the technical details,
+  not the "year differs" flag. Title-only matches are unchanged.
+- **C6 Books:** edition markers (", 4th edition", "(4th Edition)", "Second ed.") are
+  ignored when titles are compared. A reference with an ISBN, an edition marker or a
+  publisher word (Press, Publishing, Publishers, Publications, Verlag, Books, & Sons),
+  NO conference/journal/arXiv word, and no DOI or arXiv ID, that no index matched,
+  gets its own result: "book or non-paper source, not checkable in paper databases"
+  (shown as SKIPPED, counted as skipped, never as verified). A book that IS found keeps
+  its match. The venue veto was added after a check showed a NeurIPS paper ("... MIT
+  Press") being labelled a book. Risk: a made-up book reference is labelled "book",
+  not flagged.
+- **C7 Reason labels:** record.unverified_reason = unreadable, not_found,
+  details_mismatch, ambiguous, rate_limited (busy or could not be reached) or book.
+  The reporter's "Why" line and the card note depend on it; a busy Judge has its own
+  line. Only "not found" says "no matching paper was found".
+- **arXiv-ID weakness (found in Step C, not changed):** a made-up arXiv ID that no
+  source knows falls through to the title search, and the old title rule can accept a
+  different paper with a close title by the same first author in the same year (test:
+  0.89). No rule was changed; instead the matched record now gets the warning note
+  "the arXiv ID in your reference was not found in any source; the paper was matched
+  by title only, please check the reference" (plain note and technical details). It
+  is only added when every ID lookup answered and none knew the ID.
+- **Measured (benchmark/analysis/stepC_compare.py, cache only, before = 062e3a6):**
+  8 changed Matcher results: 6 "year differs" flags became year notes (4 references),
+  2 matches now keep their arXiv ID, the Russell and Norvig line became a book; none
+  moved from matched to unmatched or back. 69 more got only a reason code (43 of them
+  "rate_limited" only because their lookups are not in the cache offline).
+- **Not verified offline:** the WebArena case (arXiv's own record is not in the cache),
+  the three PDFs (not downloaded), and every Judge verdict (no saved Judge answers).
