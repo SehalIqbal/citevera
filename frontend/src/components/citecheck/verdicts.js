@@ -140,7 +140,8 @@ export const EVIDENCE_DROPPED = "No. The model quoted evidence that is not in th
 export const EVIDENCE_NO_QUOTE = 'The model gave no quote, so nothing was verified.';
 export const EVIDENCE_NOT_APPLICABLE = 'Not applicable.';
 export const TODO = {
-  supported: 'Nothing needed. Open the paper if you want the full context.',
+  supported: 'The quote above is in the paper. If your sentence says more than the quote does, '
+    + 'check that part in the paper.',
   supportedNoQuote: "Read the part of the paper that your sentence describes. The model's reading "
     + 'was not backed by a verified quote.',
   probably: "Read the part of the paper that your sentence describes. The model's reading was not "

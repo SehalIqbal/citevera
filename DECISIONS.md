@@ -1896,3 +1896,10 @@ as test text in the checks). C8 (housekeeping) and the Phase 4 regression on the
   or when a new run starts (then it is amber). If the image or canvas fails, the plain icon
   stays and nothing is thrown.
 - **Not looked at in a browser yet.**
+
+## "What to do" on a SUPPORTED card (2026-12-07, branch card-explain)
+- TODO.supported was "Nothing needed. Open the paper if you want the full context." It is
+  now "The quote above is in the paper. If your sentence says more than the quote does,
+  check that part in the paper." Reason: a verified quote shows only that the quote is in
+  the paper, not that it covers every part of the sentence. Kept as its own commit so it
+  is easy to revert.

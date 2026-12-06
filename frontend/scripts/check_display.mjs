@@ -399,7 +399,8 @@ check('SUPPORTED with a verified quote: the four parts',
   && p.read === READ_124 && p.meaning === `Yes. ${AI}`
   && p.evidence === 'Yes. This quote is in the paper\'s text: “TEST quote”.'
   && p.todo === TODO.supported
-  && TODO.supported === 'Nothing needed. Open the paper if you want the full context.');
+  && TODO.supported === 'The quote above is in the paper. If your sentence says more than the '
+    + 'quote does, check that part in the paper.');
 p = partsOf(judged({ verdict: 'supported', confidence: 'medium', ai_label: 'supported' }));
 check('SUPPORTED without a quote: nothing verified, and it says so',
   p.evidence === EVIDENCE_NO_QUOTE && EVIDENCE_NO_QUOTE === 'The model gave no quote, so nothing was verified.'
