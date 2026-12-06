@@ -3,7 +3,9 @@ import {
   VERDICT_WORDS, couldNotVerifyNote, isLowConfidenceSupport, lowConfidenceNote,
   retractionText, skippedText, stampOf, whyLine,
 } from './verdicts';
-import { plainNotes, showConfidence, technicalLines } from './plainNotes';
+import {
+  cardNotes, nextStepSentence, showConfidence, technicalLines,
+} from './plainNotes';
 import './ResultCard.css';
 
 // The Retraction Checker's note for a DOI that belongs to a retracted paper even
@@ -75,10 +77,11 @@ export default function ResultCard({ item }) {
   const stamp = stampOf(item);
   const paper = item.matched_paper;
   const why = whyLine(item);
+  const nextStep = nextStepSentence(item);   // NEEDS A LOOK / PROBABLY SUPPORTED only
   const retraction = retractionText(item);
   // Plain sentences for the notes (plainNotes.js); a sentence that is already the
   // retraction line is not repeated. The original notes go under "Technical details".
-  const plain = plainNotes(item.notes).filter((line) => line !== retraction);
+  const plain = cardNotes(item).filter((line) => line !== retraction);   // + "We read the abstract." when needed
   const technical = technicalLines(item);
   const detailsId = `details-${item.number}`;
   return (
@@ -87,6 +90,7 @@ export default function ResultCard({ item }) {
         <span className={`badge badge-${stamp.css}`}>{stamp.label}</span>
         <span className="card-number">Citation {item.number}</span>
       </div>
+      {nextStep && <p className="card-next">{nextStep}</p>}
       <p className="card-sentence">{item.sentence}</p>
       {why && <p className="card-why">{why}</p>}
 

@@ -32,6 +32,7 @@
 
 .card-sentence { font-size: 1rem; font-weight: 600; line-height: 1.5; color: var(--ink); margin-bottom: 4px; }
 .card-why { color: var(--secondary); margin-bottom: 4px; }
+.card-next { margin-bottom: 8px; }   /* one plain sentence: what happened, what to do */
 
 .details-toggle {
   min-height: 44px;                 /* touch target */

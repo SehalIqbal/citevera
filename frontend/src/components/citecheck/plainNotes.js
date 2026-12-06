@@ -161,3 +161,100 @@ export function showConfidence(item) {
   return Boolean(item.confidence)
     && (item.verdict === 'supported' || item.verdict === 'contradicted');
 }
+
+// ---- One plain sentence under the stamp of a NEEDS A LOOK or PROBABLY SUPPORTED
+// card: what happened and what to do. Chosen ONLY from the notes the backend
+// already writes; display only (no verdict changes). Checked in this order, the
+// first that fits is used.
+export const NEXT_NO_TEXT = (why) => `We could not get any text of this paper (${why}). `
+  + 'Please read the paper to check this sentence.';
+export const NEXT_NO_QUOTE = 'The AI could not show an exact quote from the paper for this '
+  + 'sentence. Please find the supporting part in the paper yourself.';
+export const NEXT_SEVERAL = 'This sentence cites several papers, and we could not clearly see '
+  + 'which part comes from this one. Please check that this paper supports its part.';
+export const NEXT_ABSTRACT_ONLY = (why) => `We could only read the abstract (${why}). `
+  + 'Please check the full paper for this sentence.';
+export const NEXT_DEFAULT = 'The text we read does not clearly show this sentence. Please check '
+  + 'the paper.';
+
+// Why there was no full text, from the Retriever's note: its reason code (Step C)
+// first, then the older wording of the same notes.
+const FULL_TEXT_WHY = [
+  [/reason code: no_pdf_link|^full text not used: no open pdf/, 'no open full text is known for it'],
+  [/reason code: too_large|^full text skipped: the pdf is larger/, 'its PDF is too large for us to read'],
+  [/reason code: not_run|^full text not run/, 'the request budget was used up'],
+  [/reason code: download_failed|^full text could not be downloaded/, 'its PDF could not be downloaded'],
+  [/reason code: not_a_pdf|^full text not available/, 'its link did not give a PDF'],
+  [/reason code: (parse_failed|too_little_text)|^full text could not be read/, 'its PDF could not be read'],
+];
+
+function fullTextWhy(notes) {
+  for (const note of notes) {
+    if (!note.startsWith('full text')) continue;
+    const found = FULL_TEXT_WHY.find(([pattern]) => pattern.test(note));
+    if (found) return found[1];
+  }
+  return '';
+}
+
+// Only these two badges get the sentence (NEEDS A LOOK, PROBABLY SUPPORTED).
+// A PROBABLY SUPPORTED card without a quote already shows "Probably supported. We
+// could not show an exact quote, ..." (verdicts.js), so it gets no second sentence.
+function needsNextStep(item) {
+  if (item.retracted === true) return false;
+  if (item.verdict === 'cannot tell') return true;
+  return item.verdict === 'supported' && item.confidence === 'low' && Boolean(item.evidence_quote);
+}
+
+// The card's passages: true / false, or null for an older report without them.
+function hasPassages(item) {
+  return Array.isArray(item.passages) ? item.passages.length > 0 : null;
+}
+
+export function nextStepSentence(item) {
+  if (!needsNextStep(item)) return '';
+  const notes = (item.notes || []).map((note) => String(note).toLowerCase());
+  const has = (start) => notes.some((note) => note.startsWith(start));
+  const fullWhy = fullTextWhy(notes);
+  // "No text at all" ONLY when the Judge got no passages (or the Retriever / Judge
+  // said so). A missing "kept the ..." line does NOT mean no text: the Retriever
+  // writes that line only when it left something out.
+  if (hasPassages(item) === false || has('no evidence text available')
+    || has('no passages of the cited paper')) {
+    let why = 'no abstract and no open full text';
+    if (has('the paper was found, but its text could not be fetched')) {
+      why = 'a data source may have been busy';
+    } else if (fullWhy) {
+      why = `no abstract, and ${fullWhy}`;
+    }
+    return NEXT_NO_TEXT(why);
+  }
+  if (has("the judge's quote is not in the passages") || has("'supported' without a quote")
+    || has("'contradicted' without a real conflicting quote")) return NEXT_NO_QUOTE;
+  if (has('several citations in one sentence')) return NEXT_SEVERAL;
+  // Abstract only: passages, a full-text skipped/failed note, and no full-text
+  // passages used (with or without a "kept the ..." line).
+  const readFull = notes.some((note) => /^kept the \d+ best of \d+ abstract and [1-9]\d* full-text/.test(note))
+    || has('no abstract: evidence from the full text only');
+  if (fullWhy && !readFull) return NEXT_ABSTRACT_ONLY(fullWhy);
+  return NEXT_DEFAULT;
+}
+
+// The Notes list of a card: plainNotes(), plus "We read the abstract." when the
+// card has passages but no "kept the ..." line. The Retriever leaves that line out
+// when every abstract passage was used and no full text was read, so the passages
+// came from the abstract (with no abstract it writes "no abstract: evidence from
+// the full text only" or "no evidence text available" instead).
+export const READ_ABSTRACT = 'We read the abstract.';
+
+export function cardNotes(item) {
+  const lines = plainNotes(item.notes);
+  const notes = (item.notes || []).map((note) => String(note).toLowerCase());
+  const explained = notes.some((note) => note.startsWith('kept the ')
+    || note.startsWith('no abstract: evidence from the full text only')
+    || note.startsWith('no evidence text available'));
+  if (hasPassages(item) && !explained && !lines.includes(READ_ABSTRACT)) {
+    lines.unshift(READ_ABSTRACT);
+  }
+  return lines;
+}

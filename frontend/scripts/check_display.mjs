@@ -15,6 +15,8 @@ import {
 import {
   PLAIN_ARXIV, PLAIN_NO_DOI, PLAIN_NOT_CLOSE, PLAIN_QUOTE_DROPPED_LESS_SURE, PLAIN_SECOND_LOOK,
   PLAIN_YEAR, plainNote, plainNotes, showConfidence, technicalLines, PLAIN_ID_UNKNOWN,
+  NEXT_ABSTRACT_ONLY, NEXT_DEFAULT, NEXT_NO_QUOTE, NEXT_NO_TEXT, NEXT_SEVERAL, nextStepSentence,
+  READ_ABSTRACT, cardNotes,
 } from '../src/components/citecheck/plainNotes.js';
 
 let failed = 0;
@@ -359,5 +361,91 @@ check('unknown arXiv ID: a plain note AND the original in Technical details',
   plainNote(ID_NOTE) === PLAIN_ID_UNKNOWN
   && plainNotes([ID_NOTE]).includes(PLAIN_ID_UNKNOWN)
   && technicalLines({ notes: [ID_NOTE] }).includes(ID_NOTE));
+
+// One plain sentence under the stamp: only NEEDS A LOOK and PROBABLY SUPPORTED,
+// chosen from the backend's own notes (TEST notes in the backend's wording).
+const look = (notes) => ({ verdict: 'cannot tell', confidence: 'low', notes });
+// PROBABLY SUPPORTED WITH a quote (without one, the card already says "We could not
+// show an exact quote" and gets no next-step sentence; see the check further down).
+const probably = (notes) => ({ verdict: 'supported', confidence: 'low', evidence_quote: 'TEST quote', notes });
+const SEVERAL_NOTE = 'several citations in one sentence: the Judge should use only the part '
+  + 'around this citation';
+const TOO_LARGE = 'full text skipped: the PDF is larger than 20 MB (reason code: too_large)';
+const ABSTRACT_ONLY_KEPT = 'kept the 5 best of 6 abstract and 0 full-text passages';
+check('next step: no text at all, with the reason (busy source, or the full-text reason)',
+  nextStepSentence(look(['the paper was found, but its text could not be fetched (a source may '
+    + 'be rate limited)', 'no evidence text available: the Judge must say cannot tell']))
+    === NEXT_NO_TEXT('a data source may have been busy')
+  && nextStepSentence(look(['full text not used: no open PDF link is known for this paper '
+    + '(reason code: no_pdf_link)', 'no evidence text available: the Judge must say cannot tell']))
+    === NEXT_NO_TEXT('no abstract, and no open full text is known for it')
+  && nextStepSentence(look(['no passages of the cited paper: cannot tell (no model call)']))
+    === NEXT_NO_TEXT('no abstract and no open full text'));
+check('next step: the AI quote could not be shown (dropped, missing, or contradicted without one)',
+  nextStepSentence(look(["the Judge's quote is not in the passages: quote dropped ('TEST')",
+    SEVERAL_NOTE])) === NEXT_NO_QUOTE
+  && nextStepSentence(look(["'supported' without a quote: confidence lowered"])) === NEXT_NO_QUOTE
+  && nextStepSentence(look(["'contradicted' without a real conflicting quote: changed to cannot "
+    + 'tell'])) === NEXT_NO_QUOTE);
+check('next step: several citations in one sentence',
+  nextStepSentence(look([SEVERAL_NOTE, TOO_LARGE])) === NEXT_SEVERAL);
+check('next step: only the abstract was readable, and why (new code and older wording)',
+  nextStepSentence(look([TOO_LARGE, ABSTRACT_ONLY_KEPT]))
+    === NEXT_ABSTRACT_ONLY('its PDF is too large for us to read')
+  && nextStepSentence(look(['full text could not be downloaded (HTTP 403)']))
+    === NEXT_ABSTRACT_ONLY('its PDF could not be downloaded')
+  && nextStepSentence(look(['full text could not be read (too little text in the PDF) (reason '
+    + 'code: too_little_text)'])) === NEXT_ABSTRACT_ONLY('its PDF could not be read'));
+check('next step: otherwise the plain default (full text WAS read, or no known note)',
+  nextStepSentence(look(['kept the 5 best of 4 abstract and 120 full-text passages'])) === NEXT_DEFAULT
+  && nextStepSentence(look([])) === NEXT_DEFAULT
+  && nextStepSentence(probably(['openalex has 2 versions of this paper; used the one that fits '
+    + 'the reference best'])) === NEXT_DEFAULT);
+check('next step: no sentence on other badges (supported, contradicted, retracted, skipped, '
+  + 'could not verify)',
+  [{ verdict: 'supported', confidence: 'high', notes: [SEVERAL_NOTE] },
+    { verdict: 'supported', confidence: 'medium', notes: [] },
+    { verdict: 'contradicted', confidence: 'high', notes: [] },
+    { verdict: 'cannot tell', retracted: true, notes: [] },
+    { verdict: 'not checked: table or fragment', notes: [] },
+    { verdict: 'could not verify', notes: [] }].every((item) => nextStepSentence(item) === ''));
+check('next step: the technical details are unchanged (every original note, as written)',
+  technicalLines({ notes: [TOO_LARGE, SEVERAL_NOTE] }).join('|') === `${TOO_LARGE}|${SEVERAL_NOTE}`);
+
+// Option 1: the card's passages decide between "abstract only" and "no text at all".
+const FOUR = ['TEST passage 1', 'TEST passage 2', 'TEST passage 3', 'TEST passage 4'];
+const agentBenchStyle = { verdict: 'cannot tell', confidence: 'low', passages: FOUR, notes: [TOO_LARGE] };
+check('AgentBench-style (4 abstract passages, too_large, NO kept line): abstract-only sentence '
+  + 'and "We read the abstract." in the Notes',
+  nextStepSentence(agentBenchStyle) === NEXT_ABSTRACT_ONLY('its PDF is too large for us to read')
+  && cardNotes(agentBenchStyle)[0] === READ_ABSTRACT
+  && cardNotes(agentBenchStyle).filter((line) => line === READ_ABSTRACT).length === 1);
+const osWorldStyle = { verdict: 'cannot tell', confidence: 'low', passages: FOUR.concat(['TEST 5']),
+  notes: [TOO_LARGE, ABSTRACT_ONLY_KEPT] };
+check('OSWorld-style (kept 5 of 6 abstract and 0 full text + too_large): abstract-only sentence, '
+  + 'and "We read the abstract." only once (from the kept line)',
+  nextStepSentence(osWorldStyle) === NEXT_ABSTRACT_ONLY('its PDF is too large for us to read')
+  && cardNotes(osWorldStyle).filter((line) => line === READ_ABSTRACT).length === 1);
+const noTextStyle = { verdict: 'cannot tell', confidence: 'low', passages: [],
+  notes: [TOO_LARGE, 'no evidence text available: the Judge must say cannot tell'] };
+check('no passages + "no evidence text available": the no-text sentence, and no "We read the '
+  + 'abstract." line',
+  nextStepSentence(noTextStyle) === NEXT_NO_TEXT('no abstract, and its PDF is too large for us to read')
+  && !cardNotes(noTextStyle).includes(READ_ABSTRACT)
+  && nextStepSentence({ verdict: 'cannot tell', passages: [], notes: [] })
+    === NEXT_NO_TEXT('no abstract and no open full text'));
+check('PROBABLY SUPPORTED that already shows "We could not show an exact quote": no second sentence',
+  nextStepSentence({ verdict: 'supported', confidence: 'low', evidence_quote: '', passages: FOUR,
+    notes: [TOO_LARGE, "'supported' without a quote: confidence lowered"] }) === ''
+  && lowConfidenceNote({ evidence_quote: '' }) === LOW_CONFIDENCE_NOTE
+  && nextStepSentence({ verdict: 'supported', confidence: 'low', evidence_quote: 'TEST quote',
+    passages: FOUR, notes: [TOO_LARGE] }) === NEXT_ABSTRACT_ONLY('its PDF is too large for us to read'));
+check('"We read the abstract." is not added when full text was read or the text came from the '
+  + 'full text only',
+  !cardNotes({ passages: FOUR, notes: ['kept the 5 best of 4 abstract and 120 full-text passages'] })
+    .includes(READ_ABSTRACT)
+  && !cardNotes({ passages: FOUR, notes: ['no abstract: evidence from the full text only'] })
+    .includes(READ_ABSTRACT)
+  && !cardNotes({ notes: [TOO_LARGE] }).includes(READ_ABSTRACT));   // older report: no passages field
 console.log(failed === 0 ? '\nALL PASSED' : `\n${failed} FAILED`);
 process.exit(failed === 0 ? 0 : 1);
