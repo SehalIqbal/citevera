@@ -13,7 +13,6 @@ import csv
 import json
 import logging
 import random
-import re
 import sys
 from pathlib import Path
 
