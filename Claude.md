@@ -113,7 +113,7 @@ Scope OUT: paywalled full text, arbitrary PDF layout parsing, non-English.
 
 ## 6. Setup facts
 - Windows, VS Code, PowerShell. Python 3.12. Backend venv: backend/venv.
-- Run backend from backend/ with venv active: uvicorn main:app --reload
+- Run backend from backend/ with venv active: uvicorn citecheck_app:app --port 8001
 - Run frontend from frontend/: npm run dev
 - Model is set in backend/.env as GROQ_MODEL=openai/gpt-oss-120b. Groq retired
   the old Llama 3.3 model, and model names and limits can change again.
