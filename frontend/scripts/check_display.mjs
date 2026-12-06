@@ -16,7 +16,7 @@ import {
   PLAIN_ARXIV, PLAIN_NO_DOI, PLAIN_NOT_CLOSE, PLAIN_QUOTE_DROPPED_LESS_SURE, PLAIN_SECOND_LOOK,
   PLAIN_YEAR, plainNote, plainNotes, showConfidence, technicalLines, PLAIN_ID_UNKNOWN,
   NEXT_ABSTRACT_ONLY, NEXT_DEFAULT, NEXT_NO_QUOTE, NEXT_NO_TEXT, NEXT_SEVERAL, nextStepSentence,
-  READ_ABSTRACT, cardNotes,
+  READ_ABSTRACT, cardNotes, ID_UNKNOWN_LINE, idWarningLine,
 } from '../src/components/citecheck/plainNotes.js';
 
 let failed = 0;
@@ -447,5 +447,14 @@ check('"We read the abstract." is not added when full text was read or the text 
   && !cardNotes({ passages: FOUR, notes: ['no abstract: evidence from the full text only'] })
     .includes(READ_ABSTRACT)
   && !cardNotes({ notes: [TOO_LARGE] }).includes(READ_ABSTRACT));   // older report: no passages field
+// The visible line for an arXiv ID that no source knew (any verdict).
+check('a SUPPORTED card with the "arXiv ID not found in any source" note shows the visible line',
+  idWarningLine({ verdict: 'supported', confidence: 'high', notes: [ID_NOTE] }) === ID_UNKNOWN_LINE
+  && idWarningLine({ verdict: 'cannot tell', notes: ['TEST note', ID_NOTE] }) === ID_UNKNOWN_LINE);
+check('a card without that note shows no such line',
+  idWarningLine({ verdict: 'supported', confidence: 'high', notes: ['matched by the arXiv ID in '
+    + 'the reference (0000.00001, openalex)'] }) === ''
+  && idWarningLine({ verdict: 'supported', notes: [] }) === ''
+  && idWarningLine({ verdict: 'could not verify' }) === '');
 console.log(failed === 0 ? '\nALL PASSED' : `\n${failed} FAILED`);
 process.exit(failed === 0 ? 0 : 1);

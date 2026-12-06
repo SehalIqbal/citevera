@@ -4,7 +4,7 @@ import {
   retractionText, skippedText, stampOf, whyLine,
 } from './verdicts';
 import {
-  cardNotes, nextStepSentence, showConfidence, technicalLines,
+  cardNotes, idWarningLine, nextStepSentence, showConfidence, technicalLines,
 } from './plainNotes';
 import './ResultCard.css';
 
@@ -78,6 +78,7 @@ export default function ResultCard({ item }) {
   const paper = item.matched_paper;
   const why = whyLine(item);
   const nextStep = nextStepSentence(item);   // NEEDS A LOOK / PROBABLY SUPPORTED only
+  const idWarning = idWarningLine(item);      // any verdict: the arXiv ID was found nowhere
   const retraction = retractionText(item);
   // Plain sentences for the notes (plainNotes.js); a sentence that is already the
   // retraction line is not repeated. The original notes go under "Technical details".
@@ -90,6 +91,7 @@ export default function ResultCard({ item }) {
         <span className={`badge badge-${stamp.css}`}>{stamp.label}</span>
         <span className="card-number">Citation {item.number}</span>
       </div>
+      {idWarning && <p className="card-next">{idWarning}</p>}
       {nextStep && <p className="card-next">{nextStep}</p>}
       <p className="card-sentence">{item.sentence}</p>
       {why && <p className="card-why">{why}</p>}

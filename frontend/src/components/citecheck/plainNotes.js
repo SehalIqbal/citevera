@@ -258,3 +258,15 @@ export function cardNotes(item) {
   }
   return lines;
 }
+
+// A visible line under the stamp (any verdict, also SUPPORTED) when the Matcher
+// wrote that the arXiv ID in the reference was not found in any source and the
+// paper was matched by its title only. Display only.
+export const ID_UNKNOWN_LINE = 'The paper was found by its title, but the arXiv ID in your '
+  + 'reference was not found anywhere. Please check the reference.';
+
+export function idWarningLine(item) {
+  const notes = (item.notes || []).map((note) => String(note).toLowerCase());
+  return notes.some((note) => note.startsWith(
+    'the arxiv id in your reference was not found in any source')) ? ID_UNKNOWN_LINE : '';
+}
