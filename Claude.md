@@ -108,7 +108,7 @@ Scope OUT: paywalled full text, arbitrary PDF layout parsing, non-English.
 9. Retraction Checker (DONE)   10. Critic loop (DONE)   11. Reporter + API (DONE)
 12. Dashboard result cards (DONE)   13. Benchmark (DONE WITH PROBLEMS: Set B not labelled)
 14. Evaluation scripts (DONE WITH PROBLEMS: full run not done)
-15. Tests and cleanup (DONE; old benchmark.json and old code kept, see RUN_REPORT_3.md)
+15. Tests and cleanup (DONE; old starter code and benchmark.json removed in the cleanup on branch cleanup, commits cb76b17 to e60b819)
 16. Report and demo
 
 ## 6. Setup facts
