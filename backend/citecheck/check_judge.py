@@ -225,6 +225,34 @@ def check_quote_c2() -> None:
     assert result.evidence_quote == "" and any("part 1 of 1 not found" in n for n in result.notes)
 
 
+# A real case from a saved run (citation 27): the Judge quoted "τ-bench", the
+# OpenAlex abstract writes "$τ$-bench" and the PDF full text writes "τ -bench".
+# Before this fix the true quote was dropped. (Test text only.)
+TAU_QUOTE = ("We propose τ-bench, a benchmark emulating dynamic conversations between a user "
+             "(simulated by language models) and a language agent provided with "
+             "domain-specific API tools and policy guidelines.")
+TAU_ABSTRACT = ("We propose $τ$-bench, a benchmark emulating dynamic conversations between a "
+                "user (simulated by language models) and a language agent provided with "
+                "domain-specific API tools and policy guidelines.")
+TAU_FULL_TEXT = TAU_ABSTRACT.replace("$τ$-bench", "τ -bench")
+
+
+def check_quote_latex_symbol() -> None:
+    """A symbol written as "$τ$-bench", "τ -bench" or "τ-bench" compares the same."""
+    real = judge.quote_is_real
+    assert real(TAU_QUOTE, [TAU_ABSTRACT])
+    assert real(TAU_QUOTE, [TAU_FULL_TEXT])
+    assert real(TAU_ABSTRACT, [TAU_FULL_TEXT])
+    # MUST STILL FAIL: a different symbol or different words.
+    assert not real(TAU_QUOTE.replace("τ", "σ"), [TAU_ABSTRACT])
+    assert not real(TAU_QUOTE.replace("dynamic", "static"), [TAU_FULL_TEXT])
+    # The whole answer: the real quote is kept, so no "quote dropped" note.
+    answer = {"label": "supported", "quote": TAU_QUOTE, "confidence": "high"}
+    checked, notes = judge.check_answer(answer, [TAU_FULL_TEXT])
+    assert checked["quote"] == TAU_QUOTE and checked["confidence"] == "high", (checked, notes)
+    assert not notes, notes
+
+
 class NamedFakeLLM(FakeLLM):
     """A fake with a model name, so the Judge's saved-answer cache is used."""
     model_name = "TEST-model"
@@ -380,6 +408,8 @@ CHECKS = [
     ("quotes with '...': parts of 15+ characters, in order", check_quote_with_dots),
     ("C2: quote rules on real and made-up text; made-up, swapped, missing parts fail",
      check_quote_c2),
+    ("quote check: '$τ$-bench', 'τ -bench' and 'τ-bench' compare the same (real case)",
+     check_quote_latex_symbol),
     ("C1: same question twice = same answer, no second request; changes miss", check_answer_cache),
     ("C1: fixed seed for the real model, can be turned off", check_seed_option),
     ("quote check: both sides normalised (dashes, quotes, ligatures), words not relaxed",

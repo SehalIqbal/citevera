@@ -313,19 +313,28 @@ SOFT_HYPHEN = "­"   # an invisible "you may break the word here" mark in PDF te
 # such a hyphen is removed on BOTH sides: "multi- agent", "multi-agent" and
 # "multiagent" all compare as "multiagent", "lan- guage" as "language".
 WORD_HYPHEN = re.compile(r"(?<=\w)- ?(?=\w)")
+# A short LaTeX math piece left in an abstract, such as "$x$" or "$\alpha$":
+# the "$" signs are dropped ("$x$-test" -> "x-test"). At most 10 characters, no space.
+LATEX_DOLLARS = re.compile(r"\$([^$\s]{1,10})\$")
+# PDF text sometimes puts a space BEFORE a hyphen that joins a symbol to a word
+# ("x -test"); the space is dropped, so WORD_HYPHEN can then treat it like "x-test".
+SPACE_BEFORE_HYPHEN = re.compile(r"(?<=\w) -(?=\w)")
 
 
 def plain(text: str) -> str:
     """The form used to compare a quote with the passages (both sides):
     Unicode NFKC (this also turns ligatures such as "ﬁ", "ﬂ", "ﬃ" into "fi", "fl",
     "ffi" and "…" into "..."), soft hyphens removed, every dash to "-", smart
-    quotes to plain quotes, single spaces, lower case, and hyphens inside a word
+    quotes to plain quotes, "$" around a short math piece removed, single spaces,
+    lower case, a space before a word hyphen removed, and hyphens inside a word
     (or at a line end) removed. Only the way characters are written changes,
     never the words."""
     text = unicodedata.normalize("NFKC", text).replace(SOFT_HYPHEN, "")
     for special, simple in {**DASHES, **SMART_QUOTES}.items():
         text = text.replace(special, simple)
+    text = LATEX_DOLLARS.sub(r"\1", text)
     text = re.sub(r"\s+", " ", text).strip().lower()
+    text = SPACE_BEFORE_HYPHEN.sub("-", text)
     return WORD_HYPHEN.sub("", text)
 
 
