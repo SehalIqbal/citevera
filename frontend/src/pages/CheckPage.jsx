@@ -8,6 +8,7 @@ import SummaryPanel from '../components/citecheck/SummaryPanel';
 import {
   budgetWarning, filterButtons, filterKey, runCostLine,
 } from '../components/citecheck/verdicts';
+import { faviconDot, showFaviconDot } from '../components/citecheck/favicon';
 import { BRAND } from '../brand';
 import { extractFileText, getJob, getReport, startTextJob, wait } from '../services/citecheck';
 import './CheckPage.css';
@@ -43,9 +44,26 @@ export default function CheckPage() {
   const stopped = useRef(false);   // set when the page is left, so polling stops
   const fileInput = useRef(null);  // the hidden file input behind the upload button
 
+  // Tab icon dot from the job state: green while running, blue when done, red when
+  // failed. The blue dot goes away when the tab gets focus after the run (doneSeen)
+  // or when a new run starts (then it is green).
+  const [doneSeen, setDoneSeen] = useState(false);
+  const dot = phase === 'done' && doneSeen ? null : faviconDot(phase);
+
   useEffect(() => {
     stopped.current = false;
     return () => { stopped.current = true; };
+  }, []);
+
+  useEffect(() => { showFaviconDot(dot); }, [dot]);
+
+  useEffect(() => {
+    const onFocus = () => setDoneSeen(true);
+    window.addEventListener('focus', onFocus);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      showFaviconDot(null);   // leaving the page: back to the plain icon
+    };
   }, []);
 
   // A chosen file is read on the server and its text is put INTO the box (with
@@ -127,6 +145,7 @@ export default function CheckPage() {
       setReport(await getReport(job.job_id));
       setFilter('all');
       setShown(PAGE_SIZE);
+      setDoneSeen(false);           // show the blue dot until the tab gets focus
       setPhase('done');
     } catch (problem) {
       setError(problem.message);   // short messages only, never a traceback

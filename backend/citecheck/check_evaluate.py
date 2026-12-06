@@ -350,7 +350,8 @@ def check_prompt_variant_and_names() -> None:
         scope = judge.current_prompt()
         assert scope.replace(judge.SCOPE_RULE, "") == judge.PROMPT    # only the rule is added
         assert scope.count("Judge only the part of the sentence") == 1
-        assert '{{"label": "...", "quote": "...", "confidence": "..."}}' in scope  # JSON kept
+        assert ('{{"label": "...", "quote": "...", "confidence": "...", "reason": "..."}}'
+                in scope)                                                # JSON kept
         os.environ[judge.PROMPT_FLAG] = "other"
         try:
             judge.current_prompt()
@@ -402,7 +403,46 @@ def check_set_b2_report() -> None:
     assert "Note: Set B2 has 0 'contradicted' rows" in text
 
 
+def check_judge_notes_saved() -> None:
+    """The Judge's notes (for example "quote dropped") are kept in the saved
+    record of every path: Set A (also the cache file, and "full" after it), Set B,
+    and the v1 re-run. The real judge.check_answer makes the note; no Groq call."""
+    import json
+
+    def decide(claim, passages):
+        made_up = {"label": "supported", "quote": "TEST words that are not in the passage",
+                   "confidence": "high"}
+        checked, notes = judge.check_answer(made_up, passages)
+        return {**checked, "notes": notes, "problem": "", "method": "structured", "tokens": {}}
+
+    def dropped(record: dict) -> bool:
+        # Also: the AI's own label and the (empty) reason are saved.
+        return (any("quote dropped" in note for note in record["notes"])
+                and record["ai_label"] == "supported" and record["reason"] == "")
+
+    def action():
+        services = fake_services([])
+        services["decide"] = decide
+        result = evaluate.evaluate(rows()[:1], ["no_critic", "full"], services, max_calls=10)
+        for system in ("no_critic", "full"):
+            assert dropped(result["answers"][system]["T1"]["record"]), system
+        saved = json.loads(evaluate.cache_path("no_critic", "T1").read_text(encoding="utf-8"))
+        assert dropped(saved["record"]) and saved["record"]["evidence_quote"] == ""
+        # Set B (run_system_b) and the v1 re-run (judge_v1_passages).
+        row = set_b_rows(["supported"] * 4)[1]
+        services["match"] = lambda record: (setattr(record, "matched_paper",
+                                                    MatchedPaper(title="TEST paper 2")) or record)
+        assert dropped(evaluate.run_system_b("no_critic", row, services)["record"])
+        v1 = {"verdict": "supported", "same_passages": True,
+              "record": {"sentence": "s", "reference_text": "r", "status": "judged",
+                         "passages": ["V1 passage"]}}
+        services["reuse_v1"] = lambda example_id: v1
+        assert dropped(evaluate.run_system_b("no_critic", row, services)["record"])
+    with_temp_state(action)
+
+
 CHECKS = [
+    ("Judge notes (e.g. quote dropped) are saved in each record", check_judge_notes_saved),
     ("metrics on a tiny table with known answers (and zero division)", check_metrics_known_answers),
     ("Set A subsets: a_claims_v2, a_claims_both, --no-pilot", check_set_a_subsets),
     ("'cannot tell' is counted both ways", check_cannot_tell_both_ways),

@@ -70,6 +70,16 @@ class CitationRecord(BaseModel):
     rounds: int = Field(default=0, ge=0, le=2)
     # How sure the system is about the verdict, empty until judged.
     confidence: Literal["low", "medium", "high"] | None = None
+    # The AI's short explanation of the final answer (one line, at most 400
+    # characters), "" if none. It never changes the verdict.
+    reason: str = ""
+    # The label the AI itself gave for the final answer, BEFORE our safety rules
+    # (they can change it, e.g. "contradicted" without a real quote becomes
+    # "cannot tell"). "" = no AI answer.
+    ai_label: Literal["", "supported", "contradicted", "cannot tell"] = ""
+    # The exact passages the Judge saw for the final answer (after the Critic, if
+    # its second answer was used).
+    judge_passages: list[str] = Field(default_factory=list)
     # True = retracted, False = checked and not found, empty = not checked.
     retracted: bool | None = None
     # How far this citation got.

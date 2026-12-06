@@ -185,6 +185,9 @@ def run_system(system: str, row: dict, services: dict) -> dict:
     result = services["decide"](judge.claim_for(record), record.passages)
     record.verdict = result["label"] or None
     record.evidence_quote, record.confidence = result.get("quote", ""), result.get("confidence")
+    record.notes.extend(result.get("notes", []))   # e.g. "quote dropped", so it can be counted
+    record.reason, record.ai_label = result.get("reason", ""), result.get("ai_label", "")
+    record.judge_passages = list(record.passages)   # what the Judge saw
     record.status, record.rounds = "judged", 1
     return {"verdict": result["label"] or "error", "record": record.model_dump(),
             "tokens": result.get("tokens", {})}
@@ -300,6 +303,9 @@ def run_system_b(system: str, row: dict, services: dict) -> dict:
     result = services["decide"](claim, record.passages)
     record.verdict = result["label"] or None
     record.evidence_quote, record.confidence = result.get("quote", ""), result.get("confidence")
+    record.notes.extend(result.get("notes", []))   # e.g. "quote dropped", so it can be counted
+    record.reason, record.ai_label = result.get("reason", ""), result.get("ai_label", "")
+    record.judge_passages = list(record.passages)   # what the Judge saw
     record.status, record.rounds = "judged", 1
     return {"verdict": result["label"] or "error", "record": record.model_dump(),
             "tokens": result.get("tokens", {}),
@@ -320,6 +326,9 @@ def judge_v1_passages(row: dict, services: dict) -> dict:
     seconds = round(time.monotonic() - start, 1)
     record.verdict = result["label"] or None
     record.evidence_quote, record.confidence = result.get("quote", ""), result.get("confidence")
+    record.notes.extend(result.get("notes", []))   # e.g. "quote dropped", so it can be counted
+    record.reason, record.ai_label = result.get("reason", ""), result.get("ai_label", "")
+    record.judge_passages = list(record.passages)   # what the Judge saw
     record.status, record.rounds = "judged", 1
     return {"verdict": result["label"] or "error", "record": record.model_dump(),
             "tokens": result.get("tokens", {}), "seconds": seconds,

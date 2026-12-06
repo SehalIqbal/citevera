@@ -125,6 +125,13 @@ def check_report_fields() -> None:
     assert report["cannot_tell_rate"] == 0.25          # 1 of 4 judged
     assert report["stopped_by_rate_limit_or_budget"] == 1 and report["warning"]
     assert report["requests_used"] == {"groq": 3, "external": 7}
+    # The card's "why" fields are on every item ("" / [] when there is none).
+    assert all({"reason", "ai_label", "judge_passages"} <= set(i) for i in report["items"])
+    records[4].reason, records[4].ai_label = "TEST reason", "contradicted"
+    records[4].judge_passages = ["TEST passage"]
+    e = next(i for i in reporter.make_report(records)["items"] if i["sentence"] == "e")
+    assert (e["reason"], e["ai_label"], e["judge_passages"]) == (
+        "TEST reason", "contradicted", ["TEST passage"])
     for word in ("fraud", "cheat", "plagiar", "guilty"):
         assert word not in str(report).lower()
 
@@ -449,8 +456,21 @@ def check_c7_reason_lines() -> None:
     assert reasons[:6] == [reporter.UNVERIFIED_REASONS[code] for code in
                            ("unreadable", "not_found", "details_mismatch", "ambiguous",
                             "rate_limited", "")], reasons
-    assert reasons[6] == reporter.MODEL_BUSY_REASON and "could not be reached" in reasons[7]
+    assert reasons[6] == reporter.MODEL_BUSY_REASON
+    assert reasons[7].startswith("no data source could be reached")   # ERROR, not "search"
     assert reasons[8] == reporter.BOOK_REASON
+    # D9: a citation over the per-run limit is "not checked", not "not a checkable claim".
+    cap = rec(verdict=NOT_CHECKED, skip_reason="cap", checkable=False,
+              not_checkable_reason="over the limit of 30 per run")
+    assert reporter.review_reason(cap) == (5, "not checked: over the limit of 30 per run")
+    # No card text says "settle" or uses "check" as a noun.
+    for text in list(reporter.UNVERIFIED_REASONS.values()) + [
+            reporter.MODEL_BUSY_REASON, reasons[7],
+            reporter.review_reason(rec(status="error"))[1],
+            reporter.review_reason(rec(verdict="cannot tell", status="judged"))[1],
+            reporter.review_reason(rec(verdict="supported", status="judged",
+                                       confidence="low"))[1]]:
+        assert "settle" not in text and "the check" not in text and "support check" not in text, text
     no_match = [r for r in reasons if "no matching paper" in r]
     assert len(no_match) == 2, no_match       # only "not_found" and the old empty code
     assert all("unverified_reason" in item for item in report["items"])
@@ -458,7 +478,34 @@ def check_c7_reason_lines() -> None:
     assert counts["skipped"] == 1 and counts["could not verify"] == 7, counts
 
 
+def check_run_saved() -> None:
+    """A finished job is saved as RUNS_DIR/<job_id>.json with the draft text and
+    the same report the API returns; the API answers are unchanged."""
+    import json
+    status, answer = start({"text": FAKE_DRAFT})
+    assert status == 200 and set(answer) == {"job_id", "status"}, answer
+    report = client().get(f"/api/citecheck/jobs/{answer['job_id']}/report").json()
+    saved_file = api.RUNS_DIR / f"{answer['job_id']}.json"
+    assert saved_file.exists(), saved_file
+    saved = json.loads(saved_file.read_text(encoding="utf-8"))
+    assert saved["job_id"] == answer["job_id"] and saved["start_from"] == 1
+    assert saved["draft_text"] == FAKE_DRAFT
+    assert saved["report"] == report
+    # A save that fails does not fail the job: it is only logged.
+    old_dir = api.RUNS_DIR
+    api.RUNS_DIR = old_dir / "TEST-file.json"      # a folder name that is a file: cannot save
+    try:
+        api.RUNS_DIR.parent.mkdir(parents=True, exist_ok=True)
+        api.RUNS_DIR.write_text("TEST", encoding="utf-8")
+        status, answer = start({"text": FAKE_DRAFT})
+        job = client().get(f"/api/citecheck/jobs/{answer['job_id']}").json()
+        assert job["status"] == "done", job
+    finally:
+        api.RUNS_DIR = old_dir
+
+
 CHECKS = [
+    ("save run: draft text and report saved per job; API unchanged", check_run_saved),
     ("C7: reason lines for could-not-verify, rate limits and books", check_c7_reason_lines),
     ("text upload: job runs and gives a report", check_text_upload),
     ("U1: table text shown as not checked, with its reason", check_report_not_checked),
@@ -484,10 +531,15 @@ CHECKS = [
 
 
 def run_checks() -> int:
+    import tempfile
+    from pathlib import Path
     log = logging.getLogger("citecheck")
     old = log.level
     log.setLevel("CRITICAL")
     api.SERVICES = fake_services()
+    old_runs_dir = api.RUNS_DIR
+    temp = tempfile.TemporaryDirectory()
+    api.RUNS_DIR = Path(temp.name) / "runs"   # fake runs are never saved in data/runs
     failed = 0
     try:
         for name, check in CHECKS:
@@ -499,6 +551,8 @@ def run_checks() -> int:
                 print(f"FAIL {name}: {type(error).__name__} {error}")
     finally:
         api.SERVICES = None
+        api.RUNS_DIR = old_runs_dir
+        temp.cleanup()
         log.setLevel(old)
     print(f"\n{len(CHECKS) - failed} of {len(CHECKS)} checks passed")
     return failed

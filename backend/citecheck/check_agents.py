@@ -296,17 +296,26 @@ CHECKS = [
 
 
 def run_checks() -> int:
+    import tempfile
+    from pathlib import Path
     log = logging.getLogger("citecheck")
     old = log.level
     log.setLevel("CRITICAL")
+    old_runs_dir = api.RUNS_DIR
+    temp = tempfile.TemporaryDirectory()
+    api.RUNS_DIR = Path(temp.name) / "runs"   # fake runs are never saved in data/runs
     failed = 0
-    for name, check in CHECKS:
-        try:
-            check()
-            print(f"PASS {name}")
-        except Exception as error:
-            failed += 1
-            print(f"FAIL {name}: {type(error).__name__} {error}")
+    try:
+        for name, check in CHECKS:
+            try:
+                check()
+                print(f"PASS {name}")
+            except Exception as error:
+                failed += 1
+                print(f"FAIL {name}: {type(error).__name__} {error}")
+    finally:
+        api.RUNS_DIR = old_runs_dir
+        temp.cleanup()
     log.setLevel(old)
     print(f"\n{len(CHECKS) - failed} of {len(CHECKS)} checks passed")
     return failed

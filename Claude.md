@@ -94,7 +94,8 @@ Scope OUT: paywalled full text, arbitrary PDF layout parsing, non-English.
 - Step 14 DONE WITH PROBLEMS (evaluation scripts): benchmark/evaluate.py works
   (smoke run only); the FULL evaluation is NOT RUN (see EVALUATION_PLAN.md).
 - Step 15 DONE (tests, README, cleanup): python run_all_checks.py and
-  python -m pytest tests -q (from backend/); README.md replaced. Old files kept.
+  python -m pytest tests -q (from backend/); README.md replaced. Old starter code removed in the
+  cleanup (merged into main, tag post-cleanup).
 - All checks run from backend/: python run_all_checks.py (or one: python -m citecheck.<name>).
 - NEXT: by hand: label Set B, decide the evaluation option, then step 16.
   Read RUN_REPORT_3.md first.

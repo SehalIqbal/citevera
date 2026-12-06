@@ -2,11 +2,16 @@
 // (no browser, no server). Run from frontend/:
 //   node scripts/check_display.mjs
 import {
-  HOW_TO_READ, HOW_TO_READ_TITLE, LOW_CONFIDENCE_NOTE, LOW_CONFIDENCE_STAMP, lowConfidenceNote, NOT_CHECKED_ARXIV, NOT_CHECKED_NO_DOI, NOT_CHECKED_OTHER_DOI,
+  HOW_TO_READ, HOW_TO_READ_INTRO, HOW_TO_READ_TITLE, LOW_CONFIDENCE_STAMP, NOT_CHECKED_ARXIV, NOT_CHECKED_NO_DOI, NOT_CHECKED_OTHER_DOI,
   STAMPS, filterButtons, filterKey, isLowConfidenceSupport, retractionText, stampOf,
   budgetWarning, checkRestFrom, checkRestWarning, runCostLine, skippedText,
   stopSummaryLines, summarySentence, whyLine,
   COULD_NOT_VERIFY_NOTE, MODEL_BUSY_NOTE, UNVERIFIED_NOTES, couldNotVerifyNote,
+  UNREADABLE_NO_ENTRY, AMBIGUOUS_SOURCES_DISAGREE, MISMATCH_DOI, MISMATCH_ARXIV_OTHER,
+  MISMATCH_ARXIV_AUTHOR, MISMATCH_TITLE, SOME_SOURCES_BUSY,
+  PART_TITLES, OLD_REPORT_MEANING, NO_TEXT_MEANING, NO_REASON, NOT_SURE, FALLBACK_NOT_SURE,
+  EVIDENCE_DROPPED, EVIDENCE_NO_QUOTE, EVIDENCE_NOT_APPLICABLE, TODO, cardParts,
+  partsLayout,
 } from '../src/components/citecheck/verdicts.js';
 import {
   AGENTS, NO_DETAIL, STATE_ICONS, TIP_NOW, TIP_WHAT, activeText, agentInfo, countText, detailLine,
@@ -15,9 +20,9 @@ import {
 import {
   PLAIN_ARXIV, PLAIN_NO_DOI, PLAIN_NOT_CLOSE, PLAIN_QUOTE_DROPPED_LESS_SURE, PLAIN_SECOND_LOOK,
   PLAIN_YEAR, plainNote, plainNotes, showConfidence, technicalLines, PLAIN_ID_UNKNOWN,
-  NEXT_ABSTRACT_ONLY, NEXT_DEFAULT, NEXT_NO_QUOTE, NEXT_NO_TEXT, NEXT_SEVERAL, nextStepSentence,
-  READ_ABSTRACT, cardNotes, ID_UNKNOWN_LINE, idWarningLine,
+  READ_ABSTRACT, cardNotes, ID_UNKNOWN_LINE, idWarningLine, citedAs, judgePassages,
 } from '../src/components/citecheck/plainNotes.js';
+import { faviconDot } from '../src/components/citecheck/favicon.js';
 
 let failed = 0;
 function check(name, ok) {
@@ -63,21 +68,21 @@ check('not retracted / retracted / no paper', retractionText({ matched_paper: pa
   === 'Retraction: not retracted' && retractionText({ retracted: true }) === null
   && retractionText({ retracted: null }) === null);
 
-// Plain-words task (was F2 point 7, six stamps): "What the words mean", eight lines.
-check('"What the words mean": eight lines in this order, with the agreed meanings',
+// "What the words mean": one plain line per stamp (ERROR added), then the retraction term.
+check('"What the words mean": one line per stamp, in this order, with the agreed meanings',
   HOW_TO_READ_TITLE === 'What the words mean'
   && HOW_TO_READ.map(([, l]) => l).join('|')
     === 'SUPPORTED|PROBABLY SUPPORTED|NEEDS A LOOK|COULD NOT VERIFY|CONTRADICTED|RETRACTED|'
-    + 'SKIPPED|Retraction: not checked'
-  && HOW_TO_READ[2][2] === 'The paper is real and found, but our check could not settle it. '
-    + 'It does not mean the citation is wrong.'
-  && HOW_TO_READ[3][2] === 'We could not confirm the paper (the card says why). It may still be real.'
-  && HOW_TO_READ[4][2] === 'The paper seems to say the opposite.'
-  && HOW_TO_READ[5][2] === 'The paper was withdrawn. Do not rely on it.'
-  && HOW_TO_READ[6][2] === 'Not checked: table text, a book or other non-paper source, or too many citations in one run.'
-  && HOW_TO_READ[7][2] === 'We have no retraction data for this paper. This is not the same as fine.');
-check('Why line: "the verdict has low confidence" -> "We could not fully confirm it."',
-  whyLine({ review_reason: 'the verdict has low confidence' }) === 'Why: We could not fully confirm it.'
+    + 'SKIPPED|ERROR|Retraction: not checked'
+  && HOW_TO_READ[1][2] === 'Our model says it is supported, but our quote check failed '
+    + '(or it gave no quote), or the model said it was not sure.'
+  && HOW_TO_READ.every(([, , text]) => !/settle/i.test(text) && text.split('. ').length <= 2));
+check('"What the words mean" starts with one line on what "our model" means',
+  HOW_TO_READ_INTRO === 'Our model is the AI language model that Citevera uses to read the paper. '
+    + 'It has nothing to do with any AI tool you used to write your draft.');
+check('Why line: the backend reason as it is (no rewording of the low-confidence reason)',
+  whyLine({ review_reason: 'our model was not sure, or its answer has no verified quote' })
+    === 'Why: Our model was not sure, or its answer has no verified quote.'
   && whyLine({ review_reason: 'the cited paper was retracted' }) === 'Why: The cited paper was retracted.');
 
 // F3: filters by badge kind (each card in exactly one), only those with a card.
@@ -139,11 +144,11 @@ check('stop block: no stop summary, no block', stopSummaryLines(null).length ===
 const costReport = { requests_used: { groq: 12, external: 1 },
   budget: { groq: { used: 1211, cap: 1300 }, external: { used: 1500, cap: 2000 } } };
 check('run cost line',
-  runCostLine(costReport) === 'This run used 12 AI requests and 1 lookup request. '
-  + 'Budget left: 89 AI, 500 lookup.');
+  runCostLine(costReport) === 'This run used 12 model requests and 1 lookup request. '
+  + 'Budget left: 89 model, 500 lookup.');
 check('older report without the numbers: no line', runCostLine({ requests_used: {} }) === '');
 check('warning only when less than 10% is left',
-  budgetWarning(costReport) === 'Warning: the AI request budget is nearly used up (less than '
+  budgetWarning(costReport) === 'Warning: the model request budget is nearly used up (less than '
   + '10% left). A long draft may stop early.'
   && budgetWarning({ budget: { groq: { used: 100, cap: 1300 },
     external: { used: 1500, cap: 2000 } } }) === '');
@@ -264,7 +269,7 @@ check('plain: quote dropped + confidence lowered -> ONE line',
   plainNotes(["the Judge's quote is not in the passages: quote dropped ('TEST quote')",
     "'supported' without a quote: confidence lowered"]).join('|')
     === PLAIN_QUOTE_DROPPED_LESS_SURE
-  && PLAIN_QUOTE_DROPPED_LESS_SURE === "The AI's quote could not be found in the paper's text, "
+  && PLAIN_QUOTE_DROPPED_LESS_SURE === "Our model's quote could not be found in the paper's text, "
     + 'so we removed it and are less sure.');
 check('plain: critic, same answer -> second look; changed answer -> from X to Y',
   plainNote('critic: second round (low confidence) gave cannot tell without a real quote; '
@@ -325,11 +330,6 @@ check('Confidence shown only on Supported and Contradicted cards',
   && showConfidence({ verdict: 'contradicted', confidence: 'medium' })
   && !showConfidence({ verdict: 'cannot tell', confidence: 'low' })
   && !showConfidence({ verdict: 'supported', confidence: null }));
-check('low confidence: PROBABLY SUPPORTED and the agreed sentence (no quote)',
-  LOW_CONFIDENCE_NOTE === 'Probably supported. We could not show an exact quote, so please '
-    + 'read the paper.'
-  && lowConfidenceNote({ evidence_quote: '' }) === LOW_CONFIDENCE_NOTE
-  && lowConfidenceNote({ evidence_quote: 'TEST quote' }) !== LOW_CONFIDENCE_NOTE);
 check('the retraction line and the plain note are the same sentence (shown once)',
   retractionText({ matched_paper: paper, retracted: null, notes: ['retraction not checked: the '
     + 'DOI 10.48550/arxiv.0000.00003 is not registered with Crossref (for example an arXiv DOI) '
@@ -362,91 +362,232 @@ check('unknown arXiv ID: a plain note AND the original in Technical details',
   && plainNotes([ID_NOTE]).includes(PLAIN_ID_UNKNOWN)
   && technicalLines({ notes: [ID_NOTE] }).includes(ID_NOTE));
 
-// One plain sentence under the stamp: only NEEDS A LOOK and PROBABLY SUPPORTED,
-// chosen from the backend's own notes (TEST notes in the backend's wording).
-const look = (notes) => ({ verdict: 'cannot tell', confidence: 'low', notes });
-// PROBABLY SUPPORTED WITH a quote (without one, the card already says "We could not
-// show an exact quote" and gets no next-step sentence; see the check further down).
-const probably = (notes) => ({ verdict: 'supported', confidence: 'low', evidence_quote: 'TEST quote', notes });
+// ---- The four labelled parts of a judged card (TEST items in the backend's own note wording).
+const FIVE = ['TEST p1', 'TEST p2', 'TEST p3', 'TEST p4', 'TEST p5'];
+const KEPT_FULL = 'kept the 5 best of 4 abstract and 120 full-text passages';
+const KEPT_CAPPED = 'kept the 5 best of 6 abstract and 300 full-text passages';
+const KEPT_ABSTRACT = 'kept the 5 best of 6 abstract and 0 full-text passages';
+const TOO_LARGE = 'full text skipped: the PDF is larger than 20 MB (reason code: too_large)';
+const DROPPED = "the Judge's quote is not in the passages: quote dropped ('TEST words'; part 1 of 1 "
+  + "not found in the passages: 'test words')";
+const NO_QUOTE_LOWERED = "'supported' without a quote: confidence lowered";
+const CONTRA_CHANGED = "'contradicted' without a real conflicting quote: changed to cannot tell";
+const CRITIC_USED = 'critic: second round (cannot tell, and unused passages exist) with 3 new '
+  + 'passages gave supported with a real quote (was cannot tell)';
+const CRITIC_KEPT = 'critic: second round (low confidence) gave cannot tell without a real quote; '
+  + 'kept the first answer';
 const SEVERAL_NOTE = 'several citations in one sentence: the Judge should use only the part '
   + 'around this citation';
-const TOO_LARGE = 'full text skipped: the PDF is larger than 20 MB (reason code: too_large)';
-const ABSTRACT_ONLY_KEPT = 'kept the 5 best of 6 abstract and 0 full-text passages';
-check('next step: no text at all, with the reason (busy source, or the full-text reason)',
-  nextStepSentence(look(['the paper was found, but its text could not be fetched (a source may '
-    + 'be rate limited)', 'no evidence text available: the Judge must say cannot tell']))
-    === NEXT_NO_TEXT('a data source may have been busy')
-  && nextStepSentence(look(['full text not used: no open PDF link is known for this paper '
-    + '(reason code: no_pdf_link)', 'no evidence text available: the Judge must say cannot tell']))
-    === NEXT_NO_TEXT('no abstract, and no open full text is known for it')
-  && nextStepSentence(look(['no passages of the cited paper: cannot tell (no model call)']))
-    === NEXT_NO_TEXT('no abstract and no open full text'));
-check('next step: the AI quote could not be shown (dropped, missing, or contradicted without one)',
-  nextStepSentence(look(["the Judge's quote is not in the passages: quote dropped ('TEST')",
-    SEVERAL_NOTE])) === NEXT_NO_QUOTE
-  && nextStepSentence(look(["'supported' without a quote: confidence lowered"])) === NEXT_NO_QUOTE
-  && nextStepSentence(look(["'contradicted' without a real conflicting quote: changed to cannot "
-    + 'tell'])) === NEXT_NO_QUOTE);
-check('next step: several citations in one sentence',
-  nextStepSentence(look([SEVERAL_NOTE, TOO_LARGE])) === NEXT_SEVERAL);
-check('next step: only the abstract was readable, and why (new code and older wording)',
-  nextStepSentence(look([TOO_LARGE, ABSTRACT_ONLY_KEPT]))
-    === NEXT_ABSTRACT_ONLY('its PDF is too large for us to read')
-  && nextStepSentence(look(['full text could not be downloaded (HTTP 403)']))
-    === NEXT_ABSTRACT_ONLY('its PDF could not be downloaded')
-  && nextStepSentence(look(['full text could not be read (too little text in the PDF) (reason '
-    + 'code: too_little_text)'])) === NEXT_ABSTRACT_ONLY('its PDF could not be read'));
-check('next step: otherwise the plain default (full text WAS read, or no known note)',
-  nextStepSentence(look(['kept the 5 best of 4 abstract and 120 full-text passages'])) === NEXT_DEFAULT
-  && nextStepSentence(look([])) === NEXT_DEFAULT
-  && nextStepSentence(probably(['openalex has 2 versions of this paper; used the one that fits '
-    + 'the reference best'])) === NEXT_DEFAULT);
-check('next step: no sentence on other badges (supported, contradicted, retracted, skipped, '
-  + 'could not verify)',
-  [{ verdict: 'supported', confidence: 'high', notes: [SEVERAL_NOTE] },
-    { verdict: 'supported', confidence: 'medium', notes: [] },
-    { verdict: 'contradicted', confidence: 'high', notes: [] },
-    { verdict: 'cannot tell', retracted: true, notes: [] },
-    { verdict: 'not checked: table or fragment', notes: [] },
-    { verdict: 'could not verify', notes: [] }].every((item) => nextStepSentence(item) === ''));
-check('next step: the technical details are unchanged (every original note, as written)',
-  technicalLines({ notes: [TOO_LARGE, SEVERAL_NOTE] }).join('|') === `${TOO_LARGE}|${SEVERAL_NOTE}`);
+const NO_TEXT = 'no evidence text available: the Judge must say cannot tell';
+const READ_124 = 'We read the abstract and the full text of the paper (124 pieces in all). The model '
+  + 'was shown the 5 pieces closest to your sentence.';
+const judged = (fields) => ({ number: 1, sentence: 'TEST-Net classifies cat images [1].',
+  reference_text: '[1] TEST entry.', passages: FIVE, judge_passages: FIVE, reason: 'TEST reason',
+  evidence_quote: '', notes: [KEPT_FULL], ...fields });
+const partsOf = (item) => Object.fromEntries(cardParts(item).map(([key, , text]) => [key, text]));
+const AI = "In our model's words: “TEST reason”";
 
-// Option 1: the card's passages decide between "abstract only" and "no text at all".
-const FOUR = ['TEST passage 1', 'TEST passage 2', 'TEST passage 3', 'TEST passage 4'];
-const agentBenchStyle = { verdict: 'cannot tell', confidence: 'low', passages: FOUR, notes: [TOO_LARGE] };
-check('AgentBench-style (4 abstract passages, too_large, NO kept line): abstract-only sentence '
-  + 'and "We read the abstract." in the Notes',
-  nextStepSentence(agentBenchStyle) === NEXT_ABSTRACT_ONLY('its PDF is too large for us to read')
-  && cardNotes(agentBenchStyle)[0] === READ_ABSTRACT
-  && cardNotes(agentBenchStyle).filter((line) => line === READ_ABSTRACT).length === 1);
-const osWorldStyle = { verdict: 'cannot tell', confidence: 'low', passages: FOUR.concat(['TEST 5']),
-  notes: [TOO_LARGE, ABSTRACT_ONLY_KEPT] };
-check('OSWorld-style (kept 5 of 6 abstract and 0 full text + too_large): abstract-only sentence, '
-  + 'and "We read the abstract." only once (from the kept line)',
-  nextStepSentence(osWorldStyle) === NEXT_ABSTRACT_ONLY('its PDF is too large for us to read')
-  && cardNotes(osWorldStyle).filter((line) => line === READ_ABSTRACT).length === 1);
-const noTextStyle = { verdict: 'cannot tell', confidence: 'low', passages: [],
-  notes: [TOO_LARGE, 'no evidence text available: the Judge must say cannot tell'] };
-check('no passages + "no evidence text available": the no-text sentence, and no "We read the '
-  + 'abstract." line',
-  nextStepSentence(noTextStyle) === NEXT_NO_TEXT('no abstract, and its PDF is too large for us to read')
-  && !cardNotes(noTextStyle).includes(READ_ABSTRACT)
-  && nextStepSentence({ verdict: 'cannot tell', passages: [], notes: [] })
-    === NEXT_NO_TEXT('no abstract and no open full text'));
-check('PROBABLY SUPPORTED that already shows "We could not show an exact quote": no second sentence',
-  nextStepSentence({ verdict: 'supported', confidence: 'low', evidence_quote: '', passages: FOUR,
-    notes: [TOO_LARGE, "'supported' without a quote: confidence lowered"] }) === ''
-  && lowConfidenceNote({ evidence_quote: '' }) === LOW_CONFIDENCE_NOTE
-  && nextStepSentence({ verdict: 'supported', confidence: 'low', evidence_quote: 'TEST quote',
-    passages: FOUR, notes: [TOO_LARGE] }) === NEXT_ABSTRACT_ONLY('its PDF is too large for us to read'));
-check('"We read the abstract." is not added when full text was read or the text came from the '
-  + 'full text only',
-  !cardNotes({ passages: FOUR, notes: ['kept the 5 best of 4 abstract and 120 full-text passages'] })
-    .includes(READ_ABSTRACT)
-  && !cardNotes({ passages: FOUR, notes: ['no abstract: evidence from the full text only'] })
-    .includes(READ_ABSTRACT)
-  && !cardNotes({ notes: [TOO_LARGE] }).includes(READ_ABSTRACT));   // older report: no passages field
+check('parts: four, in order, with the agreed titles',
+  cardParts(judged({ verdict: 'supported', confidence: 'high', ai_label: 'supported',
+    evidence_quote: 'TEST quote' })).map(([, title]) => title).join('|')
+    === 'What we read|Does the meaning match? (our model\'s reading)|Is the evidence verified? (our check)|What to do'
+  && PART_TITLES.todo === 'What to do');
+let p = partsOf(judged({ verdict: 'supported', confidence: 'high', ai_label: 'supported',
+  evidence_quote: 'TEST quote' }));
+check('SUPPORTED with a verified quote: the four parts',
+  stampOf(judged({ verdict: 'supported', confidence: 'high' })).label === 'SUPPORTED'
+  && p.read === READ_124 && p.meaning === `Yes. ${AI}`
+  && p.evidence === 'Yes. This quote is in the paper\'s text: “TEST quote”.'
+  && p.todo === TODO.supported
+  && TODO.supported === 'Nothing needed. Open the paper if you want the full context.');
+p = partsOf(judged({ verdict: 'supported', confidence: 'medium', ai_label: 'supported' }));
+check('SUPPORTED without a quote: nothing verified, and it says so',
+  p.evidence === EVIDENCE_NO_QUOTE && EVIDENCE_NO_QUOTE === 'The model gave no quote, so nothing was verified.'
+  && p.todo === TODO.supportedNoQuote);
+p = partsOf(judged({ verdict: 'supported', confidence: 'low', ai_label: 'supported',
+  notes: [KEPT_CAPPED, DROPPED, NO_QUOTE_LOWERED] }));
+check('PROBABLY SUPPORTED, quote dropped: evidence "No ...", no "not sure" (our rule lowered it), '
+  + 'and the first 300 pieces of a long full text',
+  stampOf(judged({ verdict: 'supported', confidence: 'low' })) === LOW_CONFIDENCE_STAMP
+  && p.read === 'We read the abstract and the first 300 pieces of the full text (306 pieces in '
+    + 'all). The model was shown the 5 pieces closest to your sentence.'
+  && p.meaning === `Yes. ${AI}` && p.evidence === EVIDENCE_DROPPED
+  && EVIDENCE_DROPPED === "No. The model quoted evidence that is not in the paper's text, so we do "
+    + "not show it. The meaning above is the model's reading only."
+  && p.todo === TODO.probably
+  && TODO.probably === "Read the part of the paper that your sentence describes. The model's "
+    + 'reading was not backed by a verified quote, or it was not sure.');
+p = partsOf(judged({ verdict: 'supported', confidence: 'low', ai_label: 'supported',
+  evidence_quote: 'TEST quote' }));
+check('PROBABLY SUPPORTED, the model itself said low: "The model said it was not sure."',
+  p.meaning === `Yes. ${AI} ${NOT_SURE}` && NOT_SURE === 'The model said it was not sure.'
+  && p.evidence.startsWith('Yes. This quote is in the paper') && p.todo === TODO.probably);
+p = partsOf(judged({ verdict: 'supported', confidence: 'low', ai_label: 'supported', reason: '',
+  notes: ['Judge used the plain-text fallback', KEPT_FULL, NO_QUOTE_LOWERED] }));
+check('PROBABLY SUPPORTED from the plain-text fallback: no explanation, and why it counts as not sure',
+  p.meaning === `Yes. ${NO_REASON} ${FALLBACK_NOT_SURE}` && NO_REASON === 'The model gave no explanation.');
+p = partsOf(judged({ verdict: 'cannot tell', confidence: 'medium', ai_label: 'cannot tell',
+  judge_passages: FIVE, notes: [TOO_LARGE, KEPT_ABSTRACT] }));
+check('NEEDS A LOOK, abstract only: the counts and the real reason; evidence not applicable',
+  stampOf({ verdict: 'cannot tell' }).label === 'NEEDS A LOOK'
+  && p.read === 'We could only read the abstract (6 pieces). The full text was not available: '
+    + 'its PDF is too large for us to read. The model was shown the 5 pieces closest to your sentence.'
+  && p.meaning === `Not shown in what the model read. ${AI}`
+  && p.evidence === EVIDENCE_NOT_APPLICABLE && p.todo === TODO.look
+  && TODO.look === 'Check this sentence against the paper yourself.');
+p = partsOf(judged({ verdict: 'cannot tell', confidence: 'medium', passages: FIVE.slice(0, 4),
+  judge_passages: FIVE.slice(0, 4), notes: [TOO_LARGE] }));
+check('abstract only, every piece shown (no "kept" note): no "shown the closest" sentence',
+  p.read === 'We could only read the abstract (4 pieces). The full text was not available: its '
+    + 'PDF is too large for us to read.');
+check('D8: "too little text" and "could not be read" have different words',
+  partsOf(judged({ verdict: 'cannot tell', notes: ['full text could not be read (too little text '
+    + 'in the PDF) (reason code: too_little_text)'] })).read.includes('its PDF gave too little text to use')
+  && partsOf(judged({ verdict: 'cannot tell', notes: ['full text could not be read (PdfReadError) '
+    + '(reason code: parse_failed)'] })).read.includes('its PDF could not be read'));
+p = partsOf(judged({ verdict: 'cannot tell', confidence: 'low', passages: [], judge_passages: [],
+  reason: '', notes: ['the paper was found, but its text could not be fetched (a source may be '
+    + 'rate limited)', NO_TEXT] }));
+check('NEEDS A LOOK, no text at all: says so (with the busy source), the model was not asked',
+  p.read === 'We could not get any text of this paper. The paper was found, but its text could not '
+    + 'be fetched (a data source may have been busy).'
+  && p.meaning === NO_TEXT_MEANING && p.evidence === EVIDENCE_NOT_APPLICABLE && p.todo === TODO.look
+  && partsOf(judged({ verdict: 'cannot tell', passages: [], judge_passages: [],
+    notes: ['no passages of the cited paper: cannot tell (no model call)'] })).read
+    === 'We could not get any text of this paper.'
+  && partsOf(judged({ verdict: 'cannot tell', passages: [], judge_passages: [], notes: [
+    'full text not used: no open PDF link is known for this paper (reason code: no_pdf_link)',
+    NO_TEXT] })).read === 'We could not get any text of this paper. There was no abstract, and no '
+    + 'open full text is known for it.');
+p = partsOf(judged({ verdict: 'cannot tell', confidence: 'low', ai_label: 'contradicted',
+  notes: [KEPT_FULL, CONTRA_CHANGED] }));
+check("NEEDS A LOOK changed from 'contradicted' without a quote: what the model first said, and the rule",
+  p.meaning === `Not shown in what the model read. ${AI} The model first answered 'contradicted'. Our `
+    + "rules changed it because it said 'conflict' without a quote."
+  && p.evidence === EVIDENCE_NOT_APPLICABLE);
+p = partsOf(judged({ verdict: 'cannot tell', confidence: 'low', ai_label: 'contradicted',
+  notes: [KEPT_FULL, DROPPED, CONTRA_CHANGED] }));
+check("changed from 'contradicted' because its quote was dropped",
+  p.meaning.endsWith("The model first answered 'contradicted'. Our rules changed it because its "
+    + 'quote was not found in the paper.') && p.evidence === EVIDENCE_DROPPED);
+p = partsOf(judged({ verdict: 'cannot tell', confidence: 'low', ai_label: 'cannot tell' }));
+check('NEEDS A LOOK where the model itself said low: "not sure" is added',
+  p.meaning === `Not shown in what the model read. ${AI} ${NOT_SURE}`);
+p = partsOf(judged({ verdict: 'contradicted', confidence: 'medium', ai_label: 'contradicted',
+  evidence_quote: 'TEST conflicting words' }));
+check('CONTRADICTED: the model view, the verified quote, what to do',
+  stampOf({ verdict: 'contradicted' }).label === 'CONTRADICTED'
+  && p.meaning === `The model says the paper conflicts with your sentence. ${AI}`
+  && p.evidence === 'Yes. This quote is in the paper\'s text: “TEST conflicting words”.'
+  && p.todo === TODO.contradicted
+  && TODO.contradicted === 'Read the quote. If the paper really says this, change your sentence.');
+p = partsOf(judged({ verdict: 'supported', confidence: 'high', retracted: true, ai_label: 'supported',
+  evidence_quote: 'TEST quote' }));
+check('RETRACTED with a support answer: same stamp as before, "do not rely on it"',
+  stampOf({ verdict: 'supported', retracted: true }).label === 'RETRACTED' && p.todo === TODO.retracted);
+const usedItem = judged({ verdict: 'supported', confidence: 'medium', ai_label: 'supported',
+  evidence_quote: 'TEST quote', judge_passages: ['TEST n1', 'TEST n2', 'TEST n3'],
+  passages: ['TEST n1', 'TEST n2', 'TEST n3'], notes: [KEPT_FULL, CRITIC_USED] });
+check('Critic second answer used: the read part says which pieces the final answer came from',
+  partsOf(usedItem).read === 'We read the abstract and the full text of the paper (124 pieces in '
+    + 'all). The model was first shown the 5 pieces closest to your sentence. For a second look it got '
+    + 'the next 3 pieces, and its final answer comes from those.'
+  && judgePassages(usedItem).length === 3);
+check('Critic second answer not used: the first answer stands, said once',
+  partsOf(judged({ verdict: 'cannot tell', confidence: 'medium', notes: [KEPT_FULL, CRITIC_KEPT] }))
+    .read === `${READ_124} A second look at more of the paper gave no verified quote, so the first `
+    + 'answer stands.');
+check('several citations in one sentence: said in the read part',
+  partsOf(judged({ verdict: 'cannot tell', notes: [KEPT_FULL, SEVERAL_NOTE] })).read
+    .endsWith('Your sentence cites several papers, so the model judged only the part around this citation.'));
+check('a new report with an empty reason: "The model gave no explanation."',
+  partsOf(judged({ verdict: 'cannot tell', confidence: 'medium', reason: '' })).meaning
+    === `Not shown in what the model read. ${NO_REASON}`);
+const oldReport = { number: 2, verdict: 'supported', confidence: 'high', evidence_quote: 'TEST quote',
+  sentence: 'TEST claim [2].', reference_text: '[2] TEST.', passages: FIVE, notes: [KEPT_FULL] };
+p = partsOf(oldReport);
+check('an OLD report without reason, ai_label and judge_passages: parts 1, 3, 4 as usual, part 2 '
+  + 'says it is old; the passages fall back to "passages"',
+  p.meaning === OLD_REPORT_MEANING
+  && OLD_REPORT_MEANING === 'This report was made before explanations were saved.'
+  && p.read === READ_124 && p.evidence.startsWith('Yes.') && p.todo === TODO.supported
+  && judgePassages(oldReport).length === 5);
+check('cards that were not judged have no parts (they keep their Why line)',
+  [{ verdict: 'could not verify' }, { verdict: 'not checked: table or fragment' },
+    { status: 'error' }, { verdict: 'could not verify', retracted: true }]
+    .every((item) => cardParts(item).length === 0));
+check('the parts never claim meaning on their own: the only meaning words are the model\'s reason',
+  [judged({ verdict: 'supported', confidence: 'high' }), judged({ verdict: 'cannot tell' }),
+    judged({ verdict: 'contradicted', evidence_quote: 'q' })]
+    .every((item) => partsOf(item).meaning.includes(AI)
+      && !/supports your sentence|says what your sentence/.test(partsOf(item).read + partsOf(item).evidence)));
+check('a judged card\'s Notes leave out what the parts already say (originals stay in Technical details)',
+  cardNotes(judged({ verdict: 'supported', confidence: 'low', notes: [KEPT_FULL, DROPPED,
+    NO_QUOTE_LOWERED, 'matched paper: year differs by more than one, or is unknown'] })).join('|')
+    === PLAIN_YEAR
+  && technicalLines({ notes: [KEPT_FULL, DROPPED] }).length === 2);
+check('"We read the abstract." is still added on a card that was not judged',
+  cardNotes({ verdict: 'could not verify', passages: FIVE, notes: [] })[0] === READ_ABSTRACT);
+
+// Layout: parts 2 and 4 always visible, part 3 unless "Not applicable", part 1 under details.
+const keysOf = (list) => list.map(([key]) => key).join('|');
+let lay = partsLayout(judged({ verdict: 'supported', confidence: 'high', ai_label: 'supported',
+  evidence_quote: 'TEST quote' }));
+check('layout: a SUPPORTED card shows meaning, evidence and what to do; "what we read" is in the details',
+  keysOf(lay.visible) === 'meaning|evidence|todo' && keysOf(lay.details) === 'read');
+lay = partsLayout(judged({ verdict: 'cannot tell', confidence: 'low', ai_label: 'cannot tell' }));
+check('layout: evidence "Not applicable" is not shown; meaning and what to do still are',
+  partsOf(judged({ verdict: 'cannot tell', confidence: 'low', ai_label: 'cannot tell' })).evidence
+    === EVIDENCE_NOT_APPLICABLE
+  && keysOf(lay.visible) === 'meaning|todo' && keysOf(lay.details) === 'read');
+check('layout: a card that was not judged has no parts in either place',
+  [{ verdict: 'could not verify' }, { status: 'error' }].every((item) => {
+    const l = partsLayout(item);
+    return l.visible.length === 0 && l.details.length === 0;
+  }));
+
+// "Cited as": the marker as written in the draft.
+check('Cited as: the bracket that holds the number (list, range), else the list number',
+  citedAs({ sentence: 'TEST claim [5, 6].', reference_text: '[6] TEST.' }) === '[5, 6]'
+  && citedAs({ sentence: 'TEST claim [3–7].', reference_text: '[6] TEST.' }) === '[3–7]'
+  && citedAs({ sentence: 'TEST claim [1].', reference_text: '[6] TEST.' }) === '[6]');
+check('Cited as: author-year in brackets or in the text; nothing made up when not found',
+  citedAs({ sentence: 'TEST agents remember (Park et al., 2023).', reference_text: 'Park, J. S. '
+    + '(2023). TEST.' }) === '(Park et al., 2023)'
+  && citedAs({ sentence: 'Park and colleagues (2023) built a TEST town.', reference_text: 'Park, '
+    + 'J. S. (2023). TEST.' }) === 'Park and colleagues (2023)'
+  && citedAs({ sentence: 'A TEST claim.', reference_text: 'Park, J. S. (2023). TEST.' }) === '');
+
+// D4-D7: one reason code, several cases: the card names the real one.
+const cnv = (code, notes, extra = {}) => couldNotVerifyNote({ verdict: 'could not verify',
+  unverified_reason: code, notes, ...extra });
+check('D4: no reference entry vs no title in the entry',
+  cnv('unreadable', ['no reference entry to look up']) === UNREADABLE_NO_ENTRY
+  && cnv('unreadable', ['could not find a title in the reference entry']) === UNVERIFIED_NOTES.unreadable);
+check('D5: "several papers fit" vs "sources disagree" (no longer the same words)',
+  cnv('ambiguous', ['sources disagree: the DOI points to one paper (openalex), the title search '
+    + 'finds another (crossref); none was taken']) === AMBIGUOUS_SOURCES_DISAGREE
+  && cnv('ambiguous', ['ambiguous: 2 different papers fit (openalex)']) === UNVERIFIED_NOTES.ambiguous
+  && !/several different papers/i.test(AMBIGUOUS_SOURCES_DISAGREE));
+check('D7: DOI, arXiv ID (other paper / author), near title: each its own words',
+  cnv('details_mismatch', ['the DOI in the entry points to a paper that does not match the '
+    + 'reference well (openalex, score 0.4)']) === MISMATCH_DOI
+  && cnv('details_mismatch', ["the arXiv ID in your reference belongs to a different paper "
+    + "(0000.00001 is 'TEST' in arxiv)"]) === MISMATCH_ARXIV_OTHER
+  && cnv('details_mismatch', ['the arXiv ID in your reference points to this paper, but the first '
+    + "author in your reference does not fit (0000.00001 is 'TEST' in arxiv); please check the "
+    + 'reference']) === MISMATCH_ARXIV_AUTHOR
+  && cnv('details_mismatch', ["found a paper with this title in openalex ('TEST', 2020), but the "
+    + 'year in the reference does not fit']) === MISMATCH_TITLE);
+check('D6: some sources busy, others answered: both are said, with their names',
+  cnv('rate_limited', ['matcher: semanticscholar: rate limit, gave up', "no paper in openalex, "
+    + "crossref matches well enough (best score 0.3, needed 0.8; searched for: 'TEST')"])
+    === SOME_SOURCES_BUSY('Semantic Scholar', 'OpenAlex, Crossref')
+  && cnv('rate_limited', []) === UNVERIFIED_NOTES.rate_limited);
+check('no card text says "settle"; "check" is no longer a noun in the notes',
+  ![MODEL_BUSY_NOTE, ...Object.values(UNVERIFIED_NOTES), ...HOW_TO_READ.map(([, , t]) => t)]
+    .some((text) => /settle|the check|support check|run the check/i.test(text)));
+
 // The visible line for an arXiv ID that no source knew (any verdict).
 check('a SUPPORTED card with the "arXiv ID not found in any source" note shows the visible line',
   idWarningLine({ verdict: 'supported', confidence: 'high', notes: [ID_NOTE] }) === ID_UNKNOWN_LINE
@@ -456,5 +597,10 @@ check('a card without that note shows no such line',
     + 'the reference (0000.00001, openalex)'] }) === ''
   && idWarningLine({ verdict: 'supported', notes: [] }) === ''
   && idWarningLine({ verdict: 'could not verify' }) === '');
+// The tab icon dot: one colour per job state, no dot when idle.
+check('favicon dot: idle none, queued/running green, done blue, failed red',
+  faviconDot('idle') === null && faviconDot('queued') === 'green'
+  && faviconDot('running') === 'green' && faviconDot('done') === 'blue'
+  && faviconDot('failed') === 'red' && faviconDot(undefined) === null);
 console.log(failed === 0 ? '\nALL PASSED' : `\n${failed} FAILED`);
 process.exit(failed === 0 ? 0 : 1);

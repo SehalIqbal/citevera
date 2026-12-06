@@ -1565,8 +1565,9 @@ and no PDF link, so the Retriever had no text and the Judge had to say "cannot t
 - **Backup:** backend/data/run_budget_backup.json (the file as it was, cap 1300).
 - **How to switch back:** copy the backup over run_budget.json, or set `limits.groq` back to
   1300. Note: the counts then go back to the backup's counts too if the backup is copied.
-- **Safety:** the cap still works: the app stops at 1900 Groq requests. The lookup budget
-  has 246 requests left (1754 of 2000); a draft with many new papers could use it up.
+- **Safety:** the cap still works: the app stops at 1900 Groq requests. (Updated 2026-12-07: the
+  old line "246 requests left (1754 of 2000)" is out of date; the lookup cap was raised to
+  3000 on 2026-12-06, see AI_LOG.md. The current counts are in backend/data/run_budget.json.)
 
 ## Fix batch 1 (2026-12-06)
 General rules only: no paper name, title, author or quote is in the code. Real run
@@ -1776,3 +1777,144 @@ as test text in the checks). C8 (housekeeping) and the Phase 4 regression on the
   "rate_limited" only because their lookups are not in the cache offline).
 - **Not verified offline:** the WebArena case (arXiv's own record is not in the cache),
   the three PDFs (not downloaded), and every Judge verdict (no saved Judge answers).
+
+## Judge reason for the card (2026-12-07, branch card-explain)
+- **What:** the Judge answer has a fourth field, `reason`: one or two plain sentences from
+  the AI saying which part of the claim the passages confirm and which part they do not
+  show. The prompt got one rule line ("reason: ...") and the JSON answer line got
+  `"reason": "..."`; nothing else in the prompt changed. `Verdict.reason` is required (no
+  default), because strict JSON-schema mode makes every field required.
+- **Cleaning:** strip, one line, at most 400 characters (judge.clean_reason, in
+  check_answer). Missing reason, or the plain-text fallback (also its JSON branch) =
+  "". No reason is ever made up in code.
+- **Rules unchanged:** the reason never changes the label, the quote check or the
+  confidence; check_answer only passes it through (checked with and without a reason
+  for every rule).
+- **ai_label:** the AI's own label, before our rules, is kept for every judged answer
+  (so the card can say "the AI first said contradicted" when our rules changed it, for
+  example contradicted without a real quote -> cannot tell). "" = no AI answer.
+- **judge_passages:** the exact passages the Judge saw for the FINAL answer. When the
+  Critic's second answer is used, reason, ai_label and judge_passages come from that
+  second answer; when the first answer is kept, they stay from round 1. Today
+  judge_passages equals `passages`; the new field keeps that explicit for the card.
+- **Report:** each item gains `reason`, `ai_label`, `judge_passages` (fields only added;
+  the API shape is unchanged). The frontend does not read them yet, so old saved
+  reports without them still show as before.
+- **Evaluation:** benchmark/evaluate.py saves reason, ai_label and judge_passages in each
+  record (all three places that fill a record from the Judge).
+- **Cache:** PROMPT_VERSION 1 -> 2, so no saved version-1 answer (no reason) is reused.
+- **Consequence:** every earlier Judge result was made with the old prompt. The Judge
+  must be re-run for every citation (app runs, Set B, Set B2, and the evaluation records
+  in data/cache/eval*, which still hold old answers), and the pilot (pilot/; 31 pairs per
+  pilot/GATE2_REPORT.md, not the 40 first aimed for) must be repeated before the
+  evaluation freeze, because the extra field may change the model's labels. Not yet
+  measured: no Groq call was made for this change.
+
+## Card explanation in four parts (2026-12-07, branch card-explain)
+- **What:** a judged card (supported / contradicted / cannot tell) explains itself in four
+  labelled parts: "What we read", "Does the meaning match? (the AI's view)", "Is the
+  evidence verified? (our check)" and "What to do". "What to do" is the visible line under
+  the sentence (it replaces the Why line and the old next-step sentence on judged cards);
+  the other three are under Show details, with a closed "Passages we gave the AI" list
+  (judge_passages; older reports: passages). Cards that were not judged keep their Why line.
+- **Rule:** parts 1, 3 and 4 state only facts from the report (notes and fields, with the
+  real numbers). Part 2 is the only part about meaning, and it shows the AI's own reason
+  as its words. No stamp rule changed (stampOf is untouched).
+- **Numbers:** "N pieces in all" = abstract + full-text pieces from the Retriever's note
+  "kept the K best of A abstract and F full-text passages" (before repeats are removed).
+  F = 300 is the Retriever's cap, so the card then says "the first 300 pieces of the full
+  text". Without that note (nothing left out) the abstract count is the number shown.
+- **Choices beyond the request (for accuracy):**
+  - "The AI said it was not sure" is shown only when the AI itself gave low confidence.
+    When our rules lowered it (dropped or missing quote, changed answer) part 3 or the
+    "first answered" line says why; after the plain-text fallback the card says the
+    answer was read from plain text.
+  - No text at all: part 2 says the AI was not asked (it was not).
+  - Full text read but no abstract, a second look used or not, and a sentence with several
+    citations each have their own sentence in part 1.
+  - SUPPORTED without a quote (medium/high) and RETRACTED have their own "What to do".
+- **D1-D9 (vague texts found earlier):** D1/D2/D3 are replaced by the four parts on judged
+  cards and new reporter texts; D4 (no entry vs no title), D5 (several papers vs sources
+  disagree), D6 (some sources busy while others answered; ERROR vs COULD NOT VERIFY
+  wording), D7 (DOI, arXiv ID other paper, arXiv ID author, near title) get their own
+  card notes from the Matcher's notes; D8 splits "too little text" from "could not be
+  read"; D9 gives the per-run limit its own Why line ("Not checked: over the limit ...").
+- **Words:** no "settle"; "check" is no longer a noun in card text, except the requested
+  part title "(our check)" and "our quote check" on the How-to-read line.
+- **How to read:** one plain line per stamp, ERROR added.
+- **Not verified:** the page was not looked at in a browser (lint, build and
+  check_display.mjs only). "Cited as" for author-year references uses the first surname
+  of the entry; a marker it cannot find is not shown.
+
+## Request caps, Groq keys and two small fixes (2026-12-07, branch card-explain)
+- **The Groq cap is our own safety limit.** `limits.groq` in backend/data/run_budget.json
+  (Git-ignored; code default in budget.py) counts every Groq request of the whole project,
+  over all keys. It is NOT tied to the number of keys and is not a Groq limit.
+- **Why it exists:** protection against a bug or loop that keeps calling Groq and burns a
+  day's tokens (or a whole account) before anyone notices. The app stops cleanly instead.
+- **Groq's own limits (user-reported, not verified by Claude Code):** the 3 keys belong to 3
+  separate Groq accounts; each account allows 200K tokens a day on openai/gpt-oss-120b
+  (from the Groq Limits page). The user's own usage chart showed about 52K tokens a day.
+  Groq can change these limits.
+- **Before the final evaluation:** set the cap for that run with budget.reset_run(name,
+  new_groq, new_external), which sets the limit to the current count + the run's need + a
+  margin (the margin is part of new_groq). Do not raise it by hand without a note here.
+- **README:** the line about GROQ_API_KEY_2/_3 now says the app uses all keys when 2 or more
+  are set (CITECHECK_SINGLE_KEY=1 switches back to one key), as the code has done since
+  2026-12-05.
+- **tau quote check (commit a23341e):** judge.plain() drops "$" around a short LaTeX math
+  piece and a space before a word hyphen, so "$τ$-bench", "τ -bench" and "τ-bench" compare the
+  same; a real quote is no longer dropped for it.
+- **Saved runs (commit 720d06b):** each finished app run is saved as
+  backend/data/runs/<job_id>.json (draft text, start_from and the report the API returns);
+  the folder is Git-ignored. A failed save is only logged.
+
+## "Our model" wording, How-to-read intro, card layout (2026-12-07, branch card-explain)
+- **Wording:** user-facing texts say "our model" (first use on a card) and "the model"
+  after it, instead of "the AI", so no one reads it as the AI tool they used to write the
+  draft. This replaces the "the AI" texts in the two entries above (part 2 is now "Does the
+  meaning match? (our model's reading)"; the budget line says "model requests"). Changed in
+  verdicts.js, plainNotes.js, ResultCard.jsx and the reporter's Why texts. The "AI model"
+  tags in the pipeline panel stay as they are.
+- **How-to-read box:** a first line says what "our model" is: the AI language model that
+  Citevera uses to read the paper, unrelated to any AI tool used to write the draft.
+- **Layout of a judged card:** part 2 (the meaning, with the model's reason) and part 4 (what
+  to do) are always visible; part 3 (evidence) is visible unless it is "Not applicable".
+  Part 1, "Passages we gave the model" and the paper details stay under Show details. The
+  rule is one function, partsLayout in verdicts.js, tested in check_display.mjs.
+- **Not changed:** judge.py, its prompt, stampOf and every stamp rule.
+
+## Tab icon and status dot (2026-12-07, branch card-explain)
+- **Icon:** the team picture (citevera.jfif at the repo root, a JPEG, 1024x1024, not
+  committed) was resized with Windows' built-in System.Drawing (no new library) to
+  frontend/public/favicon-32.png (32x32) and apple-touch-icon.png (180x180); index.html uses
+  them. The old favicon.svg stays in public/ but is no longer linked.
+- **Status dot:** favicon.js draws the icon on a canvas with a dot in the bottom-right
+  corner (about 35% of the icon, thin white ring): amber = queued or running, blue = done,
+  red = failed, none = idle (faviconDot, checked offline). CheckPage reads its existing
+  `phase` state; no new polling. The blue dot goes when the tab gets focus after the run,
+  or when a new run starts (then it is amber). If the image or canvas fails, the plain icon
+  stays and nothing is thrown.
+- **Not looked at in a browser yet.**
+
+## Transparent tab icon, green running dot (2026-12-07, branch card-explain)
+- Commit 93142dc (new TODO.supported text) was reverted (46cef64), as asked.
+- **Icons** are made from the logo (citevera.jfif at the root, 1024x1024 JPEG, not
+  committed) with Pillow in a scratch virtual environment outside the repo (Pillow is NOT a
+  project dependency). The cream background (246, 245, 240, the median of the four
+  corners) is flood-filled from the border with a tolerance of 30 per channel and made
+  transparent (75.1% of the pixels); pixels inside the dark outline are never reached, so
+  the white pages stay opaque (86,149 light pixels kept). The edge is eroded 1 px (removes
+  the light fringe) and blurred 1 px (soft edge, in the outline colour). Cropped to the
+  artwork, 3% padding, square: the artwork fills 94% of the icon width (was 60%). PNGs:
+  favicon-32/48/64/192.png and apple-touch-icon.png (180) in frontend/public/.
+- **Status dot:** green (#22c55e) = queued or running (was amber), blue = done, red =
+  failed; about 38% of the icon with a white ring of about 6%. It is drawn on a 64 px
+  canvas from favicon-64.png and set on every rel="icon" link (index.html has 32 and 48).
+- **Not looked at in a browser yet.** The preview (citevera_preview.png, root, excluded in
+  .git/info/exclude) was checked as an image only.
+- **Bigger tab icon (same day):** the tab icons (favicon-32/48/64.png) now have no padding
+  and the book is stretched 20% taller, so the full logo fills 100% of the width and 93% of
+  the height (was 94% and about 73%). The proportions change a little; the 180/192 icons
+  keep the normal logo. A badge-only version was tried and dropped (the user wants the
+  full logo).
