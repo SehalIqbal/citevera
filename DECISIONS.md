@@ -1913,3 +1913,8 @@ as test text in the checks). C8 (housekeeping) and the Phase 4 regression on the
   canvas from favicon-64.png and set on every rel="icon" link (index.html has 32 and 48).
 - **Not looked at in a browser yet.** The preview (citevera_preview.png, root, excluded in
   .git/info/exclude) was checked as an image only.
+- **Bigger tab icon (same day):** the tab icons (favicon-32/48/64.png) now have no padding
+  and the book is stretched 20% taller, so the full logo fills 100% of the width and 93% of
+  the height (was 94% and about 73%). The proportions change a little; the 180/192 icons
+  keep the normal logo. A badge-only version was tried and dropped (the user wants the
+  full logo).
