@@ -22,6 +22,7 @@ import {
   PLAIN_YEAR, plainNote, plainNotes, showConfidence, technicalLines, PLAIN_ID_UNKNOWN,
   READ_ABSTRACT, cardNotes, ID_UNKNOWN_LINE, idWarningLine, citedAs, judgePassages,
 } from '../src/components/citecheck/plainNotes.js';
+import { faviconDot } from '../src/components/citecheck/favicon.js';
 
 let failed = 0;
 function check(name, ok) {
@@ -596,5 +597,10 @@ check('a card without that note shows no such line',
     + 'the reference (0000.00001, openalex)'] }) === ''
   && idWarningLine({ verdict: 'supported', notes: [] }) === ''
   && idWarningLine({ verdict: 'could not verify' }) === '');
+// The tab icon dot: one colour per job state, no dot when idle.
+check('favicon dot: idle none, queued/running amber, done blue, failed red',
+  faviconDot('idle') === null && faviconDot('queued') === 'amber'
+  && faviconDot('running') === 'amber' && faviconDot('done') === 'blue'
+  && faviconDot('failed') === 'red' && faviconDot(undefined) === null);
 console.log(failed === 0 ? '\nALL PASSED' : `\n${failed} FAILED`);
 process.exit(failed === 0 ? 0 : 1);

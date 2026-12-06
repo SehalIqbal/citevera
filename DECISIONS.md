@@ -1883,3 +1883,16 @@ as test text in the checks). C8 (housekeeping) and the Phase 4 regression on the
   Part 1, "Passages we gave the model" and the paper details stay under Show details. The
   rule is one function, partsLayout in verdicts.js, tested in check_display.mjs.
 - **Not changed:** judge.py, its prompt, stampOf and every stamp rule.
+
+## Tab icon and status dot (2026-12-07, branch card-explain)
+- **Icon:** the team picture (citevera.jfif at the repo root, a JPEG, 1024x1024, not
+  committed) was resized with Windows' built-in System.Drawing (no new library) to
+  frontend/public/favicon-32.png (32x32) and apple-touch-icon.png (180x180); index.html uses
+  them. The old favicon.svg stays in public/ but is no longer linked.
+- **Status dot:** favicon.js draws the icon on a canvas with a dot in the bottom-right
+  corner (about 35% of the icon, thin white ring): amber = queued or running, blue = done,
+  red = failed, none = idle (faviconDot, checked offline). CheckPage reads its existing
+  `phase` state; no new polling. The blue dot goes when the tab gets focus after the run,
+  or when a new run starts (then it is amber). If the image or canvas fails, the plain icon
+  stays and nothing is thrown.
+- **Not looked at in a browser yet.**
