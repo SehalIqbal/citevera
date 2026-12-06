@@ -164,4 +164,3 @@ in `DECISIONS.md`.
 | `benchmark/` | benchmark builder, loader, evaluation, labelling guide, small data files |
 | `pilot/` | the Gate 2 accuracy pilot and its report |
 | `DECISIONS.md`, `RUN_REPORT*.md`, `AI_LOG.md` | decisions, run reports and the AI-use log |
-| `backend/agents/`, `backend/pipeline/`, `backend/api/`, `backend/main.py`, older frontend pages, `benchmark.json` | earlier starter code that is not part of the citation checker (kept for now) |
