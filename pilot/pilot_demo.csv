@@ -1,5 +1,0 @@
-TEST ONLY - invented, never use for results
-sentence,abstract,label
-"Regular watering helps tomato plants produce more fruit.","We grew tomato plants under two watering schedules for ten weeks. Plants watered every day produced more fruit than plants watered once a week.",supported
-"Regular watering helps tomato plants produce more fruit.","We built a small robot that sorts coloured balls into boxes. The robot reached high accuracy after a short training period.",swapped
-"Brick walls keep a house warmer than thin wooden walls.","We measured indoor temperature in two sets of model houses. Houses with brick walls stayed warmer overnight than houses with thin wooden walls.",supported

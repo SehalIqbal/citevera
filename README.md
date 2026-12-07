@@ -73,7 +73,7 @@ npm install
 | Variable | Needed? | What it is |
 |---|---|---|
 | `GROQ_API_KEY` | yes | your Groq API key |
-| `GROQ_API_KEY_2`, `GROQ_API_KEY_3` | no | extra Groq keys. When 2 or more keys are set, the app and the evaluation use all of them in turn; the environment variable `CITECHECK_SINGLE_KEY=1` switches back to `GROQ_API_KEY` only |
+| `GROQ_API_KEY_2`, `GROQ_API_KEY_3` | no | extra Groq keys. When 2 or more keys are set, the app uses all of them in turn; the environment variable `CITECHECK_SINGLE_KEY=1` switches back to `GROQ_API_KEY` only |
 | `GROQ_MODEL` | yes | the Groq model name (there is no default on purpose) |
 | `OPENALEX_API_KEY` | no | an OpenAlex key, sent in a request header |
 | `CROSSREF_MAILTO` | no | a contact email for Crossref's "polite pool" (the old name `CITECHECK_CONTACT_EMAIL` still works) |
@@ -126,18 +126,6 @@ node scripts\check_display.mjs         # the words and stamps on the result card
 Each check script can also be run alone, for example `python -m citecheck.check_finder`.
 Some have a `live` mode that makes a few real requests (see the top of each file).
 
-## Benchmark and evaluation
-
-The benchmark is in `benchmark/`: how to label it is in `benchmark/LABELLING_GUIDE.md`,
-and what a full evaluation run needs is in `EVALUATION_PLAN.md`. Main commands, from the
-project root:
-
-```powershell
-backend\venv\Scripts\python.exe benchmark\load.py                     # validate and count
-backend\venv\Scripts\python.exe benchmark\evaluate.py --set a --limit 3 --max-calls 25
-backend\venv\Scripts\python.exe benchmark\evaluate.py --set c
-```
-
 ## Limits (please read)
 
 - Results are flags for a human. "Needs a look" is common when only the abstract
@@ -149,8 +137,7 @@ backend\venv\Scripts\python.exe benchmark\evaluate.py --set c
 - The quote check skips quote parts shorter than 15 characters. A book that no index
   finds is "Skipped", so a made-up book is not flagged. Table text glued to a real
   sentence is skipped as a whole.
-- All numbers so far come from small samples, and their labels were not checked by
-  a human (the pilot labels were proposed by an AI assistant; Set A labels are automatic).
+- No accuracy figures are given here.
 - English drafts only; numbered and author-year styles only. Free-tier rate limits
   can stop a step; the report then shows a warning.
 
@@ -170,6 +157,4 @@ in `DECISIONS.md`.
 | `backend/tests/` | the pytest suite |
 | `backend/run_all_checks.py` | all offline checks in one command |
 | `frontend/src/pages/CheckPage.jsx`, `frontend/src/components/citecheck/`, `frontend/src/services/citecheck.js` | the "Check citations" page |
-| `benchmark/` | benchmark builder, loader, evaluation, labelling guide, small data files |
-| `pilot/` | the Gate 2 accuracy pilot and its report |
-| `DECISIONS.md`, `RUN_REPORT*.md`, `AI_LOG.md` | decisions, run reports and the AI-use log |
+| `DECISIONS.md`, `AI_LOG.md` | decisions and the AI-use log |

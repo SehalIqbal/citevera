@@ -1,7 +1,0 @@
-R1 rule (a): Retriever passages before (commit f5fc3cd) and after, cached answers only
-cached answers with a matched paper: 901
-distinct Retriever inputs run: 561
-inputs where the new DOI lookup runs (no abstract, no OpenAlex ID, a DOI): 0
-requests blocked (not in the cache; the same in both runs): 12
-answers with different passages or extra passages: 0
-RESULT: PASS (0 differences)

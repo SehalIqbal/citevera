@@ -2,12 +2,9 @@
 Check the Judge.
 Run from backend/:
   python -m citecheck.check_judge              offline checks with a FAKE model
-  python -m citecheck.check_judge regression   also ONE live run on the 31 scored
-                                               pilot rows (at most 100 Groq calls)
 The offline checks use a separate, temporary budget file, so they never
 count against the real run budget.
 """
-import csv
 import logging
 import sys
 import tempfile
@@ -16,12 +13,8 @@ from pathlib import Path
 import groq
 import httpx
 
-from citecheck import budget, finder, judge, retriever
+from citecheck import budget, finder, judge
 from citecheck.record import NOT_CHECKED, CitationRecord
-
-PILOT = Path(__file__).resolve().parents[2] / "pilot"
-REGRESSION_FILE = PILOT / "judge_regression_results.csv"
-MAX_REGRESSION_CALLS = 100
 
 PASSAGES = ["We present TEST-Net, a model that classifies images of cats.",
             "TEST-Net reaches 90% accuracy on the TEST benchmark."]
@@ -562,72 +555,9 @@ def run_checks() -> int:
     return failed
 
 
-REGRESSION_2_FILE = PILOT / "judge_regression_2_results.csv"   # after the run-2 upgrades
-MAX_REGRESSION_2_CALLS = 40
-
-
-def old_passages(row: dict) -> list[str]:
-    """Run 1: the old keyword-only choice of 4 passages."""
-    return retriever.pick_passages(retriever.cut_passages(row["abstract"]), row["sentence"])
-
-
-def new_passages(row: dict) -> list[str]:
-    """Run 2: the hybrid ranking (the pilot rows have an abstract only)."""
-    chosen, _, _ = retriever.choose_passages(row["sentence"],
-                                             retriever.cut_passages(row["abstract"]), [])
-    return chosen
-
-
-def regression(results_file=REGRESSION_FILE, passages_for=old_passages,
-               max_calls=MAX_REGRESSION_CALLS) -> None:
-    """The real Judge on the 31 pilot rows that were scored in Gate 2.
-    Each results file is written only once; later runs only score it."""
-    sys.path.insert(0, str(PILOT))
-    from pilot import score_results   # the same scoring rules as the pilot
-    if results_file.exists():
-        print(f"regression NOT RUN: {results_file.name} already exists (run only once)")
-        score_results(results_file, is_demo=False)
-        return
-    if "groq" in budget.summary()["stopped"]:
-        print("regression NOT RUN (rate limited)")
-        return
-    with open(PILOT / "pilot_data.csv", encoding="utf-8", newline="") as f:
-        data = list(csv.DictReader(f))
-    with open(PILOT / "pilot_results.csv", encoding="utf-8", newline="") as f:
-        scored = [int(row["row"]) for row in csv.DictReader(f)]
-    start = budget.summary()["groq"]
-    columns = ["row", "sentence", "expected", "model_label", "quote", "confidence", "method"]
-    with open(results_file, "w", encoding="utf-8", newline="") as out:
-        writer = csv.DictWriter(out, fieldnames=columns)
-        writer.writeheader()
-        for number in scored:
-            if budget.summary()["groq"] - start + 2 > max_calls:
-                print(f"STOPPING before row {number}: the {max_calls}-call limit")
-                break
-            row = data[number - 1]
-            result = judge.decide(row["sentence"], passages_for(row))
-            # Anything that is not a real verdict counts as "error" (never correct).
-            label = result["label"] if not result["problem"] else "error"
-            writer.writerow({"row": number, "sentence": row["sentence"],
-                             "expected": row["label"], "model_label": label,
-                             "quote": result.get("quote", ""),
-                             "confidence": result.get("confidence", ""),
-                             "method": result["method"]})
-            out.flush()
-            print(f"row {number}: expected={row['label']} judge={label} ({result['method']})"
-                  + (f" notes={result['notes']}" if result["notes"] else ""), flush=True)
-    print(f"\nGroq calls in this regression: {budget.summary()['groq'] - start}\n")
-    score_results(results_file, is_demo=False)
-
-
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     failed = run_checks()
-    action = sys.argv[1] if len(sys.argv) > 1 else ""
-    if action == "regression" and not failed:
-        regression()
-    if action == "regression2" and not failed:   # after the run-2 upgrades
-        regression(REGRESSION_2_FILE, new_passages, MAX_REGRESSION_2_CALLS)
     return 1 if failed else 0
 
 

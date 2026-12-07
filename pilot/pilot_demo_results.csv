@@ -1,6 +1,0 @@
-row,sentence,expected,model_label,quote,method
-1,Regular watering helps tomato plants produce more fruit.,supported,supported,Plants watered every day produced more fruit than plants watered once a week.,structured
-2,Regular watering helps tomato plants produce more fruit.,swapped,cannot tell,"cannot tell
-
-Quote:",fallback
-3,Brick walls keep a house warmer than thin wooden walls.,supported,supported,Houses with brick walls stayed warmer overnight than houses with thin wooden walls.,structured

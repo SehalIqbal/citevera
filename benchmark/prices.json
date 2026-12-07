@@ -1,6 +1,0 @@
-{
-  "_note": "Fill in the model's official prices yourself (USD per 1 million tokens). Leave null to print tokens only ('price not set'). No price is assumed by the code.",
-  "model": "",
-  "input_usd_per_million_tokens": null,
-  "output_usd_per_million_tokens": null
-}
