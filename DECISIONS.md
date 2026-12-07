@@ -1966,3 +1966,12 @@ as test text in the checks). C8 (housekeeping) and the Phase 4 regression on the
 - **Several citations in one sentence:** the visible top line also names the matched paper
   shortly ("Paper: Watson et al. (2015)").
 - Not looked at in a browser.
+
+## Final evaluation plan and scoring script (2026-12-07, main)
+- Evaluated version: tag eval-final = 26d1c0a. The headline is Set B2, full system, reported
+  even if it does not beat the never-flag baseline.
+- Skipped: Set A, the noise repeat on Set B, and hand-labelling (all labels are AI labels).
+- Old saved answers are renamed (not deleted) and old result files are copied to
+  benchmark/results/earlier_version/.
+- New benchmark/final_scores.py only reads saved files and writes
+  benchmark/results/final_summary.md. It marks any file written before eval-final as OLD.
