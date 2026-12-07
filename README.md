@@ -41,6 +41,15 @@ Each citation gets one stamp on its result card (the same words as in the app):
 
 The citations run in parallel branches (at most 3 at the same time).
 
+## Data sources
+
+Papers are looked up in OpenAlex, Crossref and arXiv. Retraction data comes from Crossref
+(which includes Retraction Watch). When a paper with a DOI has no abstract and no open full
+text from these, its abstract is asked from **Europe PMC** (EMBL-EBI), and the card says so.
+
+Abstracts from Europe PMC: courtesy of [Europe PMC](https://europepmc.org). The publishers
+or authors may hold copyright in them.
+
 ## Setup on Windows
 
 Tested with Python 3.12.10 and Node.js 24.15.0.

@@ -8,11 +8,12 @@ Run from backend/:
 import json
 import logging
 import sys
+import tempfile
 from pathlib import Path
 
 import requests
 
-from citecheck import budget, finder, matcher, openalex, retriever, webcache
+from citecheck import budget, fakes, finder, matcher, openalex, retriever, sources, webcache
 from citecheck.rate_limit import RateLimitGiveUp
 from citecheck.record import CitationRecord, MatchedPaper
 
@@ -406,6 +407,120 @@ def check_error_notes_have_status() -> None:
         webcache.get_pdf = old
 
 
+# ---- the last-resort abstract from Europe PMC (FAKE lookups and answers only) ----
+
+FAKE_ABSTRACT = "Self-attention can replace recurrence. This is a TEST abstract."
+
+
+def no_text_record(**paper_fields) -> CitationRecord:
+    """A matched paper with a DOI, an OpenAlex ID and no text (the usual case)."""
+    fields = {"openalex_id": "https://openalex.org/W1", "source": "openalex", **paper_fields}
+    return crossref_like_record(**fields)
+
+
+def retrieve_with_backup(record, get_backup, full=()):
+    return retriever.retrieve(record, get_work=lambda _: {"id": "W1"},
+                              get_full_text=lambda p: (list(full), ""),
+                              embedder=flat_embedder, get_backup=get_backup)
+
+
+def europepmc_answer(doi: str, abstract: str | None) -> dict:
+    hit = {"doi": doi}
+    if abstract is not None:
+        hit["abstractText"] = abstract
+    return {"resultList": {"result": [hit]}}
+
+
+def with_fake_answer(answer, action):
+    """Run action() while webcache.get_json gives this FAKE answer."""
+    real = webcache.get_json
+    webcache.get_json = lambda *args, **kwargs: answer
+    try:
+        return action()
+    finally:
+        webcache.get_json = real
+
+
+def real_lookup_with(answer):
+    """The real europepmc_abstract on a FAKE answer."""
+    return lambda doi: with_fake_answer(answer, lambda: REAL_EUROPEPMC(doi))
+
+
+def check_backup_doi_match() -> None:
+    # The DOI differs only in capital letters; tags are removed.
+    answer = europepmc_answer("10.9999/test.1", f"<h4>Abstract</h4> {FAKE_ABSTRACT}")
+    item = retrieve_with_backup(no_text_record(), real_lookup_with(answer))
+    assert item.passages and "Self-attention" in item.passages[0], item.passages
+    assert "<h4>" not in " ".join(item.passages)
+    assert retriever.BACKUP_NOTE in item.notes
+    assert retriever.NO_ABSTRACT_NOTE not in item.notes
+
+
+def check_backup_doi_mismatch() -> None:
+    answer = europepmc_answer("10.9999/another.paper", FAKE_ABSTRACT)
+    item = retrieve_with_backup(no_text_record(), real_lookup_with(answer))
+    assert item.passages == [] and retriever.BACKUP_NOTE not in item.notes, item.notes
+    assert item.notes[-1] == retriever.NO_ABSTRACT_NOTE
+
+
+def check_backup_no_abstract() -> None:
+    for answer in (europepmc_answer("10.9999/test.1", None), {"resultList": {"result": []}}, None):
+        item = retrieve_with_backup(no_text_record(), real_lookup_with(answer))
+        assert item.passages == [] and item.status == "matched"
+        assert item.notes == [retriever.NO_ABSTRACT_NOTE], item.notes
+
+
+def check_backup_errors() -> None:
+    def raising(error):
+        def lookup(_):
+            raise error
+        return lookup
+    for error in (requests.ConnectionError("TEST"), RateLimitGiveUp("TEST"), ValueError("TEST"),
+                  budget.BudgetUsedUp("TEST"), budget.ServiceStopped("TEST")):
+        item = retrieve_with_backup(no_text_record(), raising(error))
+        assert item.passages == [] and item.status == "matched", item.notes
+        assert item.notes == [f"{retriever.BACKUP_FAILED_NOTE} ({type(error).__name__})",
+                              retriever.NO_ABSTRACT_NOTE], item.notes
+
+
+def check_backup_not_for_papers_with_text() -> None:
+    cases = [(no_text_record(abstract="A TEST abstract of its own."), []),
+             (no_text_record(), ["A TEST full-text passage."]),
+             (no_text_record(doi=None), [])]
+    for record, full in cases:
+        item = retrieve_with_backup(record, must_not_be_called, full)
+        assert retriever.BACKUP_NOTE not in item.notes
+        assert not any(n.startswith(retriever.BACKUP_FAILED_NOTE) for n in item.notes)
+
+
+def check_backup_request_counted_and_paced() -> None:
+    """The real path with a FAKE requests.get and a temporary budget and cache."""
+    class Reply:
+        status_code = 200
+
+        def json(self):
+            return europepmc_answer("10.9999/test.1", FAKE_ABSTRACT)
+    old = (budget.BUDGET_FILE, webcache.CACHE_ROOT, webcache.requests.get)
+    with tempfile.TemporaryDirectory() as folder:
+        budget.BUDGET_FILE = Path(folder) / "budget.json"
+        webcache.CACHE_ROOT = Path(folder)
+        webcache.requests.get = lambda *args, **kwargs: Reply()
+        try:
+            assert REAL_EUROPEPMC("10.9999/TEST.1") == FAKE_ABSTRACT
+            assert REAL_EUROPEPMC("10.9999/TEST.1") == FAKE_ABSTRACT   # from the cache
+            assert budget.summary()["by_service"] == {"europepmc": 1}
+        finally:
+            budget.BUDGET_FILE, webcache.CACHE_ROOT, webcache.requests.get = old
+    assert webcache.PAUSES["europepmc"] >= 1.0
+
+
+def check_backup_off_in_fake_mode() -> None:
+    assert fakes.services()["retrieve"] is not retriever.retrieve
+
+
+REAL_EUROPEPMC = sources.europepmc_abstract
+
+
 CHECKS = [
     ("abstract is rebuilt from the inverted index", check_abstract_rebuilt),
     ("passages are short and lose nothing", check_cut_passages),
@@ -431,10 +546,20 @@ CHECKS = [
     ("R1: a Crossref-like paper gets passages through OpenAlex by DOI", check_doi_lookup_fills_passages),
     ("R1: no lookup when there is an abstract, an OpenAlex ID or no DOI", check_doi_lookup_only_when_needed),
     ("R1: a failed lookup gives the new note and no crash", check_doi_lookup_failure_note),
+    ("backup: same DOI -> the abstract is used, with a note", check_backup_doi_match),
+    ("backup: another DOI in the answer is not used", check_backup_doi_mismatch),
+    ("backup: no abstract at Europe PMC -> as before", check_backup_no_abstract),
+    ("backup: a service error or a used-up budget only means no text", check_backup_errors),
+    ("backup: never asked for a paper with text or without a DOI",
+     check_backup_not_for_papers_with_text),
+    ("backup: counted as europepmc, cached, 1 s apart", check_backup_request_counted_and_paced),
+    ("backup: fake mode does not use the real Retriever", check_backup_off_in_fake_mode),
 ]
 
 
 def run_checks() -> int:
+    # These checks never call the real Europe PMC: papers without text would.
+    sources.europepmc_abstract = lambda doi: ""
     log = logging.getLogger("citecheck")
     old = log.level
     log.setLevel("CRITICAL")

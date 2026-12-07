@@ -195,8 +195,10 @@ export function whatWeRead(item) {
     // Abstract only. Without a "kept the ..." note every abstract piece was shown.
     const abstract = counts ? counts.abstract : shown;
     leftOut = Boolean(counts) && counts.kept < counts.abstract;
-    text = `We could only read the abstract (${pieces(abstract)}). The full text was not `
-      + `available: ${why || 'no reason was recorded'}.`;
+    const start = has('abstract from europe pmc')   // the Retriever's last resort
+      ? 'We read the abstract (from Europe PMC).'
+      : `We could only read the abstract (${pieces(abstract)}).`;
+    text = `${start} The full text was not available: ${why || 'no reason was recorded'}.`;
   }
   if (second && second.used) {
     const first = counts ? `the ${pieces(counts.kept)}` : 'the pieces';

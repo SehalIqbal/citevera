@@ -117,6 +117,24 @@ def crossref_title(title: str) -> list[dict]:
     return [from_crossref(item) for item in ((answer or {}).get("message") or {}).get("items", [])]
 
 
+# Europe PMC is NOT a Matcher source. The Retriever asks it only as a last resort,
+# for an abstract (retriever.fill_passages).
+EUROPEPMC = "https://www.ebi.ac.uk/europepmc/webservices/rest/search"
+
+
+def europepmc_abstract(doi: str) -> str:
+    """The abstract Europe PMC has for this DOI, or "". An answer is accepted only
+    if its own DOI is the one we asked for (capital letters do not matter)."""
+    wanted = clean_doi(doi)
+    answer = webcache.get_json("europepmc", EUROPEPMC,
+                               {"query": f'DOI:"{wanted}"', "format": "json",
+                                "resultType": "core"})
+    for hit in ((answer or {}).get("resultList") or {}).get("result") or []:
+        if clean_doi(hit.get("doi")) == wanted:
+            return strip_tags(hit.get("abstractText"))
+    return ""
+
+
 def crossref_doi(doi: str) -> dict | None:
     answer = webcache.get_json("crossref", f"{CROSSREF}/{quote(doi, safe='/')}",
                                extra=crossref_extra())

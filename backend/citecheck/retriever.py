@@ -404,25 +404,44 @@ def fill_from_doi(paper, get_by_doi) -> bool:
     return bool(paper.abstract or paper.arxiv_id or paper.pdf_url)
 
 
+# The notes of the last-resort lookup. The card reads them (plainNotes.js).
+BACKUP_NOTE = "abstract from Europe PMC (no abstract or full text from the other sources)"
+BACKUP_FAILED_NOTE = "backup abstract not fetched from Europe PMC"
+
+
+def backup_abstract(record: CitationRecord, get_backup) -> str:
+    """Last resort: ask Europe PMC for the abstract of a paper that has a DOI and
+    no text at all. Never raises: a failed lookup only means no text."""
+    try:
+        return get_backup(record.matched_paper.doi) or ""
+    except (budget.BudgetUsedUp, budget.ServiceStopped, RateLimitGiveUp,
+            requests.RequestException, webcache.HttpStatusError, ValueError, KeyError) as error:
+        record.notes.append(f"{BACKUP_FAILED_NOTE} ({webcache.short_error(error)})")
+        return ""
+
+
 def retrieve(record: CitationRecord, get_work=None, get_full_text=None,
-             embedder=None, mode: str = "hybrid", get_by_doi=None) -> CitationRecord:
+             embedder=None, mode: str = "hybrid", get_by_doi=None,
+             get_backup=None) -> CitationRecord:
     """Fill record.passages (and extra_passages) from the abstract and the open
-    full text. The four functions can be fakes in tests (no network).
+    full text. The five functions can be fakes in tests (no network).
     Timing log only: the seconds of each sub-step are kept for timing_line()."""
     _timing.parts = {}
     try:
-        return fill_passages(record, get_work, get_full_text, embedder, mode, get_by_doi)
+        return fill_passages(record, get_work, get_full_text, embedder, mode, get_by_doi,
+                             get_backup)
     finally:
         _timing.line = timing_text(_timing.parts)
         _timing.parts = None
 
 
 def fill_passages(record: CitationRecord, get_work, get_full_text, embedder,
-                  mode: str, get_by_doi) -> CitationRecord:
+                  mode: str, get_by_doi, get_backup) -> CitationRecord:
     """The work of retrieve() (see there)."""
     get_work = get_work or openalex.work_by_id
     get_full_text = get_full_text or full_text_passages
     get_by_doi = get_by_doi or sources.openalex_doi
+    get_backup = get_backup or sources.europepmc_abstract
     paper = record.matched_paper
     if paper is None:
         record.notes.append("retriever skipped: no matched paper")
@@ -461,6 +480,13 @@ def fill_passages(record: CitationRecord, get_work, get_full_text, embedder,
     started = time.monotonic()
     abstract_parts = cut_passages(abstract) if abstract else []
     add_time("cut", time.monotonic() - started)   # timing log only
+    # Last resort, ONLY when there is nothing at all to read: a paper with any
+    # abstract or full-text passage never gets here.
+    if not abstract_parts and not full_parts and paper.doi:
+        abstract = backup_abstract(record, get_backup)
+        if abstract:
+            abstract_parts = cut_passages(abstract)
+            record.notes.append(BACKUP_NOTE)
     add_time("passages", len(abstract_parts) + len(full_parts))
     if not abstract_parts and not full_parts:
         if doi_lookup and not text_found:

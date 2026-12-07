@@ -38,6 +38,9 @@ export const PLAIN_SOURCES_DISAGREE = 'Two sources pointed to different papers, 
 export const PLAIN_NO_TEXT = 'We could not get any text of this paper (no abstract or open '
   + 'full text), so our model had nothing to read.';
 export const PLAIN_NO_ENTRY = 'We could not find this source in your reference list.';
+export const PLAIN_EUROPEPMC = 'We read the abstract (from Europe PMC).';
+export const PLAIN_EUROPEPMC_FAILED = 'The backup source for abstracts (Europe PMC) could not '
+  + 'be asked.';
 export const PLAIN_ID_UNKNOWN = 'The arXiv ID in your reference was not found in any source. '
   + 'We matched the paper by its title only, so please check the reference.';
 export const PLAIN_RETRACTION_BUSY = 'The retraction database was busy or could not be reached, '
@@ -99,6 +102,8 @@ export function plainNote(note) {
   if (low.startsWith('no passages of the cited paper')
     || low.startsWith('no evidence text available')) return PLAIN_NO_TEXT;
   if (low.startsWith('no reference entry')) return PLAIN_NO_ENTRY;
+  if (low.startsWith('abstract from europe pmc')) return PLAIN_EUROPEPMC;
+  if (low.startsWith('backup abstract not fetched from europe pmc')) return PLAIN_EUROPEPMC_FAILED;
   if (low.startsWith('the arxiv id in your reference was not found in any source')) {
     return PLAIN_ID_UNKNOWN;
   }
@@ -290,7 +295,7 @@ const JUDGED = ['supported', 'contradicted', 'cannot tell'];
 const IN_THE_PARTS = new Set([
   "We read the abstract and the paper's text.", "We read the paper's text.", READ_ABSTRACT,
   PLAIN_QUOTE_DROPPED, PLAIN_QUOTE_DROPPED_LESS_SURE, PLAIN_NO_QUOTE_LESS_SURE,
-  PLAIN_CONTRADICTED_NO_QUOTE, PLAIN_NO_SECOND_LOOK, PLAIN_NO_TEXT,
+  PLAIN_CONTRADICTED_NO_QUOTE, PLAIN_NO_SECOND_LOOK, PLAIN_NO_TEXT, PLAIN_EUROPEPMC,
 ]);
 
 function hasPassages(item) {
@@ -305,7 +310,8 @@ export function cardNotes(item) {
   const notes = lowerNotes(item);
   const explained = notes.some((note) => note.startsWith('kept the ')
     || note.startsWith('no abstract: evidence from the full text only')
-    || note.startsWith('no evidence text available'));
+    || note.startsWith('no evidence text available')
+    || note.startsWith('abstract from europe pmc'));
   if (hasPassages(item) && !explained && !lines.includes(READ_ABSTRACT)) {
     lines.unshift(READ_ABSTRACT);
   }

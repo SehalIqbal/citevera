@@ -36,7 +36,8 @@ TIMEOUT_SECONDS = 30
 MAX_PDF_BYTES = 20 * 1024 * 1024    # larger PDFs are skipped
 
 # Seconds between two requests to the same service (see DECISIONS.md).
-PAUSES = {"openalex": 1.0, "crossref": 1.1, "semanticscholar": 1.1, "arxiv": 3.1, "pdf": 1.0}
+PAUSES = {"openalex": 1.0, "crossref": 1.1, "semanticscholar": 1.1, "arxiv": 3.1, "pdf": 1.0,
+          "europepmc": 1.1}
 
 logger = get_logger("web")
 _locks = {name: threading.Lock() for name in PAUSES}

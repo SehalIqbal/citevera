@@ -602,5 +602,17 @@ check('favicon dot: idle none, queued/running green, done blue, failed red',
   faviconDot('idle') === null && faviconDot('queued') === 'green'
   && faviconDot('running') === 'green' && faviconDot('done') === 'blue'
   && faviconDot('failed') === 'red' && faviconDot(undefined) === null);
+// The last-resort abstract from Europe PMC is named on the card.
+const PMC_NOTE = 'abstract from Europe PMC (no abstract or full text from the other sources)';
+const pmcItem = judged({ verdict: 'cannot tell', ai_label: 'cannot tell', notes: [
+  'full text not used: no open PDF link is known for this paper (reason code: no_pdf_link)',
+  PMC_NOTE] });
+check('Europe PMC: part 1 says "We read the abstract (from Europe PMC).", said once',
+  partsOf(pmcItem).read.startsWith('We read the abstract (from Europe PMC). The full text was not ')
+  && !cardNotes(pmcItem).some((line) => line.includes('Europe PMC'))
+  && plainNote(PMC_NOTE) === 'We read the abstract (from Europe PMC).');
+check('Europe PMC: on a card that was not judged the note is shown, without a second "abstract" line',
+  cardNotes({ verdict: 'could not verify', passages: FIVE, notes: [PMC_NOTE] }).join('|')
+    === 'We read the abstract (from Europe PMC).');
 console.log(failed === 0 ? '\nALL PASSED' : `\n${failed} FAILED`);
 process.exit(failed === 0 ? 0 : 1);

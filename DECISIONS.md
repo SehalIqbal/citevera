@@ -1934,3 +1934,25 @@ as test text in the checks). C8 (housekeeping) and the Phase 4 regression on the
   entries: 0 titles and 0 first-author keys changed. 242 of 242 checks, 24 pytest.
 - **Not run:** a real lookup of the newly paired entry (no live run).
 - **Note:** the tag eval-final stays on the commit before this fix.
+
+## Europe PMC as a last-resort abstract (2026-12-07, main)
+- **Why:** in a 33-citation run, 8 citations had a matched paper but no text at all. In a
+  probe, Europe PMC had an abstract for 5 of those 6 papers (7 of the 8 citations).
+- **Trigger:** the paper has a DOI and the Retriever ended with NO abstract and NO full-text
+  passage. A paper with any text is not touched.
+- **Rules:** abstract only; accepted only if the DOI in the answer equals the paper's DOI
+  (capital letters ignored); at least 1 s between requests (1.1); cached; counted in the
+  budget as "europepmc"; not used in fake mode or in offline checks. A failed lookup or a
+  used-up budget only adds a note. The card says "We read the abstract (from Europe PMC)."
+- **Not a Matcher source:** matching and retraction checking are unchanged.
+- **Limits and terms:** the 10 requests per second (500 a minute) limit comes from forum
+  posts and is NOT verified in the official docs (the Europe PMC pages refused automated
+  reading). EMBL-EBI's terms expect attribution (added to the README); abstracts may be
+  copyrighted by publishers or authors.
+- **PubMed was not added:** same abstracts in the probe, two requests instead of one, and
+  its policy asks for an email and a visible disclaimer.
+- evaluate.py's abstract_only system gets abstracts its own way and does not use this.
+- **Safety (offline, old tree vs new tree, network blocked):** all 60 Set B and 50 B2 rows
+  unchanged (titles, table flags, pairings, matches, passages, notes); none reached the
+  backup. 249 of 249 checks, 24 pytest; no real Europe PMC request during the checks.
+- The tag eval-final was not moved.
