@@ -1,0 +1,72 @@
+B2 rows 50, agreed rows 45; answers per system: {'existence': 50, 'abstract_only': 50, 'no_critic': 50, 'full': 50, 'meaning_only': 50, 'keyword_only': 50}
+
+### B2, all 50 rows ('cannot tell' = flag, pass-1 labels)
+| system | n | accuracy | 95% Wilson | precision | recall | F1 | cannot tell | errors |
+|---|---|---|---|---|---|---|---|---|
+| existence | 50 | 0.62 | 0.482–0.741 | None | 0.0 | None | 0.0 | 0 |
+| abstract_only | 50 | 0.62 | 0.482–0.741 | 0.5 | 0.947 | 0.654 | 0.72 | 0 |
+| no_critic | 50 | 0.56 | 0.423–0.688 | 0.463 | 1.0 | 0.633 | 0.82 | 0 |
+| full | 50 | 0.58 | 0.442–0.706 | 0.474 | 0.947 | 0.632 | 0.76 | 0 |
+| meaning_only | 50 | 0.6 | 0.462–0.724 | 0.487 | 1.0 | 0.655 | 0.78 | 0 |
+| keyword_only | 50 | 0.64 | 0.501–0.759 | 0.514 | 0.947 | 0.666 | 0.7 | 0 |
+
+### B2, the 45 rows where both label passes agree
+| system | n | accuracy | 95% Wilson | precision | recall | F1 | cannot tell | errors |
+|---|---|---|---|---|---|---|---|---|
+| existence | 45 | 0.689 | 0.543–0.805 | None | 0.0 | None | 0.0 | 0 |
+| abstract_only | 45 | 0.6 | 0.455–0.73 | 0.438 | 1.0 | 0.609 | 0.711 | 0 |
+| no_critic | 45 | 0.511 | 0.37–0.65 | 0.389 | 1.0 | 0.56 | 0.8 | 0 |
+| full | 45 | 0.533 | 0.391–0.671 | 0.394 | 0.929 | 0.553 | 0.733 | 0 |
+| meaning_only | 45 | 0.556 | 0.412–0.691 | 0.412 | 1.0 | 0.584 | 0.756 | 0 |
+| keyword_only | 45 | 0.6 | 0.455–0.73 | 0.433 | 0.929 | 0.591 | 0.667 | 0 |
+
+### same passages as the labellers (B2)
+- abstract_only: 5 of 50
+- no_critic: 49 of 50
+- full: 24 of 50
+- meaning_only: 11 of 50
+- keyword_only: 5 of 50
+
+### paired against no_critic (B2, all rows; win = the other system right and no_critic wrong)
+- existence: on 50 rows, wins 22 ['B2-002', 'B2-003', 'B2-005', 'B2-006', 'B2-007', 'B2-008', 'B2-010', 'B2-012', 'B2-013', 'B2-017', 'B2-020', 'B2-021', 'B2-022', 'B2-027', 'B2-029', 'B2-034', 'B2-041', 'B2-044', 'B2-045', 'B2-046', 'B2-048', 'B2-050'], losses 19 ['B2-004', 'B2-009', 'B2-014', 'B2-016', 'B2-019', 'B2-024', 'B2-025', 'B2-026', 'B2-031', 'B2-032', 'B2-033', 'B2-035', 'B2-036', 'B2-037', 'B2-038', 'B2-039', 'B2-043', 'B2-047', 'B2-049']
+- abstract_only: on 50 rows, wins 5 ['B2-007', 'B2-017', 'B2-020', 'B2-029', 'B2-046'], losses 2 ['B2-025', 'B2-042']
+- full: on 50 rows, wins 2 ['B2-006', 'B2-046'], losses 1 ['B2-014']
+- meaning_only: on 50 rows, wins 3 ['B2-006', 'B2-007', 'B2-020'], losses 1 ['B2-015']
+- keyword_only: on 50 rows, wins 6 ['B2-006', 'B2-007', 'B2-017', 'B2-020', 'B2-029', 'B2-046'], losses 2 ['B2-014', 'B2-015']
+
+### error rows (B2; not scored)
+- none
+
+### no_critic wrong rows (B2)
+- B2-002: gold supported (pass 2 supported); no_critic cannot tell
+- B2-003: gold supported (pass 2 supported); no_critic cannot tell
+- B2-005: gold supported (pass 2 supported); no_critic cannot tell
+- B2-006: gold supported (pass 2 supported); no_critic cannot tell
+- B2-007: gold supported (pass 2 supported); no_critic cannot tell
+- B2-008: gold supported (pass 2 supported); no_critic cannot tell
+- B2-010: gold supported (pass 2 supported); no_critic cannot tell
+- B2-012: gold supported (pass 2 supported); no_critic cannot tell
+- B2-013: gold supported (pass 2 supported); no_critic cannot tell
+- B2-017: gold supported (pass 2 supported); no_critic cannot tell
+- B2-020: gold supported (pass 2 supported); no_critic cannot tell
+- B2-021: gold supported (pass 2 supported); no_critic cannot tell
+- B2-022: gold supported (pass 2 supported); no_critic cannot tell
+- B2-027: gold supported (pass 2 supported); no_critic cannot tell
+- B2-029: gold supported (pass 2 supported); no_critic cannot tell
+- B2-034: gold supported (pass 2 supported); no_critic cannot tell
+- B2-041: gold supported (pass 2 supported); no_critic cannot tell
+- B2-044: gold supported (pass 2 supported); no_critic cannot tell
+- B2-045: gold supported (pass 2 supported); no_critic cannot tell
+- B2-046: gold supported (pass 2 supported); no_critic cannot tell
+- B2-048: gold supported (pass 2 supported); no_critic cannot tell
+- B2-050: gold supported (pass 2 supported); no_critic cannot tell
+
+### Set B (51 checked rows) vs B2 (50 rows), accuracy ('cannot tell' = flag)
+| system | Set B n | Set B accuracy (95% Wilson) | B2 n | B2 accuracy (95% Wilson) |
+|---|---|---|---|---|
+| existence | 51 | 0.569 (0.433–0.695) | 50 | 0.620 (0.482–0.741) |
+| abstract_only | 50 | 0.640 (0.501–0.759) | 50 | 0.620 (0.482–0.741) |
+| no_critic | 50 | 0.760 (0.626–0.857) | 50 | 0.560 (0.423–0.688) |
+| full | 50 | 0.740 (0.604–0.841) | 50 | 0.580 (0.442–0.706) |
+| meaning_only | 50 | 0.680 (0.542–0.792) | 50 | 0.600 (0.462–0.724) |
+| keyword_only | 50 | 0.700 (0.562–0.809) | 50 | 0.640 (0.501–0.759) |

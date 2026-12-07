@@ -54,7 +54,7 @@ abstract_only,B2-002,supported,cannot tell
 abstract_only,B2-003,supported,cannot tell
 abstract_only,B2-004,cannot tell,cannot tell
 abstract_only,B2-005,supported,cannot tell
-abstract_only,B2-006,supported,supported
+abstract_only,B2-006,supported,cannot tell
 abstract_only,B2-007,supported,supported
 abstract_only,B2-008,supported,cannot tell
 abstract_only,B2-009,cannot tell,cannot tell
@@ -69,11 +69,11 @@ abstract_only,B2-017,supported,supported
 abstract_only,B2-018,supported,supported
 abstract_only,B2-019,cannot tell,cannot tell
 abstract_only,B2-020,supported,supported
-abstract_only,B2-021,supported,supported
+abstract_only,B2-021,supported,cannot tell
 abstract_only,B2-022,supported,cannot tell
 abstract_only,B2-023,supported,supported
 abstract_only,B2-024,cannot tell,cannot tell
-abstract_only,B2-025,cannot tell,cannot tell
+abstract_only,B2-025,cannot tell,supported
 abstract_only,B2-026,cannot tell,cannot tell
 abstract_only,B2-027,supported,cannot tell
 abstract_only,B2-028,supported,supported
@@ -104,8 +104,8 @@ no_critic,B2-002,supported,cannot tell
 no_critic,B2-003,supported,cannot tell
 no_critic,B2-004,cannot tell,cannot tell
 no_critic,B2-005,supported,cannot tell
-no_critic,B2-006,supported,supported
-no_critic,B2-007,supported,supported
+no_critic,B2-006,supported,cannot tell
+no_critic,B2-007,supported,cannot tell
 no_critic,B2-008,supported,cannot tell
 no_critic,B2-009,cannot tell,cannot tell
 no_critic,B2-010,supported,cannot tell
@@ -118,12 +118,12 @@ no_critic,B2-016,cannot tell,cannot tell
 no_critic,B2-017,supported,cannot tell
 no_critic,B2-018,supported,supported
 no_critic,B2-019,cannot tell,cannot tell
-no_critic,B2-020,supported,supported
+no_critic,B2-020,supported,cannot tell
 no_critic,B2-021,supported,cannot tell
 no_critic,B2-022,supported,cannot tell
 no_critic,B2-023,supported,supported
 no_critic,B2-024,cannot tell,cannot tell
-no_critic,B2-025,cannot tell,supported
+no_critic,B2-025,cannot tell,cannot tell
 no_critic,B2-026,cannot tell,cannot tell
 no_critic,B2-027,supported,cannot tell
 no_critic,B2-028,supported,supported
@@ -144,7 +144,7 @@ no_critic,B2-042,supported,supported
 no_critic,B2-043,cannot tell,cannot tell
 no_critic,B2-044,supported,cannot tell
 no_critic,B2-045,supported,cannot tell
-no_critic,B2-046,supported,supported
+no_critic,B2-046,supported,cannot tell
 no_critic,B2-047,cannot tell,cannot tell
 no_critic,B2-048,supported,cannot tell
 no_critic,B2-049,cannot tell,cannot tell
@@ -155,7 +155,7 @@ full,B2-003,supported,cannot tell
 full,B2-004,cannot tell,cannot tell
 full,B2-005,supported,cannot tell
 full,B2-006,supported,supported
-full,B2-007,supported,supported
+full,B2-007,supported,cannot tell
 full,B2-008,supported,cannot tell
 full,B2-009,cannot tell,cannot tell
 full,B2-010,supported,cannot tell
@@ -168,12 +168,12 @@ full,B2-016,cannot tell,cannot tell
 full,B2-017,supported,cannot tell
 full,B2-018,supported,supported
 full,B2-019,cannot tell,cannot tell
-full,B2-020,supported,supported
+full,B2-020,supported,cannot tell
 full,B2-021,supported,cannot tell
 full,B2-022,supported,cannot tell
 full,B2-023,supported,supported
 full,B2-024,cannot tell,cannot tell
-full,B2-025,cannot tell,supported
+full,B2-025,cannot tell,cannot tell
 full,B2-026,cannot tell,cannot tell
 full,B2-027,supported,cannot tell
 full,B2-028,supported,supported
@@ -223,7 +223,7 @@ meaning_only,B2-021,supported,cannot tell
 meaning_only,B2-022,supported,cannot tell
 meaning_only,B2-023,supported,supported
 meaning_only,B2-024,cannot tell,cannot tell
-meaning_only,B2-025,cannot tell,supported
+meaning_only,B2-025,cannot tell,cannot tell
 meaning_only,B2-026,cannot tell,cannot tell
 meaning_only,B2-027,supported,cannot tell
 meaning_only,B2-028,supported,supported
@@ -269,11 +269,11 @@ keyword_only,B2-017,supported,supported
 keyword_only,B2-018,supported,supported
 keyword_only,B2-019,cannot tell,cannot tell
 keyword_only,B2-020,supported,supported
-keyword_only,B2-021,supported,supported
+keyword_only,B2-021,supported,cannot tell
 keyword_only,B2-022,supported,cannot tell
 keyword_only,B2-023,supported,supported
 keyword_only,B2-024,cannot tell,cannot tell
-keyword_only,B2-025,cannot tell,supported
+keyword_only,B2-025,cannot tell,cannot tell
 keyword_only,B2-026,cannot tell,cannot tell
 keyword_only,B2-027,supported,cannot tell
 keyword_only,B2-028,supported,supported
@@ -288,7 +288,7 @@ keyword_only,B2-036,cannot tell,cannot tell
 keyword_only,B2-037,cannot tell,cannot tell
 keyword_only,B2-038,cannot tell,cannot tell
 keyword_only,B2-039,cannot tell,cannot tell
-keyword_only,B2-040,supported,cannot tell
+keyword_only,B2-040,supported,supported
 keyword_only,B2-041,supported,cannot tell
 keyword_only,B2-042,supported,supported
 keyword_only,B2-043,cannot tell,cannot tell

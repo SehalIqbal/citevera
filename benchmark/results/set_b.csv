@@ -62,36 +62,36 @@ existence,B060,cannot tell,ok
 abstract_only,B001,cannot tell,cannot tell
 abstract_only,B002,supported,supported
 abstract_only,B003,supported,supported
-abstract_only,B004,supported,supported
+abstract_only,B004,supported,cannot tell
 abstract_only,B005,cannot tell,cannot tell
 abstract_only,B006,cannot tell,cannot tell
-abstract_only,B007,supported,supported
+abstract_only,B007,supported,cannot tell
 abstract_only,B008,cannot tell,cannot tell
 abstract_only,B009,supported,supported
 abstract_only,B010,cannot tell,cannot tell
 abstract_only,B011,supported,supported
 abstract_only,B012,cannot tell,cannot tell
-abstract_only,B013,cannot tell,cannot tell
-abstract_only,B014,cannot tell,supported
+abstract_only,B013,cannot tell,not checked: table or fragment
+abstract_only,B014,cannot tell,cannot tell
 abstract_only,B015,supported,cannot tell
-abstract_only,B016,cannot tell,cannot tell
-abstract_only,B017,supported,cannot tell
-abstract_only,B018,supported,cannot tell
+abstract_only,B016,cannot tell,error
+abstract_only,B017,supported,supported
+abstract_only,B018,supported,not checked: table or fragment
 abstract_only,B019,cannot tell,cannot tell
 abstract_only,B020,supported,supported
 abstract_only,B021,cannot tell,cannot tell
 abstract_only,B022,cannot tell,cannot tell
 abstract_only,B023,supported,cannot tell
 abstract_only,B024,cannot tell,cannot tell
-abstract_only,B025,cannot tell,cannot tell
+abstract_only,B025,cannot tell,not checked: table or fragment
 abstract_only,B026,supported,supported
 abstract_only,B027,supported,cannot tell
-abstract_only,B028,supported,cannot tell
-abstract_only,B029,cannot tell,supported
+abstract_only,B028,supported,not checked: table or fragment
+abstract_only,B029,cannot tell,not checked: table or fragment
 abstract_only,B030,supported,cannot tell
 abstract_only,B031,cannot tell,cannot tell
-abstract_only,B032,supported,cannot tell
-abstract_only,B033,supported,supported
+abstract_only,B032,supported,not checked: table or fragment
+abstract_only,B033,supported,not checked: table or fragment
 abstract_only,B034,supported,supported
 abstract_only,B035,cannot tell,cannot tell
 abstract_only,B036,cannot tell,cannot tell
@@ -101,29 +101,29 @@ abstract_only,B039,cannot tell,cannot tell
 abstract_only,B040,supported,cannot tell
 abstract_only,B041,supported,supported
 abstract_only,B042,cannot tell,cannot tell
-abstract_only,B043,cannot tell,cannot tell
-abstract_only,B044,supported,supported
+abstract_only,B043,cannot tell,supported
+abstract_only,B044,supported,not checked: table or fragment
 abstract_only,B045,supported,cannot tell
 abstract_only,B046,cannot tell,cannot tell
 abstract_only,B047,supported,supported
 abstract_only,B048,cannot tell,supported
 abstract_only,B049,supported,supported
 abstract_only,B050,supported,cannot tell
-abstract_only,B051,supported,supported
+abstract_only,B051,supported,cannot tell
 abstract_only,B052,supported,supported
-abstract_only,B053,supported,supported
+abstract_only,B053,supported,cannot tell
 abstract_only,B054,supported,cannot tell
 abstract_only,B055,supported,cannot tell
 abstract_only,B056,supported,supported
 abstract_only,B057,cannot tell,cannot tell
 abstract_only,B058,supported,cannot tell
 abstract_only,B059,supported,cannot tell
-abstract_only,B060,cannot tell,cannot tell
+abstract_only,B060,cannot tell,not checked: table or fragment
 no_critic,B001,cannot tell,cannot tell
-no_critic,B002,supported,supported
+no_critic,B002,supported,cannot tell
 no_critic,B003,supported,supported
 no_critic,B004,supported,supported
-no_critic,B005,cannot tell,supported
+no_critic,B005,cannot tell,cannot tell
 no_critic,B006,cannot tell,cannot tell
 no_critic,B007,supported,supported
 no_critic,B008,cannot tell,cannot tell
@@ -131,38 +131,38 @@ no_critic,B009,supported,supported
 no_critic,B010,cannot tell,cannot tell
 no_critic,B011,supported,supported
 no_critic,B012,cannot tell,cannot tell
-no_critic,B013,cannot tell,cannot tell
-no_critic,B014,cannot tell,contradicted
+no_critic,B013,cannot tell,not checked: table or fragment
+no_critic,B014,cannot tell,supported
 no_critic,B015,supported,cannot tell
-no_critic,B016,cannot tell,cannot tell
-no_critic,B017,supported,supported
-no_critic,B018,supported,cannot tell
+no_critic,B016,cannot tell,error
+no_critic,B017,supported,cannot tell
+no_critic,B018,supported,not checked: table or fragment
 no_critic,B019,cannot tell,cannot tell
 no_critic,B020,supported,supported
 no_critic,B021,cannot tell,cannot tell
 no_critic,B022,cannot tell,cannot tell
 no_critic,B023,supported,cannot tell
 no_critic,B024,cannot tell,cannot tell
-no_critic,B025,cannot tell,cannot tell
+no_critic,B025,cannot tell,not checked: table or fragment
 no_critic,B026,supported,supported
 no_critic,B027,supported,supported
-no_critic,B028,supported,cannot tell
-no_critic,B029,cannot tell,supported
+no_critic,B028,supported,not checked: table or fragment
+no_critic,B029,cannot tell,not checked: table or fragment
 no_critic,B030,supported,cannot tell
 no_critic,B031,cannot tell,cannot tell
-no_critic,B032,supported,supported
-no_critic,B033,supported,cannot tell
+no_critic,B032,supported,not checked: table or fragment
+no_critic,B033,supported,not checked: table or fragment
 no_critic,B034,supported,supported
 no_critic,B035,cannot tell,cannot tell
 no_critic,B036,cannot tell,cannot tell
 no_critic,B037,cannot tell,cannot tell
-no_critic,B038,supported,supported
+no_critic,B038,supported,cannot tell
 no_critic,B039,cannot tell,cannot tell
 no_critic,B040,supported,supported
 no_critic,B041,supported,supported
 no_critic,B042,cannot tell,cannot tell
 no_critic,B043,cannot tell,cannot tell
-no_critic,B044,supported,cannot tell
+no_critic,B044,supported,not checked: table or fragment
 no_critic,B045,supported,cannot tell
 no_critic,B046,cannot tell,cannot tell
 no_critic,B047,supported,supported
@@ -173,17 +173,17 @@ no_critic,B051,supported,supported
 no_critic,B052,supported,supported
 no_critic,B053,supported,supported
 no_critic,B054,supported,supported
-no_critic,B055,supported,supported
+no_critic,B055,supported,cannot tell
 no_critic,B056,supported,supported
 no_critic,B057,cannot tell,cannot tell
 no_critic,B058,supported,supported
 no_critic,B059,supported,cannot tell
-no_critic,B060,cannot tell,cannot tell
+no_critic,B060,cannot tell,not checked: table or fragment
 full,B001,cannot tell,cannot tell
-full,B002,supported,supported
+full,B002,supported,cannot tell
 full,B003,supported,supported
 full,B004,supported,supported
-full,B005,cannot tell,supported
+full,B005,cannot tell,cannot tell
 full,B006,cannot tell,supported
 full,B007,supported,supported
 full,B008,cannot tell,cannot tell
@@ -191,38 +191,38 @@ full,B009,supported,supported
 full,B010,cannot tell,cannot tell
 full,B011,supported,supported
 full,B012,cannot tell,cannot tell
-full,B013,cannot tell,cannot tell
-full,B014,cannot tell,contradicted
+full,B013,cannot tell,not checked: table or fragment
+full,B014,cannot tell,supported
 full,B015,supported,cannot tell
-full,B016,cannot tell,cannot tell
-full,B017,supported,supported
-full,B018,supported,cannot tell
+full,B016,cannot tell,error
+full,B017,supported,cannot tell
+full,B018,supported,not checked: table or fragment
 full,B019,cannot tell,cannot tell
 full,B020,supported,supported
 full,B021,cannot tell,cannot tell
 full,B022,cannot tell,cannot tell
 full,B023,supported,cannot tell
 full,B024,cannot tell,cannot tell
-full,B025,cannot tell,cannot tell
+full,B025,cannot tell,not checked: table or fragment
 full,B026,supported,supported
 full,B027,supported,supported
-full,B028,supported,cannot tell
-full,B029,cannot tell,supported
+full,B028,supported,not checked: table or fragment
+full,B029,cannot tell,not checked: table or fragment
 full,B030,supported,cannot tell
 full,B031,cannot tell,cannot tell
-full,B032,supported,supported
-full,B033,supported,supported
+full,B032,supported,not checked: table or fragment
+full,B033,supported,not checked: table or fragment
 full,B034,supported,supported
 full,B035,cannot tell,cannot tell
-full,B036,cannot tell,supported
+full,B036,cannot tell,cannot tell
 full,B037,cannot tell,cannot tell
-full,B038,supported,supported
+full,B038,supported,cannot tell
 full,B039,cannot tell,cannot tell
-full,B040,supported,cannot tell
+full,B040,supported,supported
 full,B041,supported,supported
 full,B042,cannot tell,cannot tell
 full,B043,cannot tell,cannot tell
-full,B044,supported,cannot tell
+full,B044,supported,not checked: table or fragment
 full,B045,supported,cannot tell
 full,B046,cannot tell,cannot tell
 full,B047,supported,supported
@@ -233,12 +233,12 @@ full,B051,supported,supported
 full,B052,supported,supported
 full,B053,supported,supported
 full,B054,supported,supported
-full,B055,supported,supported
+full,B055,supported,cannot tell
 full,B056,supported,supported
 full,B057,cannot tell,cannot tell
 full,B058,supported,supported
 full,B059,supported,cannot tell
-full,B060,cannot tell,cannot tell
+full,B060,cannot tell,not checked: table or fragment
 meaning_only,B001,cannot tell,cannot tell
 meaning_only,B002,supported,cannot tell
 meaning_only,B003,supported,supported
@@ -251,27 +251,27 @@ meaning_only,B009,supported,supported
 meaning_only,B010,cannot tell,cannot tell
 meaning_only,B011,supported,supported
 meaning_only,B012,cannot tell,cannot tell
-meaning_only,B013,cannot tell,cannot tell
-meaning_only,B014,cannot tell,supported
+meaning_only,B013,cannot tell,not checked: table or fragment
+meaning_only,B014,cannot tell,cannot tell
 meaning_only,B015,supported,cannot tell
-meaning_only,B016,cannot tell,cannot tell
+meaning_only,B016,cannot tell,error
 meaning_only,B017,supported,cannot tell
-meaning_only,B018,supported,cannot tell
+meaning_only,B018,supported,not checked: table or fragment
 meaning_only,B019,cannot tell,cannot tell
 meaning_only,B020,supported,supported
 meaning_only,B021,cannot tell,cannot tell
 meaning_only,B022,cannot tell,cannot tell
 meaning_only,B023,supported,cannot tell
 meaning_only,B024,cannot tell,cannot tell
-meaning_only,B025,cannot tell,cannot tell
+meaning_only,B025,cannot tell,not checked: table or fragment
 meaning_only,B026,supported,supported
 meaning_only,B027,supported,cannot tell
-meaning_only,B028,supported,cannot tell
-meaning_only,B029,cannot tell,supported
+meaning_only,B028,supported,not checked: table or fragment
+meaning_only,B029,cannot tell,not checked: table or fragment
 meaning_only,B030,supported,cannot tell
 meaning_only,B031,cannot tell,cannot tell
-meaning_only,B032,supported,cannot tell
-meaning_only,B033,supported,supported
+meaning_only,B032,supported,not checked: table or fragment
+meaning_only,B033,supported,not checked: table or fragment
 meaning_only,B034,supported,supported
 meaning_only,B035,cannot tell,cannot tell
 meaning_only,B036,cannot tell,cannot tell
@@ -282,11 +282,11 @@ meaning_only,B040,supported,cannot tell
 meaning_only,B041,supported,supported
 meaning_only,B042,cannot tell,cannot tell
 meaning_only,B043,cannot tell,cannot tell
-meaning_only,B044,supported,cannot tell
+meaning_only,B044,supported,not checked: table or fragment
 meaning_only,B045,supported,cannot tell
 meaning_only,B046,cannot tell,cannot tell
 meaning_only,B047,supported,cannot tell
-meaning_only,B048,cannot tell,supported
+meaning_only,B048,cannot tell,cannot tell
 meaning_only,B049,supported,supported
 meaning_only,B050,supported,supported
 meaning_only,B051,supported,supported
@@ -298,40 +298,40 @@ meaning_only,B056,supported,supported
 meaning_only,B057,cannot tell,cannot tell
 meaning_only,B058,supported,cannot tell
 meaning_only,B059,supported,cannot tell
-meaning_only,B060,cannot tell,cannot tell
+meaning_only,B060,cannot tell,not checked: table or fragment
 keyword_only,B001,cannot tell,cannot tell
-keyword_only,B002,supported,cannot tell
+keyword_only,B002,supported,supported
 keyword_only,B003,supported,supported
-keyword_only,B004,supported,contradicted
+keyword_only,B004,supported,cannot tell
 keyword_only,B005,cannot tell,cannot tell
 keyword_only,B006,cannot tell,cannot tell
 keyword_only,B007,supported,cannot tell
 keyword_only,B008,cannot tell,cannot tell
 keyword_only,B009,supported,supported
-keyword_only,B010,cannot tell,cannot tell
+keyword_only,B010,cannot tell,supported
 keyword_only,B011,supported,supported
 keyword_only,B012,cannot tell,cannot tell
-keyword_only,B013,cannot tell,cannot tell
+keyword_only,B013,cannot tell,not checked: table or fragment
 keyword_only,B014,cannot tell,supported
 keyword_only,B015,supported,supported
-keyword_only,B016,cannot tell,cannot tell
+keyword_only,B016,cannot tell,error
 keyword_only,B017,supported,supported
-keyword_only,B018,supported,cannot tell
+keyword_only,B018,supported,not checked: table or fragment
 keyword_only,B019,cannot tell,cannot tell
 keyword_only,B020,supported,supported
 keyword_only,B021,cannot tell,supported
 keyword_only,B022,cannot tell,cannot tell
 keyword_only,B023,supported,cannot tell
 keyword_only,B024,cannot tell,cannot tell
-keyword_only,B025,cannot tell,cannot tell
+keyword_only,B025,cannot tell,not checked: table or fragment
 keyword_only,B026,supported,supported
-keyword_only,B027,supported,supported
-keyword_only,B028,supported,cannot tell
-keyword_only,B029,cannot tell,supported
+keyword_only,B027,supported,cannot tell
+keyword_only,B028,supported,not checked: table or fragment
+keyword_only,B029,cannot tell,not checked: table or fragment
 keyword_only,B030,supported,cannot tell
 keyword_only,B031,cannot tell,cannot tell
-keyword_only,B032,supported,cannot tell
-keyword_only,B033,supported,cannot tell
+keyword_only,B032,supported,not checked: table or fragment
+keyword_only,B033,supported,not checked: table or fragment
 keyword_only,B034,supported,supported
 keyword_only,B035,cannot tell,cannot tell
 keyword_only,B036,cannot tell,cannot tell
@@ -342,20 +342,20 @@ keyword_only,B040,supported,cannot tell
 keyword_only,B041,supported,supported
 keyword_only,B042,cannot tell,supported
 keyword_only,B043,cannot tell,cannot tell
-keyword_only,B044,supported,cannot tell
+keyword_only,B044,supported,not checked: table or fragment
 keyword_only,B045,supported,cannot tell
 keyword_only,B046,cannot tell,cannot tell
 keyword_only,B047,supported,supported
-keyword_only,B048,cannot tell,supported
+keyword_only,B048,cannot tell,cannot tell
 keyword_only,B049,supported,cannot tell
 keyword_only,B050,supported,supported
 keyword_only,B051,supported,supported
 keyword_only,B052,supported,supported
 keyword_only,B053,supported,supported
 keyword_only,B054,supported,cannot tell
-keyword_only,B055,supported,supported
+keyword_only,B055,supported,cannot tell
 keyword_only,B056,supported,supported
 keyword_only,B057,cannot tell,cannot tell
 keyword_only,B058,supported,supported
 keyword_only,B059,supported,cannot tell
-keyword_only,B060,cannot tell,cannot tell
+keyword_only,B060,cannot tell,not checked: table or fragment
