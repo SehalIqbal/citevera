@@ -3,7 +3,8 @@ import {
   VERDICT_WORDS, couldNotVerifyNote, partsLayout, retractionText, skippedText, stampOf, whyLine,
 } from './verdicts';
 import {
-  cardNotes, citedAs, idWarningLine, judgePassages, showConfidence, technicalLines,
+  cardNotes, citedAs, idWarningLine, judgePassages, shortPaperName, showConfidence,
+  technicalLines,
 } from './plainNotes';
 import './ResultCard.css';
 
@@ -94,6 +95,7 @@ export default function ResultCard({ item }) {
   const judged = layout.visible.length > 0;
   const why = judged ? '' : whyLine(item);
   const cited = citedAs(item);
+  const paperName = shortPaperName(item);     // only for a sentence with several citations
   const idWarning = idWarningLine(item);      // any verdict: the arXiv ID was found nowhere
   const retraction = retractionText(item);
   // Plain sentences for the notes (plainNotes.js); a sentence that is already the
@@ -107,6 +109,7 @@ export default function ResultCard({ item }) {
         <span className={`badge badge-${stamp.css}`}>{stamp.label}</span>
         <span className="card-number">
           Citation {item.number}{cited ? ` · Cited as ${cited}` : ''}
+          {paperName ? ` · Paper: ${paperName}` : ''}
         </span>
       </div>
       {idWarning && <p className="card-next">{idWarning}</p>}

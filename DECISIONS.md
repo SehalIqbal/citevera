@@ -1956,3 +1956,13 @@ as test text in the checks). C8 (housekeeping) and the Phase 4 regression on the
   unchanged (titles, table flags, pairings, matches, passages, notes); none reached the
   backup. 249 of 249 checks, 24 pytest; no real Europe PMC request during the checks.
 - The tag eval-final was not moved.
+
+## Three card changes (2026-12-07, main, frontend only)
+- **"Only partly shown":** part 2 starts with "Only partly shown in what the model read" when
+  the verdict is "cannot tell" AND a verified quote exists; else "Not shown" as before. The
+  model has no "partly shown" answer of its own: this is our display rule (chosen by the
+  user), and the quote could be only loosely related. No verdict or stamp changes.
+- **Part 3 title:** "Is the quoted evidence really in the paper? (our check)".
+- **Several citations in one sentence:** the visible top line also names the matched paper
+  shortly ("Paper: Watson et al. (2015)").
+- Not looked at in a browser.

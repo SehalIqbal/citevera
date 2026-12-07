@@ -318,6 +318,34 @@ export function cardNotes(item) {
   return lines;
 }
 
+// A short name of the matched paper ("Smith et al. (2020)"), only for a sentence
+// with several citations, so the cards of that sentence can be told apart.
+const PARTICLES = ['van', 'von', 'de', 'der', 'den', 'da', 'di', 'du', 'le', 'la'];
+
+function surnameOf(name) {
+  const text = String(name || '').trim();
+  if (text.includes(',')) return text.split(',')[0].trim();   // "Smith, Anna"
+  const words = text.split(/\s+/);                            // "Anna van Smith"
+  let start = words.length - 1;
+  while (start > 0 && PARTICLES.includes(words[start - 1].toLowerCase())) start -= 1;
+  return words.slice(start).join(' ');
+}
+
+export function shortPaperName(item) {
+  const paper = item.matched_paper;
+  const several = lowerNotes(item).some((note) => note.startsWith('several citations in one sentence'));
+  if (!paper || !several) return '';
+  const authors = (paper.authors || []).filter(Boolean);
+  let name = authors.length ? surnameOf(authors[0]) : '';
+  if (name && authors.length === 2) name += ` and ${surnameOf(authors[1])}`;
+  if (name && authors.length > 2) name += ' et al.';
+  if (!name) {
+    const words = String(paper.title || '').split(/\s+/).filter(Boolean);
+    name = words.slice(0, 6).join(' ') + (words.length > 6 ? ' …' : '');
+  }
+  return name && paper.year ? `${name} (${paper.year})` : name;
+}
+
 // A visible line under the stamp (any verdict, also SUPPORTED) when the Matcher
 // wrote that the arXiv ID in the reference was not found in any source and the
 // paper was matched by its title only. Display only.

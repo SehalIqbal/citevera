@@ -126,7 +126,7 @@ export function stampOf(item) {
 export const PART_TITLES = {
   read: 'What we read',
   meaning: "Does the meaning match? (our model's reading)",
-  evidence: 'Is the evidence verified? (our check)',
+  evidence: 'Is the quoted evidence really in the paper? (our check)',
   todo: 'What to do',
 };
 export const OLD_REPORT_MEANING = 'This report was made before explanations were saved.';
@@ -154,6 +154,8 @@ const MEANING_LEAD = {
   'cannot tell': 'Not shown in what the model read. ',
   contradicted: 'The model says the paper conflicts with your sentence. ',
 };
+// "cannot tell" with a quote that IS in the paper: something was found, not all of it.
+const PARTLY_LEAD = 'Only partly shown in what the model read. ';
 const MAX_FULLTEXT_PIECES = 300;   // the Retriever uses at most the first 300 full-text pieces
 
 function pieces(count) {
@@ -222,7 +224,8 @@ export function meaningPart(item) {
   if (!('reason' in item)) return OLD_REPORT_MEANING;   // an older saved report
   const notes = lowerNotes(item);
   const has = (start) => notes.some((note) => note.startsWith(start));
-  const parts = [MEANING_LEAD[item.verdict] + (item.reason
+  const partly = item.verdict === 'cannot tell' && Boolean(item.evidence_quote);
+  const parts = [(partly ? PARTLY_LEAD : MEANING_LEAD[item.verdict]) + (item.reason
     ? `In our model's words: “${item.reason}”` : NO_REASON)];
   if (item.ai_label && item.ai_label !== item.verdict) {
     const rule = has("the judge's quote is not in the passages")

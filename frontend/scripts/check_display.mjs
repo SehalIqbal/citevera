@@ -21,6 +21,7 @@ import {
   PLAIN_ARXIV, PLAIN_NO_DOI, PLAIN_NOT_CLOSE, PLAIN_QUOTE_DROPPED_LESS_SURE, PLAIN_SECOND_LOOK,
   PLAIN_YEAR, plainNote, plainNotes, showConfidence, technicalLines, PLAIN_ID_UNKNOWN,
   READ_ABSTRACT, cardNotes, ID_UNKNOWN_LINE, idWarningLine, citedAs, judgePassages,
+  shortPaperName,
 } from '../src/components/citecheck/plainNotes.js';
 import { faviconDot } from '../src/components/citecheck/favicon.js';
 
@@ -390,7 +391,7 @@ const AI = "In our model's words: “TEST reason”";
 check('parts: four, in order, with the agreed titles',
   cardParts(judged({ verdict: 'supported', confidence: 'high', ai_label: 'supported',
     evidence_quote: 'TEST quote' })).map(([, title]) => title).join('|')
-    === 'What we read|Does the meaning match? (our model\'s reading)|Is the evidence verified? (our check)|What to do'
+    === 'What we read|Does the meaning match? (our model\'s reading)|Is the quoted evidence really in the paper? (our check)|What to do'
   && PART_TITLES.todo === 'What to do');
 let p = partsOf(judged({ verdict: 'supported', confidence: 'high', ai_label: 'supported',
   evidence_quote: 'TEST quote' }));
@@ -614,5 +615,26 @@ check('Europe PMC: part 1 says "We read the abstract (from Europe PMC).", said o
 check('Europe PMC: on a card that was not judged the note is shown, without a second "abstract" line',
   cardNotes({ verdict: 'could not verify', passages: FIVE, notes: [PMC_NOTE] }).join('|')
     === 'We read the abstract (from Europe PMC).');
+// "Only partly shown": a cannot-tell answer with a quote that is in the paper.
+check('partly shown: cannot tell WITH a verified quote says so; without a quote it does not',
+  partsOf(judged({ verdict: 'cannot tell', ai_label: 'cannot tell', evidence_quote: 'TEST quote' }))
+    .meaning.startsWith('Only partly shown in what the model read. ')
+  && partsOf(judged({ verdict: 'cannot tell', ai_label: 'cannot tell' }))
+    .meaning.startsWith('Not shown in what the model read. ')
+  && partsOf(judged({ verdict: 'supported', confidence: 'high', evidence_quote: 'TEST quote' }))
+    .meaning.startsWith('Yes. '));
+// The paper's short name, only for a sentence with several citations.
+const MANY = ['several citations in one sentence: the Judge should use only the part around this citation'];
+const named = (authors, notes = MANY, extra = {}) => shortPaperName({ notes,
+  matched_paper: { title: 'TEST title', year: 2020, authors, ...extra } });
+check('short paper name: one, two and many authors, particles, comma form',
+  named(['Anna Smith']) === 'Smith (2020)'
+  && named(['Anna Smith', 'Bob Lee']) === 'Smith and Lee (2020)'
+  && named(['Hans Van Dongen', 'B', 'C']) === 'Van Dongen et al. (2020)'
+  && named(['Smith, Anna']) === 'Smith (2020)');
+check('short paper name: none for one citation or no paper; the title when there are no authors',
+  named(['Anna Smith'], []) === '' && shortPaperName({ notes: MANY }) === ''
+  && named([], MANY, { title: 'One two three four five six seven', year: null })
+    === 'One two three four five six …');
 console.log(failed === 0 ? '\nALL PASSED' : `\n${failed} FAILED`);
 process.exit(failed === 0 ? 0 : 1);
