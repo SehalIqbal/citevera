@@ -143,9 +143,7 @@ Some have a `live` mode that makes a few real requests (see the top of each file
 
 ## AI use
 
-This project was built with help from an AI coding assistant (Claude Code). Every
-step and what the assistant did is logged in `AI_LOG.md`, which the team keeps
-outside this repository; choices are explained in `DECISIONS.md`.
+This project was built with help from an AI coding assistant (Claude Code).
 
 ## Folder map
 
@@ -157,4 +155,3 @@ outside this repository; choices are explained in `DECISIONS.md`.
 | `backend/tests/` | the pytest suite |
 | `backend/run_all_checks.py` | all offline checks in one command |
 | `frontend/src/pages/CheckPage.jsx`, `frontend/src/components/citecheck/`, `frontend/src/services/citecheck.js` | the "Check citations" page |
-| `DECISIONS.md` | the decisions |
